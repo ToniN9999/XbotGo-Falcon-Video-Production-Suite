@@ -1,0 +1,13 @@
+Football Match Production Suite v2.3.5
+
+Hotfix: FFmpeg 9 compatibility
+- Replaced the removed/deprecated -vsync 0 argument with -fps_mode passthrough in both Falcon source remux and concat join commands.
+- Retained -copytb 1 and -video_track_timescale 90000.
+- No change to encoding mode, bitrate, audio selection, or UI.
+
+Validation performed in this build:
+- Python source compilation.
+- FFmpeg option parsing and synthetic MP4 remux/concat using -fps_mode passthrough.
+- ZIP integrity.
+
+Not yet validated: the user's full-length Falcon recording and Windows FFmpeg 9.0.1 runtime.

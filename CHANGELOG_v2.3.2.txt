@@ -1,0 +1,15 @@
+Football Match Production Suite v2.3.2
+
+- Improved the manual thumbnail frame picker with a precise editable time field (three decimal places), synchronized with the slider.
+- Fixed the thumbnail confirmation dialog so the saved path appears on a new line.
+- Added a Logs tab with a live diagnostic display and persistent logs/football_suite.log file.
+- Full Match export now encodes intro/outro graphics to match the Falcon recording's codec, profile, pixel format, resolution and frame rate where supported.
+- The original Falcon video is stream-copied; this release no longer falls back to re-encoding the large Falcon recording when graphic compatibility fails. It stops with a diagnostic error instead.
+- Full Match stage detail now accurately identifies stream-copy versus graphic preparation, and the ETA reports the current FFmpeg stage's remaining time rather than a misleading overall extrapolation.
+
+Validation:
+- Python compilation: passed.
+- Synthetic FFmpeg Full Match test (intro + 5-second Falcon source + outro): passed; final duration verified at 7 seconds, source resolution/frame rate/codec preserved.
+- Real Falcon recording test: not performed.
+- Windows desktop test: user to perform.
+- The Logs tab also records the source stream profile, output settings, FFmpeg commands, prepared graphic profiles and FFmpeg error output to aid troubleshooting.

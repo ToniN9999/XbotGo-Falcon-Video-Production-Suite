@@ -1,0 +1,27 @@
+Football Match Production Suite v2.2
+
+VIDEO SIZE / ENCODING
+- Combined YouTube Highlights now uses controlled H.264 bitrate encoding.
+- Default target bitrate: 27,500 kbps (27.5 Mbps).
+- Peak bitrate limit: 30,000 kbps.
+- VBV buffer: 55,000 kbps.
+- Combined audio: AAC, 192 kbps, 44.1 kHz.
+- Target bitrate is configurable under Settings > Combined export.
+- Existing CRF-based individual highlight clip generation is unchanged.
+
+FULL MATCH
+- Full Match uses stream-copy for the original Falcon video stream.
+- Intro/outro graphics are normalised to the Falcon recording profile.
+- The Falcon recording itself is not re-encoded.
+- Audio selection and intro thumbnail capture at the configured 1.1 seconds are retained.
+
+USER EXPERIENCE
+- Retains the v2.1 percentage, elapsed-time and remaining-time progress display.
+- Retains the clearer completion window with Open video and Open output folder actions.
+
+TESTING
+- Python compilation passed.
+- Synthetic Combined Highlights export passed; output profile and AAC sample rate verified.
+- Synthetic Full Match export passed; original video profile retained and intro thumbnail created.
+- ZIP integrity passed.
+- No full-length physical Falcon match has been rendered as part of this build.

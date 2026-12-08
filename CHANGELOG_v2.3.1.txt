@@ -1,0 +1,7 @@
+Football Match Production Suite v2.3.1
+
+- Added vertical scrolling to all main notebook tabs so controls remain accessible on smaller displays.
+- Application now starts maximised where supported and remains resizable.
+- Removed the redundant Match video naming preview block from Match Production; the shared match/video name field remains available and continues to drive both export names.
+- Retained the manual JPG thumbnail frame picker.
+- No export pipeline or user configuration defaults changed in this maintenance release.

@@ -1,0 +1,28 @@
+Football Match Production Suite v2.3.13
+
+Full Match YouTube Optimised export: remove duplicate final video copy
+
+- For audio_mode=none, the concat demuxer now writes directly to the final
+  partial MP4 using stream copy and +faststart. The separate joined_video.mp4
+  followed by a second complete stream-copy remux is no longer performed.
+- The final MP4 retains +faststart (moov atom at the front), preserving the
+  recommended YouTube upload container layout.
+- For audio_mode=original and audio_mode=background, the prior workflow is
+  retained: join the segments without faststart, then mux the selected audio
+  once into the final faststart MP4.
+- Faststart progress detection now enters its explicit finishing/pulse state
+  after media time has reached 99.5% and no longer advances for five seconds.
+  This is intended to identify MP4 index relocation before the visible
+  progress appears frozen at 99.9%.
+- Existing NVDEC/NVENC pipeline, 4K/30fps output, bitrate, graphics, audio
+  choices, and restored user configuration are unchanged.
+
+Validation
+- Python syntax compilation: performed.
+- Static checks confirm the audio_mode=none branch creates the final MP4
+  directly from the concat demuxer with +faststart and skips the separate
+  joined_video.mp4 and final-remux stages.
+- Static checks confirm original/background audio branches retain their
+  existing audio mux and final +faststart behaviour.
+- Faststart detection threshold: checked.
+- Actual Windows GTX 1050 Ti export: not yet tested with v2.3.13.

@@ -1,0 +1,31 @@
+# Local preferences and logs
+football_suite_config.json
+logs/*
+!logs/.gitkeep
+
+# Third-party FFmpeg binaries are installed locally, not committed
+/tools/ffmpeg/bin/*
+!/tools/ffmpeg/bin/.gitkeep
+
+# Python runtime
+__pycache__/
+*.py[cod]
+*.pyd
+.venv/
+venv/
+
+# Temporary and media outputs
+*.part
+*.partial.mp4
+*.tmp
+*.mp4
+*.jpg
+*.jpeg
+*.png
+*.mark
+*.track
+*.vdata
+*.cover
+.falcon_sync.json
+.DS_Store
+Thumbs.db

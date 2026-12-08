@@ -1,0 +1,16 @@
+Football Match Production Suite v2.3.8
+
+Full Match YouTube Optimised export: segmented NVDEC/NVENC pipeline
+- Adds an NVDEC + NVENC smoke test against the selected Falcon recording.
+- When the source test succeeds and NVENC is available, encodes the Falcon match segment directly from CUDA-decoded frames without unnecessary scaling, padding, or frame-rate filtering.
+- Prepares intro, squad animation and outro segments separately at the target 4K frame size and frame rate, using NVENC for H.264 compression.
+- Joins the compatible H.264 segments using stream copy, avoiding a second full-timeline video encode.
+- Retains audio modes (none, original Falcon audio, or background music), thumbnail generation, duration/resolution/frame-rate verification, and progress reporting.
+- Retains the previous single-pass YouTube Optimised renderer as a fallback when NVENC or the actual source NVDEC/NVENC smoke test is unavailable.
+- Keeps YouTube Optimised as the default and retains the 27,700 kbps target bitrate.
+
+Important validation notes
+- Python syntax compilation and package integrity checks are performed for this release.
+- The segmented pipeline has not yet been run through the complete Windows GUI on the user's GTX 1050 Ti. The first export should be treated as a validation run.
+- If segment joining fails verification, preserve the logs and do not treat the export as successful. The existing single-pass fallback remains available for hardware smoke-test failures.
+- Expected export-time improvement is not guaranteed; compare the next complete export with the user's measured 38:47 v2.3.7 result.

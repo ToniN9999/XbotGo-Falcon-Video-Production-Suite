@@ -1,0 +1,14 @@
+Football Match Production Suite v2.3.3
+
+- Reworked Full Match MP4 segment normalisation to use a common 90 kHz video track timescale for prepared graphics, remuxed Falcon source and joined output. Added generated timestamps and negative-timestamp handling to the stream-copy remux/concat path.
+- Added Full Match output modes: Original Quality (video stream copy) and YouTube Optimised (HEVC re-encode at a configurable average video bitrate; default 18 Mbps). The optimised mode re-encodes the final joined timeline and is lossy.
+- Added Info & Help tab and removed the space-consuming Production Modules list from Match Production.
+- Pressing Enter in the thumbnail time field now applies the time and previews that exact frame.
+- Preserved existing configuration values and paths; new settings are merged into the existing full_match configuration.
+
+Validation:
+- Python compilation: passed.
+- Configuration JSON validation: passed.
+- Synthetic FFmpeg tests: passed for Original Quality and YouTube Optimised using a synthetic HEVC source with H.264 intro/outro inputs; both outputs verified at the expected duration, resolution, frame rate and HEVC codec.
+- Real Falcon recording test: not performed.
+- Windows desktop test: not performed.

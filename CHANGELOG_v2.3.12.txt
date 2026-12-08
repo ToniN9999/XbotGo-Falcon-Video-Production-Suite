@@ -1,0 +1,25 @@
+Football Match Production Suite v2.3.12
+
+Full Match export progress and MP4 finalisation improvements
+
+- Intermediate intro/outro segment MP4s no longer use +faststart.
+- The joined intermediate MP4 no longer uses +faststart.
+- +faststart is retained for the final delivered MP4 only, avoiding repeated
+  full-file rewrites of the large 4K recording during intermediate stages.
+- FFmpeg progress detail now shows stage percentage, processed media time,
+  frame rate and throughput when available.
+- When FFmpeg reaches the end of a final +faststart output and is moving the
+  MP4 index to the beginning, the progress bar switches to an indeterminate
+  pulse and the UI explicitly explains the disk-intensive finishing operation.
+- Corrects the Full Match detail text for NVDEC/NVENC, intro/outro preparation,
+  segment joining, final MP4 writing and thumbnail extraction.
+- No changes to the tested NVDEC/NVENC filter, output resolution, frame rate,
+  bitrate, audio selection, intro/outro selection, or restored user config.
+
+Validation
+- Python syntax compilation: performed.
+- Static checks confirm +faststart remains only for final Full Match outputs in
+  the segmented YouTube path; intermediate segment and join outputs omit it.
+- Hardware NVDEC/NVENC export has already been validated by the user's GTX
+  1050 Ti logs. This new progress/finalisation change has not yet been run on
+  the user's Windows machine.

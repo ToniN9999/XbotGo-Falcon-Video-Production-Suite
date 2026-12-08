@@ -1,0 +1,21 @@
+Football Match Production Suite v2.3.7
+
+NVIDIA NVENC integration for GTX 1050 Ti / Pascal driver compatibility
+- Bundles the user-tested FFmpeg n8.1.3 Windows GPL static build's ffmpeg.exe and ffprobe.exe.
+- Full Match export now prefers the bundled FFmpeg tools, avoiding the system FFmpeg 9.0.1 NVENC API 13.1 incompatibility.
+- H.264 encoder smoke test selects h264_nvenc when available and operational; otherwise retains the existing QSV/AMF checks and libx264 fallback.
+- Logs the selected FFmpeg executable/version, selected encoder, and whether hardware or CPU encoding is active.
+- Logs FFmpeg throughput updates from the progress pipe.
+- Keeps YouTube Optimised as the default and preserves the 27,700 kbps CapCut-matched target.
+
+Bundled third-party software
+- FFmpeg n8.1.3-1004-g8524289d26-win64-gpl-8.1 (GPL static build).
+- Bundled executables: ffmpeg.exe and ffprobe.exe. ffplay.exe is not included because the production suite does not require it for Full Match export.
+- See tools/ffmpeg/LICENSE.txt and tools/ffmpeg/BUILD_INFO.txt for licence/build details.
+
+Validation
+- Python syntax compilation.
+- Configuration default check.
+- ZIP integrity and bundled executable presence/size checks.
+- NVENC was previously tested successfully by the user on an NVIDIA GeForce GTX 1050 Ti using this exact uploaded FFmpeg build, at 1080p and 4K, 27,700 kbps.
+- A complete Windows GUI export using the packaged v2.3.7 build has not yet been performed.

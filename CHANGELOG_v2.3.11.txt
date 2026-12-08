@@ -1,0 +1,28 @@
+Football Match Production Suite v2.3.11
+
+Full Match YouTube Optimised export: validated NVDEC + NVENC path
+
+- Uses the exact hardware decode/encode filter path successfully tested on
+  the target NVIDIA GeForce GTX 1050 Ti:
+      -hwaccel cuda -hwaccel_output_format cuda
+      -vf hwdownload,format=nv12
+      -c:v h264_nvenc -pix_fmt nv12
+- Keeps the Falcon source resolution and frame rate unchanged.
+- Retains the existing bitrate, H.264 High profile, BT.709 colour metadata,
+  MP4 timescale, and fast-start settings.
+- Rebuilds the NVDEC/NVENC smoke test to use the same hwdownload/NV12 filter,
+  MP4 muxer, and NVENC path as the production source segment.
+- Smoke test now probes its MP4 and checks H.264 codec, dimensions, yuv420p
+  pixel format, and source frame rate before the segmented pipeline is used.
+  This prevents the false-positive smoke test present in v2.3.10.
+- Existing graphic preparation, stream-copy concatenation, audio options,
+  fallback renderer, and user configuration are retained.
+
+Validation
+- The actual GTX 1050 Ti test supplied for this update successfully decoded
+  120 HEVC frames using NVDEC and encoded 120 H.264 frames using NVENC.
+- That test's FFprobe output was H.264 High, 3840x2160, yuv420p, 30/1 fps,
+  matching the application's segment verification requirements.
+- Python syntax compilation and configuration JSON validation: performed.
+- Full application export and final timeline assembly on the Windows PC:
+  not yet rerun with this update.

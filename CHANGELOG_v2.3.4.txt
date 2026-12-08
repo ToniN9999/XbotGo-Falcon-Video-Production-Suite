@@ -1,0 +1,22 @@
+Football Match Production Suite v2.3.4
+
+- Replaced the YouTube Optimised export path with a single FFmpeg concat filter graph. All source segments are timestamp-reset and normalised to the Falcon recording's resolution and frame rate before concatenation; this avoids the MP4 concat-demuxer stream-copy timestamp path that produced a 267-second result from the 66-minute recording.
+- YouTube Optimised now encodes H.264, 4K, 30fps, yuv420p, Rec.709 SDR, with a configurable target bitrate. Default is 27,700 kbps, based on the user's CapCut reference export (13,900,586,535 bytes; 66:50; 27,718 kbps video data rate; H.264; 3840x2160; 30fps; no audio).
+- Added automatic H.264 hardware-encoder detection. NVENC, QSV and AMF are selected only if a real short encode smoke test succeeds; otherwise the exporter falls back to software libx264/veryfast. The selected encoder and fallback reasons are recorded in Logs.
+- Original Quality retains the Falcon video stream-copy workflow. Added detailed source/remux stream duration, duration_ts, frame count and timebase diagnostics, plus a pre-concat duration check to avoid spending time joining an incomplete source remux.
+- Removed the previous negative-timestamp and generated-PTS overrides from the source remux and concat commands; added explicit copy timestamp handling and frame passthrough.
+- Added one-second FFmpeg progress heartbeats so elapsed time continues updating when FFmpeg has not emitted a new output timestamp. Heartbeats do not fabricate percentage progress or a remaining-time estimate.
+- Retained Info & Help, reduced Match Production layout, manual JPG picker with Enter-to-preview, persistent Logs tab and configuration merge behaviour.
+
+Validation performed in the development container:
+- Python compilation: passed for all application modules.
+- Configuration JSON: passed; existing user paths and settings retained, Full Match YouTube target updated to 27,700 kbps.
+- ZIP integrity: checked after packaging.
+- Synthetic Original Quality test: passed with HEVC source using 1/1,000,000 input video timebase; expected 18-second joined output verified at 18 seconds, with source video stream copied.
+- Synthetic YouTube Optimised test: passed; 18-second H.264 output verified at 18 seconds, 640x360 test dimensions, 30fps and yuv420p.
+- Synthetic 4K test: passed; H.264 output verified at 3840x2160, 30fps, yuv420p, BT.709 and correct 4-second timeline.
+- Synthetic YouTube Optimised audio tests: None, Original and Background modes passed; output duration verified at 18 seconds.
+- Synthetic Original Quality audio tests: None, Original and Background modes passed; HEVC video stream retained and output duration verified at 18 seconds.
+- Real Falcon recording test: not performed.
+- User's Windows PC test: not performed.
+- Hardware encoder smoke-test selection: exercised in the development container; NVENC/QSV were correctly rejected because no GPU device is available, and the software libx264 fallback passed. Actual Windows GPU selection is not yet tested.

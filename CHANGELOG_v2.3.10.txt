@@ -1,0 +1,24 @@
+Football Match Production Suite v2.3.10
+
+Full Match YouTube Optimised export: correct NVDEC/NVENC frame handling
+
+- Removes the incompatible scale_cuda filter from the Falcon source segment.
+- Passes NVDEC CUDA hardware frames directly to h264_nvenc, following
+  NVIDIA's documented 1:1 CUDA decode-to-NVENC transcode path.
+- Replaces -fps_mode passthrough with -vsync 0 for the source segment to
+  preserve the original frame cadence without introducing the filter graph
+  that was triggering FFmpeg's auto_scale negotiation failure.
+- Reworks the NVDEC/NVENC smoke test to write a temporary MP4 using the same
+  direct CUDA-frame-to-NVENC approach. The previous null-output smoke test
+  did not fully exercise the MP4 production output path.
+- Retains the existing NVENC-only/software-decode fallback and single-pass
+  fallback if the NVDEC/NVENC test or segmented export fails.
+- No changes to user configuration, bitrates, audio modes, graphics handling,
+  timeline assembly, or output settings.
+
+Validation status
+- Python syntax compilation: performed.
+- Configuration JSON validation: performed.
+- Source update ZIP integrity: performed.
+- NVIDIA GTX 1050 Ti hardware export: not run in this environment. The next
+  Windows export must confirm NVDEC activity in Task Manager and logs.

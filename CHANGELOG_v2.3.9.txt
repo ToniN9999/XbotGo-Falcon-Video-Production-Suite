@@ -1,0 +1,23 @@
+Football Match Production Suite v2.3.9
+
+Full Match YouTube Optimised export: fix CUDA frame-format negotiation
+- Fixes the NVDEC + NVENC source segment command by adding the CUDA-native
+  `scale_cuda=format=nv12` filter before H.264 NVENC encoding.
+- This keeps decoded video frames in GPU memory and converts the CUDA hardware
+  frame surface to NV12 on the GPU, avoiding FFmpeg's failing implicit
+  `auto_scale` conversion between CUDA and software pixel formats.
+- Updates the NVDEC/NVENC source smoke test to use the same CUDA-to-NV12
+  processing path as the real source segment, so it validates the production
+  filter/encoder combination rather than only a simpler decode/encode command.
+- Retains the existing NVENC encoder selection, software-decoding/NVENC
+  fallback, and single-pass YouTube Optimised fallback.
+- No changes to the user's configuration, export bitrate, audio modes,
+  graphics handling, timeline assembly, or output settings.
+
+Validation status
+- Python syntax compilation: performed.
+- Configuration JSON validation: performed.
+- Source ZIP integrity: performed.
+- Actual Falcon HEVC decode and GTX 1050 Ti NVDEC/NVENC export: not run in this
+  environment. The next Windows export is required to confirm the fix on the
+  user's installed NVIDIA driver and bundled FFmpeg build.

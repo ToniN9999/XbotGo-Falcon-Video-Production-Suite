@@ -1,0 +1,33 @@
+v2.2
+- Combined Highlights now uses controlled H.264 bitrate encoding: default 27,500 kbps, 30 Mbps peak, 55 Mbps VBV buffer.
+- Combined audio output is AAC 192 kbps at 44.1 kHz.
+- Added configurable target video bitrate to Settings > Combined export.
+- Full Match retains the original Falcon video stream by stream copy; only intro/outro graphics are encoded to match the source profile.
+- Existing progress/ETA display and readable completion dialog retained from v2.1.
+
+Football Match Production Suite v2.1
+
+Main production workspace
+- Recording selection and shared match/video name are now visible on Match Production.
+- Individual highlights, combined highlights and Full Match actions are available together on the production screen.
+- Existing Highlights tab remains available for marker preview and clip-generation progress.
+
+Highlight preview
+- Preview planned marker clips before generating them.
+- Planned windows show start/end times and marker merge count.
+- Selected preview can be played using FFplay without creating an MP4 clip first.
+
+Full Match export
+- Falcon source video is remuxed and retained as an encoded video stream; it is not re-encoded.
+- Intro/outro graphics are prepared to match the source resolution and frame rate, then joined with the source.
+- Selected original audio is delayed to begin with the match footage; intro/outro sections remain silent in Original mode.
+- Background music mode spans the complete output.
+- Thumbnail is explicitly extracted from the first configured intro at the configured time (1.1 seconds by default), rather than from the combined timeline.
+- FFmpeg progress is displayed as a percentage with elapsed time and a rolling estimated remaining time.
+- Completion dialog separates video and thumbnail paths and offers Open video / Open output folder.
+
+Notes
+- The intro/outro graphics are re-encoded to match the Falcon source profile. The Falcon recording's video stream is copied without re-encoding.
+- If a stream-copy join fails because the files are not compatible, export reports the FFmpeg error; it does not silently claim success.
+- Preview playback requires ffplay to be installed and available on PATH.
+- Synthetic tests passed. A full-length real Falcon match should still be tested on the user's Windows PC.

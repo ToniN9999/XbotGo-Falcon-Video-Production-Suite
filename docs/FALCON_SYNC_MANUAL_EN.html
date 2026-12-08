@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falcon Sync - Quick manual</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2328; --muted:#5d6570; --line:#dcd8cf; --accent:#0b6b4f; --box:#f1eee6; --warn:#8a5a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16181b; --fg:#e6e3dc; --muted:#a0a6ad; --line:#33373c; --accent:#5fd0a8; --box:#1f2226; --warn:#e0b050; }
+  }
+  body { background:var(--bg); color:var(--fg); font:17px/1.6 "Segoe UI", system-ui, sans-serif; margin:0; padding:32px 16px 64px; }
+  main { max-width:720px; margin:0 auto; }
+  h1 { font-size:1.9rem; line-height:1.2; margin:0 0 4px; }
+  h2 { font-size:1.25rem; margin:40px 0 8px; padding-top:20px; border-top:1px solid var(--line); }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  ol, ul { padding-left:1.3em; }
+  li { margin:6px 0; }
+  code, kbd { font:0.9em Consolas, "DejaVu Sans Mono", monospace; background:var(--box); padding:1px 6px; border-radius:4px; }
+  .box { background:var(--box); border-left:4px solid var(--accent); padding:12px 16px; border-radius:4px; margin:16px 0; }
+  .box.warn { border-left-color:var(--warn); }
+  table { border-collapse:collapse; width:100%; margin:12px 0; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:0.9rem; }
+  .table-wrap { overflow-x:auto; }
+  footer { margin-top:48px; color:var(--muted); font-size:0.9rem; border-top:1px solid var(--line); padding-top:16px; }
+  @media print { body { background:#fff; color:#000; font-size:12pt; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Falcon Sync</h1>
+<p class="sub">Download your XbotGo Falcon videos to a computer over Wi-Fi, without removing the SD card.</p>
+
+<div class="box">
+  <strong>In short:</strong> turn on the Falcon while it is connected to your home Wi-Fi, open the program, click
+  <em>Search videos</em>, then <em>Download missing</em>. The card stays in the camera.
+</div>
+
+<div class="box">
+  The program follows your computer's language: Italian on Italian systems, English everywhere else.
+  You can switch at any time with the <em>Language</em> box in the window.
+</div>
+
+<h2>What you need</h2>
+<ul>
+  <li>An <strong>XbotGo Falcon</strong> with its microSD card inserted.</li>
+  <li>A <strong>Windows</strong> or <strong>Linux</strong> computer on the same home network as the camera (wired or Wi-Fi).</li>
+  <li><strong>Python 3</strong> (free). No other software or libraries are required.</li>
+  <li>Free disk space: a morning of tournament footage in 4K easily takes 40 GB.</li>
+</ul>
+
+<h2>Installation (once)</h2>
+<h3>Windows</h3>
+<ol>
+  <li>Download Python from <code>python.org/downloads</code> and install it with the default options.</li>
+  <li>Copy the <code>falcon-sync</code> folder anywhere you like (for example into Documents).</li>
+</ol>
+<h3>Linux</h3>
+<ol>
+  <li>Python is usually already there. You need to add its graphical toolkit: on Ubuntu, Debian and Mint
+      <code>sudo apt install python3-tk</code>.</li>
+  <li>Copy the <code>falcon-sync</code> folder anywhere you like.</li>
+</ol>
+
+<h2>Preparing the camera</h2>
+<ol>
+  <li>From the XbotGo app on your phone, connect the Falcon to your <strong>home Wi-Fi</strong> (the same
+      connection the camera uses for cloud backup). You only do this the first time: the camera remembers the network.</li>
+  <li>Turn the Falcon on and keep it <strong>plugged into its charger</strong>: the files are large and downloads take a while.</li>
+  <li>Wait about a minute for it to join the network.</li>
+</ol>
+
+<h2>Downloading the videos</h2>
+<ol>
+  <li>Start the program:
+    <ul>
+      <li>Windows: double-click <code>Falcon GUI.bat</code></li>
+      <li>Linux: in a terminal, inside the folder, run <code>sh falcon-gui.sh</code></li>
+    </ul>
+  </li>
+  <li>Check <strong>Destination</strong>, the folder where the videos will be saved.
+      Use <em>Browse...</em> to change it.</li>
+  <li>Click <strong>Search videos</strong>. The program finds the camera by itself and lists the
+      recordings. The first search takes about half a minute for each day of footage.</li>
+  <li>Click <strong>Download missing</strong> to get everything you don't have yet, or
+      select some rows (hold <kbd>Ctrl</kbd> to pick more than one) and click
+      <strong>Download selected</strong>.</li>
+  <li>When it finishes, the videos are in the destination, in one subfolder per date
+      (for example <code>20261114</code>). <em>Open folder</em> takes you there.</li>
+</ol>
+
+<div class="box">
+  You can click <strong>Stop</strong> or close the program at any time: next time the download
+  resumes from where it left off instead of starting over.
+</div>
+
+<h2>The controls in the window</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Control</th><th>What it does</th></tr>
+  <tr><td>Destination</td><td>Folder on the computer where videos are saved.</td></tr>
+  <tr><td>Days back</td><td>How far into the past to look. Increase it if older recordings are missing.</td></tr>
+  <tr><td>Camera IP</td><td>Leave it empty: the camera is found automatically. Fill it in only if the search can't find it.</td></tr>
+  <tr><td>Rescan everything</td><td>Re-checks days that were already examined. Rarely needed.</td></tr>
+  <tr><td>Language</td><td>Switches the window between English and Italian.</td></tr>
+  <tr><td>Search videos</td><td>Finds the camera and lists the recordings.</td></tr>
+  <tr><td>Download missing</td><td>Downloads every video not yet in the destination.</td></tr>
+  <tr><td>Download selected</td><td>Downloads only the highlighted rows.</td></tr>
+  <tr><td>Stop</td><td>Stops the search or download in progress.</td></tr>
+  <tr><td>Open folder</td><td>Opens the destination folder.</td></tr>
+</table>
+</div>
+
+<h2>If something goes wrong</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Problem</th><th>What to check</th></tr>
+  <tr><td>“Falcon not found”</td><td>Is the camera on? Is it connected to the home Wi-Fi and not only to the phone? Is the computer on the same network? Wait a minute after power-on and try again.</td></tr>
+  <tr><td>“No recordings”</td><td>Increase <em>Days back</em>.</td></tr>
+  <tr><td>A video from today is missing</td><td>Click <em>Search videos</em> again: the current day is always re-checked.</td></tr>
+  <tr><td>The download is slow or drops</td><td>Move the camera closer to the router. The program retries by itself and resumes from where it got to.</td></tr>
+  <tr><td>Double-clicking <code>Falcon GUI.bat</code> does nothing</td><td>Python is not installed: see <em>Installation</em>.</td></tr>
+  <tr><td>On Linux: an error mentioning <code>tkinter</code></td><td>Install <code>python3-tk</code>.</td></tr>
+</table>
+</div>
+
+<h2>Limits you should know about</h2>
+<ul>
+  <li>It downloads the camera's <strong>original recordings</strong>. Videos that were given a custom name in the
+      card's main folder do not appear in the list.</li>
+  <li>It never deletes anything from the camera: to free up space on the card, use the XbotGo app.</li>
+  <li>Connecting the camera to the computer with the USB cable does not work: use Wi-Fi.</li>
+  <li>Tested on one Falcon running firmware 6.1.0. A future camera update could change how it behaves.</li>
+</ul>
+
+<div class="box warn">
+  <strong>Mind the network.</strong> While it is connected to a Wi-Fi network, the Falcon makes its videos
+  downloadable by any device on that network, with no password. At home that is not an issue; avoid connecting
+  it to public Wi-Fi or networks shared with strangers.
+</div>
+
+<h2>If you prefer the terminal</h2>
+<p>The same program also works without a window (add <code>--lang en</code> or <code>--lang it</code> to force a language):</p>
+<ul>
+  <li><code>py falcon_sync.py</code> downloads everything that is missing (on Linux <code>python3 falcon_sync.py</code>)</li>
+  <li><code>py falcon_sync.py --list</code> only shows the list</li>
+  <li><code>py falcon_sync.py --help</code> lists all options</li>
+</ul>
+
+<footer>
+  Free program; you may copy and modify it freely. It is not an official product and is not affiliated with XbotGo.
+  It is provided as is, with no warranty: use it at your own risk.
+</footer>
+
+</main>
+</body>
+</html>

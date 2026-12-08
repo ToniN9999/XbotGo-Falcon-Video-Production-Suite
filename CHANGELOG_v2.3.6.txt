@@ -1,0 +1,19 @@
+Football Match Production Suite v2.3.6
+
+Full Match usability and NVIDIA compatibility diagnostics
+- YouTube Optimised is now the default for a fresh installation.
+- Export Full Match now validates and saves the currently visible settings before starting, preventing the UI selection and exported mode from disagreeing.
+- NVENC API mismatch errors now produce a specific diagnostic explaining the API 13.0 requirement for legacy Pascal GPUs and advising against unsupported driver upgrades.
+- Existing software libx264 fallback remains unchanged.
+
+Important NVIDIA note
+- This release does not bundle a replacement FFmpeg binary and does not itself enable NVENC on the GTX 1050 Ti. The installed FFmpeg 9.0.1 build requests NVENC API 13.1, while NVIDIA driver 581.57 exposes API 13.0. A separate FFmpeg build compiled against NVENC API 13.0 is required before hardware encoding can be tested.
+
+Validation performed
+- Python compilation.
+- Configuration default check.
+- Export-settings save path inspection.
+- Synthetic export regression test.
+- ZIP integrity.
+
+Not yet validated: real Windows desktop and GTX 1050 Ti NVENC runtime.

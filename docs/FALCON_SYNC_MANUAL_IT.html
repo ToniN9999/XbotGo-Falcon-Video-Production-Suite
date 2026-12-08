@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falcon Sync - Mini manuale</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2328; --muted:#5d6570; --line:#dcd8cf; --accent:#0b6b4f; --box:#f1eee6; --warn:#8a5a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16181b; --fg:#e6e3dc; --muted:#a0a6ad; --line:#33373c; --accent:#5fd0a8; --box:#1f2226; --warn:#e0b050; }
+  }
+  body { background:var(--bg); color:var(--fg); font:17px/1.6 "Segoe UI", system-ui, sans-serif; margin:0; padding:32px 16px 64px; }
+  main { max-width:720px; margin:0 auto; }
+  h1 { font-size:1.9rem; line-height:1.2; margin:0 0 4px; }
+  h2 { font-size:1.25rem; margin:40px 0 8px; padding-top:20px; border-top:1px solid var(--line); }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  ol, ul { padding-left:1.3em; }
+  li { margin:6px 0; }
+  code, kbd { font:0.9em Consolas, "DejaVu Sans Mono", monospace; background:var(--box); padding:1px 6px; border-radius:4px; }
+  .box { background:var(--box); border-left:4px solid var(--accent); padding:12px 16px; border-radius:4px; margin:16px 0; }
+  .box.warn { border-left-color:var(--warn); }
+  table { border-collapse:collapse; width:100%; margin:12px 0; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:0.9rem; }
+  .table-wrap { overflow-x:auto; }
+  footer { margin-top:48px; color:var(--muted); font-size:0.9rem; border-top:1px solid var(--line); padding-top:16px; }
+  @media print { body { background:#fff; color:#000; font-size:12pt; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Falcon Sync</h1>
+<p class="sub">Scarica sul computer i video della XbotGo Falcon via Wi-Fi, senza togliere la scheda SD.</p>
+
+<div class="box">
+  <strong>In breve:</strong> accendi la Falcon collegata al Wi-Fi di casa, apri il programma, premi
+  <em>Cerca video</em> e poi <em>Scarica i mancanti</em>. La scheda resta nella camera.
+</div>
+
+<h2>Cosa serve</h2>
+<ul>
+  <li>Una <strong>XbotGo Falcon</strong> con la scheda microSD inserita.</li>
+  <li>Un computer <strong>Windows</strong> o <strong>Linux</strong> collegato alla stessa rete di casa della camera (via cavo o Wi-Fi).</li>
+  <li><strong>Python 3</strong> (gratuito). Non servono altri programmi o librerie.</li>
+  <li>Spazio libero sul disco: una mattinata di torneo in 4K occupa facilmente 40 GB.</li>
+</ul>
+
+<h2>Installazione (una volta sola)</h2>
+<h3>Windows</h3>
+<ol>
+  <li>Scarica Python da <code>python.org/downloads</code> e installalo lasciando le opzioni proposte.</li>
+  <li>Copia la cartella <code>falcon-sync</code> dove preferisci (per esempio in Documenti).</li>
+</ol>
+<h3>Linux</h3>
+<ol>
+  <li>Python di solito c'è già. Va aggiunta la parte grafica: su Ubuntu, Debian e Mint
+      <code>sudo apt install python3-tk</code>.</li>
+  <li>Copia la cartella <code>falcon-sync</code> dove preferisci.</li>
+</ol>
+
+<h2>Preparare la camera</h2>
+<ol>
+  <li>Dall'app XbotGo sul telefono collega la Falcon al <strong>Wi-Fi di casa</strong> (è la stessa
+      connessione che la camera usa per il backup sul cloud). Basta farlo la prima volta: la camera ricorda la rete.</li>
+  <li>Accendi la Falcon e tienila <strong>collegata al caricatore</strong>: i file sono grandi e il download dura a lungo.</li>
+  <li>Aspetta circa un minuto che si colleghi alla rete.</li>
+</ol>
+
+<h2>Scaricare i video</h2>
+<ol>
+  <li>Avvia il programma:
+    <ul>
+      <li>Windows: doppio clic su <code>Falcon GUI.bat</code></li>
+      <li>Linux: da terminale, dentro la cartella, <code>sh falcon-gui.sh</code></li>
+    </ul>
+  </li>
+  <li>Controlla la <strong>Destinazione</strong>, cioè la cartella dove finiranno i video. Con <em>Sfoglia...</em> la cambi.</li>
+  <li>Premi <strong>Cerca video</strong>. Il programma trova la camera da solo e mostra l'elenco delle
+      registrazioni. La prima ricerca richiede circa mezzo minuto per ogni giornata di riprese.</li>
+  <li>Premi <strong>Scarica i mancanti</strong> per prendere tutto quello che non hai ancora, oppure
+      seleziona alcune righe (tieni premuto <kbd>Ctrl</kbd> per sceglierne più d'una) e premi
+      <strong>Scarica i selezionati</strong>.</li>
+  <li>Al termine i video sono nella destinazione, in una sottocartella per ogni data
+      (per esempio <code>20261114</code>). <em>Apri cartella</em> ti ci porta.</li>
+</ol>
+
+<div class="box">
+  Puoi premere <strong>Interrompi</strong> o chiudere il programma in qualsiasi momento: la volta successiva
+  il download riprende dal punto in cui era arrivato, senza ricominciare.
+</div>
+
+<h2>I comandi della finestra</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Comando</th><th>A cosa serve</th></tr>
+  <tr><td>Destinazione</td><td>Cartella del computer in cui salvare i video.</td></tr>
+  <tr><td>Giorni indietro</td><td>Fin dove cercare nel passato. Aumentalo se mancano registrazioni vecchie.</td></tr>
+  <tr><td>IP camera</td><td>Lascialo vuoto: la camera viene cercata automaticamente. Compilalo solo se la ricerca non la trova.</td></tr>
+  <tr><td>Riscansiona tutto</td><td>Ricontrolla anche i giorni già esaminati in passato. Serve di rado.</td></tr>
+  <tr><td>Lingua</td><td>Passa la finestra da italiano a inglese e viceversa.</td></tr>
+  <tr><td>Cerca video</td><td>Trova la camera ed elenca le registrazioni.</td></tr>
+  <tr><td>Scarica i mancanti</td><td>Scarica tutti i video non ancora presenti nella destinazione.</td></tr>
+  <tr><td>Scarica i selezionati</td><td>Scarica solo le righe evidenziate.</td></tr>
+  <tr><td>Interrompi</td><td>Ferma la ricerca o il download in corso.</td></tr>
+</table>
+</div>
+
+<h2>Se qualcosa non va</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Problema</th><th>Cosa controllare</th></tr>
+  <tr><td>«Falcon non trovata»</td><td>La camera è accesa? È collegata al Wi-Fi di casa e non solo al telefono? Il computer è sulla stessa rete? Attendi un minuto dall'accensione e riprova.</td></tr>
+  <tr><td>«Nessuna registrazione»</td><td>Aumenta <em>Giorni indietro</em>.</td></tr>
+  <tr><td>Manca un video di oggi</td><td>Premi di nuovo <em>Cerca video</em>: il giorno corrente viene sempre ricontrollato.</td></tr>
+  <tr><td>Il download è lento o si interrompe</td><td>Avvicina la camera al router. Il programma riprova da solo e riprende dal punto raggiunto.</td></tr>
+  <tr><td>Doppio clic su <code>Falcon GUI.bat</code> e non succede nulla</td><td>Python non è installato: vedi <em>Installazione</em>.</td></tr>
+  <tr><td>Su Linux: errore su <code>tkinter</code></td><td>Installa <code>python3-tk</code>.</td></tr>
+</table>
+</div>
+
+<h2>Limiti da conoscere</h2>
+<ul>
+  <li>Scarica le <strong>registrazioni originali</strong> della camera. I video a cui è stato dato un nome a mano
+      nella cartella principale della scheda non compaiono nell'elenco.</li>
+  <li>Non cancella nulla dalla camera: per liberare spazio sulla scheda usa l'app XbotGo.</li>
+  <li>Il collegamento con il cavo USB al computer non funziona: la camera va usata in Wi-Fi.</li>
+  <li>Provato su una Falcon con firmware 6.1.0. Un aggiornamento futuro della camera potrebbe cambiarne il comportamento.</li>
+</ul>
+
+<div class="box warn">
+  <strong>Attenzione alla rete.</strong> Quando è collegata a un Wi-Fi, la Falcon rende i video scaricabili da
+  qualunque dispositivo di quella rete, senza password. A casa non è un problema; evita di collegarla a reti
+  Wi-Fi pubbliche o condivise con estranei.
+</div>
+
+<h2>Per chi preferisce il terminale</h2>
+<p>Lo stesso programma funziona anche senza finestra:</p>
+<ul>
+  <li><code>py falcon_sync.py</code> scarica tutto quello che manca (su Linux <code>python3 falcon_sync.py</code>)</li>
+  <li><code>py falcon_sync.py --list</code> mostra solo l'elenco</li>
+  <li><code>py falcon_sync.py --help</code> elenca tutte le opzioni</li>
+</ul>
+
+<footer>
+  Programma gratuito, liberamente copiabile e modificabile. Non è un prodotto ufficiale e non è affiliato a XbotGo.
+  Viene fornito così com'è, senza garanzie: usalo a tuo rischio.
+</footer>
+
+</main>
+</body>
+</html>

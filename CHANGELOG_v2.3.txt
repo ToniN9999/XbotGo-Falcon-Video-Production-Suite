@@ -1,0 +1,34 @@
+Football Match Production Suite v2.3.1
+
+HIGHLIGHT WORKFLOW
+- Planned highlight list now includes a Clip # column matching generated clip numbering.
+- FFplay preview now opens full-screen and exits when playback finishes.
+- Individual highlight generation displays elapsed time and estimated remaining time.
+- Fixed literal \\n characters in the highlight completion dialog; counts and output folder now display on separate lines.
+
+COMBINED EXPORT
+- Added elapsed time and estimated remaining time beside the progress bar.
+- Retains stage/phase messages from FFmpeg.
+- Retains controlled H.264 target bitrate (default 27,500 kbps) and AAC 192 kbps / 44.1 kHz.
+
+FULL MATCH
+- Retains percentage, current operation, elapsed time and estimated remaining time.
+- Keeps the Falcon video stream copied when its encoding parameters are compatible with the normalised intro/outro segments.
+- If the Falcon stream is incompatible with the graphics, only the Falcon segment is re-encoded to a compatible H.264 profile; resolution and frame rate are retained.
+- Verifies the joined and final MP4 duration, resolution, frame rate and codec before reporting success. Truncated or incomplete exports now fail with a diagnostic instead of being reported as successful.
+
+THUMBNAIL PICKER
+- Added a separate manual thumbnail frame picker.
+- Select any MP4, scrub a time slider, preview the selected frame, and generate a JPG.
+- JPG is saved beside the selected video.
+- Automatic export thumbnail generation remains separate; manual JPG generation does not modify an existing video export.
+
+TESTING
+- Python compilation passed for all seven Python modules.
+- Configuration JSON parsed successfully and is byte-for-byte identical to the v2.2 configuration.
+- Synthetic Full Match tests passed for None, Original and Background audio modes.
+- Synthetic H.264 stream-copy test passed (27-second timeline, expected resolution/frame rate).
+- Synthetic H.265 compatibility fallback passed (only Falcon segment re-encoded; final timeline verified).
+- Synthetic truncated-duration check correctly rejected an invalid timeline.
+- ZIP integrity checked after packaging.
+- No real Falcon recording or Windows desktop test performed.
