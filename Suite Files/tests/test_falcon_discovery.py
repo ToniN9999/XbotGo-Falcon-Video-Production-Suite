@@ -32,6 +32,22 @@ class FalconSignatureTests(unittest.TestCase):
         self.assertEqual(result, "192.168.1.2")
         self.assertTrue(any("continuing discovery" in line for line in logs))
 
+    def test_legacy_scan_cache_is_removed_and_not_recreated(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache = Path(temp_dir) / fs.LEGACY_STATE_NAME
+            cache.write_text(json.dumps({"ip": "192.168.1.238", "days": {}}), encoding="utf-8")
+            logs = []
+            state = fs.load_state(temp_dir, log=logs.append)
+            self.assertEqual(state, {"days": {}})
+            self.assertFalse(cache.exists())
+            state["ip"] = "192.168.1.238"
+            fs.save_state(temp_dir, state)
+            self.assertFalse(cache.exists())
+            self.assertTrue(any("Removed obsolete per-match scan cache" in line for line in logs))
+
 
 if __name__ == "__main__":
     unittest.main()

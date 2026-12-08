@@ -1,0 +1,15 @@
+Football Match Production Suite v2.4.5
+
+- Move Combined Highlights elapsed time and remaining time labels below its progress bar, matching the Full Match Generation layout.
+- Rename the Combined Highlights section and progress status to remove the unnecessary “YouTube” wording. No exporter, codec, bitrate or output behavior changes.
+- Remove the per-match `.falcon_sync.json` IP/date-scan cache. Camera discovery and scan results are now held in memory for the current search only, so a new match folder or changed DHCP lease does not depend on stale state.
+- Remove any legacy `.falcon_sync.json` from the selected Raw Files folder on the next search; do not recreate it.
+- Update the user guide, installation guide, configuration reference, troubleshooting notes and developer documentation.
+
+Validation in the development environment:
+- Python compilation and downloader unit tests: passed.
+- Legacy cache removal/no-recreation regression test: passed.
+- GUI construction and Combined Highlights layout-order checks: passed.
+- ZIP integrity and package hygiene checks: passed.
+- Physical Falcon discovery/download and Windows GUI test: not yet performed for v2.4.5.
+- Existing video export engines are unchanged from the v2.4.4 package (v2.3.13 tested processing baseline).

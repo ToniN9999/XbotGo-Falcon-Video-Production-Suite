@@ -44,7 +44,7 @@ def default_dest():
 
 
 DEFAULT_DEST = default_dest()
-STATE_NAME = ".falcon_sync.json"
+LEGACY_STATE_NAME = ".falcon_sync.json"
 SCAN_WORKERS = 48
 MAX_VIDEOS_PER_DAY = 500
 VIDEO_NAME = re.compile(r"VID_\d{8}_\d{6}_\d{2}_\d{2}\.mp4")
@@ -112,20 +112,29 @@ class Cancelled(Exception):
     """Operazione interrotta dall'utente."""
 
 
-def load_state(dest):
+def load_state(dest, log=None):
+    """Create per-search in-memory state and remove the obsolete disk cache.
+
+    The previous .falcon_sync.json lived inside each match's Raw Files folder,
+    so it was not reusable for the next match. It also retained a DHCP address
+    that could have been reassigned. Discovery and date metadata are now held
+    only in memory for the duration of the current search.
+    """
+    legacy_path = os.path.join(dest, LEGACY_STATE_NAME)
     try:
-        with open(os.path.join(dest, STATE_NAME), encoding="utf-8") as f:
-            state = json.load(f)
-    except (OSError, ValueError):
-        state = {}
-    state.setdefault("days", {})
-    return state
+        if os.path.isfile(legacy_path):
+            os.remove(legacy_path)
+            if callable(log):
+                log(f"Removed obsolete per-match scan cache: {legacy_path}")
+    except OSError as exc:
+        if callable(log):
+            log(f"Could not remove obsolete scan cache {legacy_path}: {exc}")
+    return {"days": {}}
 
 
 def save_state(dest, state):
-    os.makedirs(dest, exist_ok=True)
-    with open(os.path.join(dest, STATE_NAME), "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=1)
+    """Compatibility no-op: scan state is deliberately not persisted to disk."""
+    return None
 
 
 def conn_for(ip):
@@ -753,7 +762,7 @@ def main():
     if args.date and not DAY_NAME.fullmatch(args.date):
         sys.exit(T("bad_date"))
 
-    state = load_state(args.dest)
+    state = load_state(args.dest, log=print)
 
     ip = find_camera(state, args.ip, days=args.days)
     if not ip:

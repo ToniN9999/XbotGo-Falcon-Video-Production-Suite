@@ -51,3 +51,8 @@ The final MP4 uses `-movflags +faststart`. This places the MP4 `moov` index at t
 ## Logging
 
 The suite creates `logs/football_suite.log` and records FFmpeg commands, source metadata, chosen encoder, progress rate, throughput, output verification and exceptions. Logs can reveal personal paths and match names; sanitise before publishing externally.
+
+
+## v2.4.5 camera discovery state
+
+The downloader no longer persists camera IP or date-scan metadata to `.falcon_sync.json` under a match's `Raw Files` folder. `load_state()` creates transient in-memory search state and removes a legacy cache file if one is found. `save_state()` remains as a no-op compatibility shim for the standalone CLI and existing call sites. This ensures a new match folder or DHCP lease does not inherit stale discovery state.

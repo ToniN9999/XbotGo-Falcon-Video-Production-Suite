@@ -53,3 +53,8 @@ The tested v2.3.13 baseline uses YouTube Optimised mode with a target bitrate of
 ## Important implementation note
 
 Configuration is read as JSON and UI sections are updated when their respective settings are saved. Keep a full backup before upgrades. Do not assume that copying a new source ZIP over an existing folder should replace the local config; the source distribution deliberately omits it.
+
+
+## Camera discovery cache
+
+Starting with v2.4.5, camera IP and date-scan state are held in memory only for the current search. The downloader does not create `.falcon_sync.json` inside `Raw Files`; if an older file exists, it is removed at the next search. This avoids stale per-match cache files and stale DHCP addresses. The optional manually configured camera IP remains a user preference and should be updated if the router assigns a different address.

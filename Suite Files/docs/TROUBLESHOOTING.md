@@ -26,7 +26,7 @@
 ## Falcon found, but no recordings are listed
 
 - Open the Logs tab or `Suite Files\logs\football_suite.log` and find the latest `Camera Download` search.
-- Check the `Local IPv4 networks to scan` line. On Windows v2.4.1 enumerates IPv4 adapters as well as hostname/default-route addresses; confirm the subnet used by the PC's Wi-Fi adapter is included.
+- Check the `Local IPv4 networks to scan` line. On Windows v2.4.1 and later enumerates IPv4 adapters as well as hostname/default-route addresses; confirm the subnet used by the PC's Wi-Fi adapter is included.
 - If a Falcon IP is reported, check the `Date-folder check` HTTP results. Existing day folders are recognised by HTTP 200 or 403. HTTP 404 means that date folder was not present at the tested address. Request failures or unexpected status codes are now surfaced as errors rather than being reported as an ordinary empty recording list.
 - If the camera IP is known, enter it in Settings → Camera Download and search again. The manually configured address is tested independently from the recording-date check.
 - Enable **Rescan all recording days** to bypass previously cached metadata results. The setting is now saved between launches.
@@ -107,3 +107,12 @@ The explicit `hwdownload,format=nv12` step is intentional. Do not remove it or r
 - a description of whether the MP4 plays and its FFprobe metadata.
 
 Before sharing logs, remove personal paths, usernames, music paths and match names.
+
+
+## Falcon is not discovered
+
+- Confirm that the Falcon is powered on and connected to the same Wi-Fi/LAN as the PC.
+- Temporarily disconnect work or consumer VPN software while discovering the camera; a VPN can change Windows routing or hide the local Wi-Fi subnet.
+- In Logs, inspect the `Local IPv4 networks to scan` line. The subnet containing the Falcon must be included.
+- If the camera's DHCP address has changed, the downloader validates its saved IP before use and should continue with network discovery when it is stale. You can also enter the current camera IP under Settings → Camera Download.
+- A device answering HTTP or nginx is not sufficient to identify a Falcon. The discovery check validates the Falcon SD-card metadata resource before accepting a device.

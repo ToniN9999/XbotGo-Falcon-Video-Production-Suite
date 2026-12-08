@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v2.4.4."""
+"""Football Match Production Suite v2.4.5."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "2.4.4"
+APP_VERSION = "2.4.5"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -169,7 +169,7 @@ class Suite(tk.Tk):
         ttk.Label(info,text="Football Match Production Suite – Quick Guide",font=("Segoe UI",15,"bold")).pack(anchor="w",pady=(0,10))
         sections=[
             ("1. Camera Download","Choose the recording destination and match folder name, then use the downloader embedded on this tab to discover the Falcon, list recordings and download the selected or missing files. The MP4 and Falcon sidecar files are stored in the match folder's Raw Files directory. Camera scan preferences are in Settings → Camera Download."),
-            ("2. Highlight Generation","Select the downloaded Falcon MP4 and enter the Match / Video name. Preview the marker-based clip plan, generate individual highlight clips, then export the combined YouTube highlights video."),
+            ("2. Highlight Generation","Select the downloaded Falcon MP4 and enter the Match / Video name. Preview the marker-based clip plan, generate individual highlight clips, then export the combined highlights video."),
             ("3. Full Match Generation","Select its own Falcon MP4 and Match / Video name on this tab; these are saved independently and do not depend on Highlight Generation. Intro graphics, squad animation, outro, audio and output quality are configured in Settings → Full Match Generation."),
             ("4. Thumbnail Frame Picker","Choose an MP4, load a preview frame, enter an exact time or move the slider, then generate a JPG beside the selected MP4. This is a separate manual operation."),
             ("5. Settings","Camera Download, Highlight Generation, Combined Highlights and Full Match Generation each have their own settings section. Save changes in the relevant sub-tab."),
@@ -257,15 +257,16 @@ class Suite(tk.Tk):
         ttk.Label(clip_timing,textvariable=self.clip_eta).pack(side="right")
         ttk.Label(hi,textvariable=self.clip_status,wraplength=1100).pack(anchor="w",pady=(4,2))
         ttk.Separator(hi).pack(fill="x",pady=7)
-        ttk.Label(hi,text="Combined YouTube highlights",font=("Segoe UI",10,"bold")).pack(anchor="w")
+        ttk.Label(hi,text="Combined Highlights",font=("Segoe UI",10,"bold")).pack(anchor="w")
         ttk.Label(hi,text="Exports the generated individual clips using the shared Match / Video name above.").pack(anchor="w",pady=2)
         export_row=ttk.Frame(hi); export_row.pack(fill="x",pady=3)
         self.export_btn=ttk.Button(export_row,text="Export combined highlights",command=self._export_combined)
         self.export_btn.pack(side="left")
-        ttk.Label(export_row,textvariable=self.export_elapsed).pack(side="left",padx=12)
-        ttk.Label(export_row,textvariable=self.export_eta).pack(side="right")
-        ttk.Progressbar(hi,maximum=100,variable=self.export_progress).pack(fill="x",pady=3)
-        ttk.Label(hi,textvariable=self.export_status,wraplength=1100).pack(anchor="w",pady=(2,0))
+        ttk.Progressbar(hi,maximum=100,variable=self.export_progress).pack(fill="x",pady=4)
+        export_timing=ttk.Frame(hi); export_timing.pack(fill="x")
+        ttk.Label(export_timing,textvariable=self.export_elapsed).pack(side="left")
+        ttk.Label(export_timing,textvariable=self.export_eta).pack(side="right")
+        ttk.Label(hi,textvariable=self.export_status,wraplength=1100).pack(anchor="w",pady=(5,2))
         self.video_base_name.trace_add("write",lambda *_:self._update_filename_preview())
         self.video_base_name.trace_add("write",self._sync_full_match_name_from_highlights)
         self._update_filename_preview()
@@ -1011,7 +1012,7 @@ class Suite(tk.Tk):
         self.export_progress.set(0)
         self._combined_started_at=time.monotonic()
         self.export_elapsed.set("Elapsed: 00:00"); self.export_eta.set("Remaining: estimating…")
-        self.status.set("Exporting combined YouTube highlights…")
+        self.status.set("Exporting combined highlights…")
         self.export_status.set("Starting export…")
         def progress(value,message=None):
             def apply():

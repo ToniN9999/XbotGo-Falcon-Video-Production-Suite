@@ -1,3 +1,9 @@
+## v2.4.5 — Progress consistency and removal of per-match scan cache
+
+- Align Combined Highlights elapsed/remaining labels below the progress bar, matching Full Match Generation.
+- Remove “YouTube” from Combined Highlights UI wording.
+- Stop persisting per-match camera IP/date scan state in `.falcon_sync.json`; remove legacy copies on next search and rediscover each time to accommodate DHCP changes.
+
 ## v2.4.4 — Download recovery and workflow polish
 
 - Label Camera Download progress bars as current file and overall selected MP4 progress; keep sidecar transfers in the current-file bar only.

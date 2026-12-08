@@ -1,11 +1,11 @@
 # User Guide
 
-This guide covers the v2.4.4 seven-tab layout. The video-processing baseline remains v2.3.13; v2.4.4 reorganises the interface, embeds the Falcon downloader, makes Full Match selection independent and fixes the Combined Highlights settings-save issue.
+This guide covers the v2.4.5 seven-tab layout. The video-processing baseline remains v2.3.13; v2.4.4 reorganises the interface and embeds the Falcon downloader, while v2.4.5 aligns Combined Highlights progress/timing with Full Match and removes the obsolete per-match scan cache.
 
 ## Before starting
 
 - Put the XbotGo Falcon and the computer on the same trusted home/local Wi-Fi network.
-- Use the XbotGo mobile app to connect the Falcon to that Wi-Fi network. The camera must be powered on and joined to the network; keep it connected to a charger while downloading large recordings.
+- Use the XbotGo mobile app to connect the Falcon to that Wi-Fi network. The camera must be powered on and joined to the same local network as the PC; keep it connected to a charger while downloading large recordings. During automatic discovery, disconnect a work VPN or other VPN that routes local traffic away from the Wi-Fi subnet. If discovery still fails, check Settings → Camera Download for the manual camera IP option.
 - Install Python, FFmpeg, FFprobe and FFplay as described in [Installation](INSTALLATION_WINDOWS.md).
 - Make sure the destination drive has enough free space. A 4K match recording can be tens of gigabytes, and exports require additional temporary and output space.
 
@@ -29,13 +29,13 @@ The Falcon's local-network download interface is not intended to be exposed to t
 
 ## 3. Highlight Generation
 
-1. Select the original Falcon MP4 in **Select a downloaded Falcon recording**. Browse to the MP4 inside the match's `Raw Files` folder.
-2. Enter the **Match / Video name**. This shared name is used for both the combined Highlights export and the Full Match export; the output filename previews are shown below the field and on the Full Match tab.
+1. Select the original Falcon MP4 in **Select a downloaded Falcon recording**. Browse to the MP4 inside the match's `Raw Files` folder. A newly downloaded recording is initially selected in both Highlight Generation and Full Match Generation; changing either selection afterwards does not change the other.
+2. Enter the **Match / Video name**. The Highlights name drives the combined Highlights filename. When you edit it, the same value is copied into the Full Match name as a starting value; the Full Match name can then be edited independently.
 3. Click **Preview planned highlights** first. The application reads the marker sidecar and checks event times against tracking data.
 4. Check the proposed clip windows and settings in **Settings → Highlight Generation**. Typical settings are 10 seconds before a marker, 3 seconds after, `click` marker type, an 8-second merge gap, a 0.15-second track matching tolerance and a required track file.
 5. Click **Create / complete highlight clips**. Existing clips are checked so a run can complete missing clips without automatically overwriting them when overwrite is disabled.
 6. Review the output in the configured **Highlights Clips** folder. A JSON manifest can record marker times, tracking frame matches, clip windows and output filenames.
-7. When individual clips are ready, use **Export combined highlights** on this same tab to create the combined YouTube video.
+7. When individual clips are ready, use **Export combined highlights** on this same tab to create the combined highlights video.
 
 ### How marker validation works
 
@@ -54,7 +54,7 @@ The standalone highlights engine supports `accurate` encoding and `copy` mode. A
 
 ## 4. Full Match Generation
 
-The Full Match Generation tab is a standalone workflow. It has its own Falcon recording field and Match / Video name, and both are saved independently in the `full_match` configuration section. Selecting or changing a recording/name on Highlight Generation does not change the Full Match selection. Individual clip generation and combined highlights export remain on Highlight Generation.
+The Full Match Generation tab is a standalone workflow. It has its own Falcon recording field and Match / Video name, and both are saved independently in the `full_match` configuration section. When a new recording is downloaded, the suite initially places that MP4 in both recording fields. After that, selecting or changing a recording on either tab does not change the other tab. Editing the Highlight Generation name copies it into the Full Match name as a starting value; you can then change the Full Match name independently. Individual clip generation and combined highlights export remain on Highlight Generation.
 
 ### Configure Full Match
 
@@ -111,7 +111,7 @@ The suite stores these values in `football_suite_config.json` beside the top-lev
 
 ## 7. Logs
 
-The Logs tab shows export commands, media profiles, progress stages, throughput and error details. The persistent log is written under `Suite Files/logs/football_suite.log`. Use **Select all** and Ctrl+C to copy the displayed diagnostics, **Clear display** to clear the on-screen view (the log file is retained), or **Open log file** to inspect the complete log.
+The Logs tab shows camera discovery and download progress, highlight-generation diagnostics, export commands, media profiles, progress stages, throughput and error details. The persistent log is written under `Suite Files/logs/football_suite.log`. Use **Select all** and Ctrl+C to copy the displayed diagnostics, **Clear display** to clear the on-screen view (the log file is retained), or **Open log file** to inspect the complete log.
 
 When reporting a problem, share the relevant log section and the exact application/FFmpeg versions. Review logs before publishing them: they can include local absolute file paths and match names.
 
@@ -130,4 +130,4 @@ When reporting a problem, share the relevant log section and the exact applicati
 
 ### Camera download support files
 
-The downloader keeps a hidden `.falcon_sync.json` state file in the Raw Files folder. It remembers the validated Falcon IP and cached date scans to make future searches quicker. Match display information is kept in memory during the scan; the downloader no longer writes an extra `<match_id>.match.json` copy into the recording folder.
+Versions up to v2.4.4 wrote a hidden `.falcon_sync.json` state file inside each match’s `Raw Files` folder. It was local to that match folder, so it could not be reused for the next match, and it could retain a DHCP address that might later be assigned to another device. Starting with v2.4.5, the downloader no longer writes this file and removes an older copy the next time that `Raw Files` destination is searched. The current camera IP and date-scan results stay in memory only for the current search. The suite also no longer writes an extra `<match_id>.match.json` copy into the recording folder. The `.mark`, `.track` and `.vdata` recording sidecars remain important for highlight generation.

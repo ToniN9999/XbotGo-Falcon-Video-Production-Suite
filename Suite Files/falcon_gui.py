@@ -337,7 +337,7 @@ class App(ttk.Frame):
         put = self.events.put
         put(("status", "Starting Falcon camera search..."))
         put(("log", "INFO", f"Camera search started: destination={dest}; days_back={days}; camera_ip={forced_ip or 'automatic discovery'}; rescan={rescan}"))
-        state = fs.load_state(dest)
+        state = fs.load_state(dest, log=lambda m: put(("log", "INFO", m)))
         ip = fs.find_camera(state, forced_ip, log=lambda m: put(("log", "INFO", m)), days=days)
         if not ip:
             # Remove any stale cached address so a failed search never pins the next attempt.

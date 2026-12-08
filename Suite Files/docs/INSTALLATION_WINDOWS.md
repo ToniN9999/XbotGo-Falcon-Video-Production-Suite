@@ -1,6 +1,6 @@
 # Installation on Windows
 
-This guide installs the v2.4.4 UI release candidate on Windows 10/11. The export-processing baseline remains v2.3.13 until the reorganised GUI has been tested. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
+This guide installs the v2.4.5 UI test build on Windows 10/11. The export-processing baseline remains v2.3.13 until the reorganised GUI has been tested. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
 
 ## 1. Download the project
 
@@ -13,7 +13,7 @@ Choose one:
 git clone https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite.git
 ```
 
-Do not install the application inside a protected Windows directory such as `C:\Program Files` unless you understand the write-permission implications; the suite writes its local configuration beside the launcher and logs inside `Suite Files\logs`.
+Do not install the application inside a protected Windows directory such as `C:\Program Files` unless you understand the write-permission implications; the suite writes its local configuration beside the launcher and logs inside `Suite Files\logs`. During camera discovery, keep the PC and Falcon on the same local network and disconnect a VPN that interferes with local subnet access.
 
 ## 2. Install Python and Tkinter
 
@@ -116,7 +116,7 @@ Double-click:
 Football Match Production Suite.bat
 ```
 
-The title bar should show **Football Match Production Suite v2.4.4**.
+The title bar should show **Football Match Production Suite v2.4.5**.
 
 You can also start it from PowerShell in the project folder:
 
@@ -133,7 +133,7 @@ $env:Path = "$PWD\Suite Files\tools\ffmpeg\bin;$env:Path"
 4. Open **Settings** and choose the intro/outro videos, music and output quality you want.
 5. Save the settings. The suite creates `football_suite_config.json` beside the top-level launcher on first launch.
 
-The project repository deliberately does not contain a real user's config file. A fresh installation creates a local settings file in the main folder on first launch and starts with in-code defaults.
+The project repository and source package deliberately do not contain a real user's config file. A fresh installation creates a local settings file in the main folder on first launch and starts with in-code defaults.
 
 ## 6. NVIDIA hardware acceleration setup
 

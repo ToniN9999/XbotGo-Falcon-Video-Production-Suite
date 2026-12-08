@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**Production baseline: Football Match Production Suite v2.3.13; current UI release candidate: v2.4.4**  
+**Production baseline: Football Match Production Suite v2.3.13; current UI test build: v2.4.5**  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -22,9 +22,9 @@ A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
 
-## Current v2.4.4 interface
+## Current v2.4.5 interface
 
-The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so an existing v2.3.13 config remains in place. The v2.4.4 GUI has seven tabs: Info & Help, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name are stored independently under `full_match.source_video` and `full_match.video_base_name`.
+The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so an existing v2.3.13 config remains in place. The v2.4.5 GUI has seven tabs: Info & Help, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name are stored independently under `full_match.source_video` and `full_match.video_base_name`. A newly downloaded recording initially populates both recording selectors; later selections remain independent. Editing the Highlights name copies it to the Full Match name only as a starting value.
 
 ## Quick start (Windows)
 
@@ -68,7 +68,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [Release notes](Changelogs/CHANGELOG_v2.4.4.txt)
+- [Release notes](Changelogs/CHANGELOG_v2.4.5.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
 
@@ -85,3 +85,12 @@ Falcon identity is validated against the root-level SD-card metadata lock resour
 ## v2.4.4 download recovery and workflow polish
 
 The integrated Camera Download UI now separates current-file transfer progress from overall MP4 progress, prompts the operator to check camera power/network after a connection interruption, and resumes from the retained `.part` file after the user retries. Highlight-generation messages are routed to the Suite Logs file. Combined export cleanup removes the generated manifest and empty Highlights Clips directory when clip deletion is enabled.
+
+
+## v2.4.5 follow-up
+
+- Combined Highlights elapsed/remaining labels now sit below the progress bar, matching Full Match Generation.
+- Combined Highlights UI label/status no longer says YouTube; the export itself and its format are unchanged.
+- The per-match `.falcon_sync.json` scan/IP cache has been removed. Search state is transient and fresh for each search because Raw Files is match-specific and the Falcon DHCP address may change.
+- Older `.falcon_sync.json` files are removed the next time that Raw Files destination is searched.
+- User documentation and installation guidance have been updated for these behaviors.
