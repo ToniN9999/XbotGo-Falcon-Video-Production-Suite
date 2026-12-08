@@ -343,8 +343,29 @@ def export(clips_dir: Path, output: Path, settings: dict, progress=None, status=
     if settings.get("delete_clips_after_export", True):
         phase("Removing individual highlight clips…")
         for i, clip in enumerate(clips, 1):
-            clip.unlink()
-            _progress(progress, 0.99 + 0.01 * i / len(clips), f"Cleaning up clips: {i}/{len(clips)}")
+            try:
+                clip.unlink(missing_ok=True)
+            except OSError as exc:
+                phase(f"Could not remove highlight clip {clip.name}: {exc}")
+            _progress(progress, 0.985 + 0.005 * i / max(1,len(clips)), f"Cleaning up clips: {i}/{len(clips)}")
+        remaining_clips=list(clips_dir.glob("*.mp4"))
+        if not remaining_clips:
+            # The manifest is only useful while the generated clips are retained.
+            # Remove only this application's known manifest files, not arbitrary JSON.
+            for manifest in clips_dir.glob("*_highlights_manifest.json"):
+                try:
+                    manifest.unlink()
+                    phase(f"Removed highlight manifest: {manifest.name}")
+                except OSError as exc:
+                    phase(f"Could not remove highlight manifest {manifest.name}: {exc}")
+            try:
+                clips_dir.rmdir()  # succeeds only when no user files remain
+                phase("Removed empty Highlights Clips folder.")
+            except OSError:
+                if clips_dir.exists():
+                    phase("Highlights Clips folder retained because it still contains other files.")
+        else:
+            phase(f"Highlights Clips folder and manifest retained because {len(remaining_clips)} MP4 clip(s) could not be removed.")
     _progress(progress, 1.0, "Export complete.")
     phase("Combined highlights export finished.")
     return output

@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v2.3.13."""
+"""Football Match Production Suite v2.4.4."""
 from __future__ import annotations
-import importlib.util, json, subprocess, sys, threading, shutil, time, tempfile, logging
+import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-ROOT = Path(__file__).resolve().parent
-CONFIG_PATH = ROOT / "football_suite_config.json"
+APP_DIR = Path(__file__).resolve().parent
+# In the distributable layout, the launcher and per-user config stay in the
+# parent folder while all application files live in "Suite Files".
+PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
+ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
+CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
+APP_VERSION = "2.4.4"
+LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
+if LOCAL_FFMPEG_BIN.is_dir():
+    os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
 DEFAULT_CONFIG = {
     "recording_destination": str(Path.home() / "Videos" / "Football Recordings"),
     "highlights": {"before_seconds": 10, "after_seconds": 3, "highlight_merge_gap_seconds": 8, "output_folder": "Highlights Clips"}
@@ -30,8 +38,8 @@ def load_highlights():
 class Suite(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Football Match Production Suite v2.3.13")
-        self.log_path = ROOT / "logs" / "football_suite.log"
+        self.title(f"Football Match Production Suite v{APP_VERSION}")
+        self.log_path = APP_DIR / "logs" / "football_suite.log"
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self.logger = logging.getLogger("football_suite")
         self.logger.setLevel(logging.INFO)
@@ -39,7 +47,7 @@ class Suite(tk.Tk):
         handler = logging.FileHandler(self.log_path, encoding="utf-8")
         handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
         self.logger.addHandler(handler)
-        self.logger.info("Application started; version 2.3.13")
+        self.logger.info(f"Application started; version {APP_VERSION}")
         self.geometry("1200x850"); self.minsize(850,600)
         # Start maximised on Windows; retain a sensible resizable fallback elsewhere.
         try:
@@ -47,6 +55,8 @@ class Suite(tk.Tk):
         except tk.TclError:
             self.update_idletasks()
             self.geometry(f"{min(1400, self.winfo_screenwidth())}x{min(900, self.winfo_screenheight())}")
+        if not CONFIG_PATH.exists():
+            write_config(dict(DEFAULT_CONFIG))
         cfg=read_config()
         hi_cfg=cfg.get("highlights",{})
         self.highlight_before=tk.StringVar(value=str(hi_cfg.get("before_seconds",10)))
@@ -84,17 +94,22 @@ class Suite(tk.Tk):
         self.full_crf=tk.StringVar(value=str(full_cfg.get("crf",18)))
         self.full_export_mode=tk.StringVar(value=("YouTube Optimised" if str(full_cfg.get("export_mode","youtube_optimised")).lower()=="youtube_optimised" else "Original Quality"))
         self.full_youtube_bitrate=tk.StringVar(value=str(full_cfg.get("youtube_bitrate_kbps",27700)))
+        # Full Match selection is independent of the Highlight Generation tab.
+        self.full_video=tk.StringVar(value=str(full_cfg.get("source_video",cfg.get("video",""))))
+        self.full_video_base_name=tk.StringVar(value=str(full_cfg.get("video_base_name",cfg.get("video_base_name",""))))
         self.dest=tk.StringVar(value=cfg["recording_destination"])
-        self.match_name=tk.StringVar()
+        self.match_name=tk.StringVar(value=str(cfg.get("camera_match_name","")))
         self.video_base_name=tk.StringVar(value=str(cfg.get("video_base_name","")))
         self.match_folder=None
         self.video=tk.StringVar()
         self.status=tk.StringVar(value="Ready")
-        self.clip_status=tk.StringVar(value="Waiting for highlight generation")
+        self.clip_status=tk.StringVar(value="Ready to preview and generate highlight clips.")
+        self.clip_elapsed=tk.StringVar(value="Elapsed: 00:00")
+        self.clip_eta=tk.StringVar(value="Remaining: estimating…")
         self.clip_progress=tk.DoubleVar(value=0); self.overall_progress=tk.DoubleVar(value=0)
         self.make_btn=None
         self.export_btn=None
-        self.downloader_process=None
+        self.downloader_panel=None
         self.export_progress=tk.DoubleVar(value=0)
         self.export_status=tk.StringVar(value="Ready to export combined highlights.")
         self.full_progress=tk.DoubleVar(value=0)
@@ -107,127 +122,175 @@ class Suite(tk.Tk):
         self._full_timer_running=False
         self.export_elapsed=tk.StringVar(value="Elapsed: 00:00")
         self.export_eta=tk.StringVar(value="Remaining: estimating…")
-        self._download_baseline={}
         self._build()
-
-    def _make_scrollable_tab(self, notebook, padding=18):
-        """Create a notebook page whose content remains reachable on small displays."""
-        page=ttk.Frame(notebook)
-        canvas=tk.Canvas(page,highlightthickness=0,borderwidth=0)
-        scrollbar=ttk.Scrollbar(page,orient="vertical",command=canvas.yview)
-        canvas.configure(yscrollcommand=scrollbar.set)
-        scrollbar.pack(side="right",fill="y")
-        canvas.pack(side="left",fill="both",expand=True)
-        content=ttk.Frame(canvas,padding=padding)
-        window_id=canvas.create_window((0,0),window=content,anchor="nw")
-        def update_scrollregion(_event=None):
-            canvas.configure(scrollregion=canvas.bbox("all"))
-        def fit_content_width(event):
-            canvas.itemconfigure(window_id,width=event.width)
-        content.bind("<Configure>",update_scrollregion)
-        canvas.bind("<Configure>",fit_content_width)
-        def wheel(event):
-            if getattr(event,"delta",0):
-                canvas.yview_scroll(int(-event.delta/120),"units")
-            elif getattr(event,"num",None)==4:
-                canvas.yview_scroll(-3,"units")
-            elif getattr(event,"num",None)==5:
-                canvas.yview_scroll(3,"units")
-        def bind_wheel(_event=None):
-            canvas.bind_all("<MouseWheel>",wheel)
-            canvas.bind_all("<Button-4>",wheel)
-            canvas.bind_all("<Button-5>",wheel)
-        def unbind_wheel(_event=None):
-            canvas.unbind_all("<MouseWheel>")
-            canvas.unbind_all("<Button-4>")
-            canvas.unbind_all("<Button-5>")
-        canvas.bind("<Enter>",bind_wheel)
-        canvas.bind("<Leave>",unbind_wheel)
-        return page,content
+        self.protocol("WM_DELETE_WINDOW", self._on_app_close)
 
     def _build(self):
         head=ttk.Frame(self,padding=14); head.pack(fill="x")
         ttk.Label(head,text="Football Match Production Suite",font=("Segoe UI",18,"bold")).pack(anchor="w")
         ttk.Label(head,text="XbotGo Falcon • Download, prepare and produce match videos").pack(anchor="w",pady=(3,0))
-        nb=ttk.Notebook(self); nb.pack(fill="both",expand=True,padx=12,pady=8)
-        cam_page,cam=self._make_scrollable_tab(nb,18)
-        hi_page,hi=self._make_scrollable_tab(nb,18)
-        prod_page,prod=self._make_scrollable_tab(nb,18)
-        settings_page,settings=self._make_scrollable_tab(nb,12)
-        log_page,logs=self._make_scrollable_tab(nb,12)
-        info_page,info=self._make_scrollable_tab(nb,18)
-        nb.add(cam_page,text="1  Camera & Downloads"); nb.add(hi_page,text="2  Highlights"); nb.add(prod_page,text="3  Match Production"); nb.add(settings_page,text="4  Settings"); nb.add(log_page,text="5  Logs"); nb.add(info_page,text="6  Info & Help")
-        ttk.Label(cam,text="Recording destination (top-level folder)",font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w")
-        ttk.Entry(cam,textvariable=self.dest).grid(row=1,column=0,sticky="ew",pady=6)
-        ttk.Button(cam,text="Browse…",command=self._browse_dest).grid(row=1,column=1,padx=8)
-        ttk.Label(cam,text="New match folder name",font=("Segoe UI",10,"bold")).grid(row=2,column=0,sticky="w",pady=(14,0))
-        ttk.Entry(cam,textvariable=self.match_name).grid(row=3,column=0,sticky="ew",pady=6)
-        ttk.Label(cam,text="A match folder and its Raw Files folder are created automatically when you open the downloader.").grid(row=4,column=0,columnspan=2,sticky="w",pady=5)
-        ttk.Button(cam,text="Open Falcon downloader",command=self._open_downloader).grid(row=5,column=0,sticky="w",pady=(14,5))
-        self.folder_label=ttk.Label(cam,text="No match folder selected",foreground="#666"); self.folder_label.grid(row=6,column=0,columnspan=2,sticky="w",pady=5)
-        cam.columnconfigure(0,weight=1)
 
+        nb=ttk.Notebook(self); nb.pack(fill="both",expand=True,padx=12,pady=8)
+        self.main_notebook=nb
+        # Info & Help is deliberately first so a new user sees the getting-started guide.
+        self.info_page=ttk.Frame(nb,padding=18)
+        self.camera_page=ttk.Frame(nb,padding=18)
+        self.highlights_page=ttk.Frame(nb,padding=18)
+        self.full_match_page=ttk.Frame(nb,padding=18)
+        self.thumbnail_page=ttk.Frame(nb,padding=18)
+        self.settings_page=ttk.Frame(nb,padding=12)
+        self.logs_page=ttk.Frame(nb,padding=12)
+        nb.add(self.info_page,text="1  Info & Help")
+        nb.add(self.camera_page,text="2  Camera Download")
+        nb.add(self.highlights_page,text="3  Highlight Generation")
+        nb.add(self.full_match_page,text="4  Full Match Generation")
+        nb.add(self.thumbnail_page,text="5  Thumbnail Frame Picker")
+        nb.add(self.settings_page,text="6  Settings")
+        nb.add(self.logs_page,text="7  Logs")
+
+        self._build_info_tab(self.info_page)
+        self._build_camera_tab(self.camera_page)
+        self._build_highlights_tab(self.highlights_page)
+        self._build_full_match_tab(self.full_match_page)
+        self._build_thumbnail_tab(self.thumbnail_page)
+        self._build_settings_tab(self.settings_page)
+        self._build_logs_tab(self.logs_page)
+
+        ttk.Separator(self).pack(fill="x",padx=12,pady=4)
+        ttk.Label(self,textvariable=self.status,anchor="w",padding=(14,7)).pack(fill="x")
+
+    @staticmethod
+    def _add_page_heading(parent, title, subtitle):
+        """Use one consistent page-title treatment across functional tabs."""
+        ttk.Label(parent, text=title, font=("Segoe UI", 14, "bold")).pack(anchor="w", pady=(0, 5))
+        ttk.Label(parent, text=subtitle, wraplength=1120, foreground="#444").pack(anchor="w", pady=(0, 10))
+
+    def _build_info_tab(self, info):
+        ttk.Label(info,text="Football Match Production Suite – Quick Guide",font=("Segoe UI",15,"bold")).pack(anchor="w",pady=(0,10))
+        sections=[
+            ("1. Camera Download","Choose the recording destination and match folder name, then use the downloader embedded on this tab to discover the Falcon, list recordings and download the selected or missing files. The MP4 and Falcon sidecar files are stored in the match folder's Raw Files directory. Camera scan preferences are in Settings → Camera Download."),
+            ("2. Highlight Generation","Select the downloaded Falcon MP4 and enter the Match / Video name. Preview the marker-based clip plan, generate individual highlight clips, then export the combined YouTube highlights video."),
+            ("3. Full Match Generation","Select its own Falcon MP4 and Match / Video name on this tab; these are saved independently and do not depend on Highlight Generation. Intro graphics, squad animation, outro, audio and output quality are configured in Settings → Full Match Generation."),
+            ("4. Thumbnail Frame Picker","Choose an MP4, load a preview frame, enter an exact time or move the slider, then generate a JPG beside the selected MP4. This is a separate manual operation."),
+            ("5. Settings","Camera Download, Highlight Generation, Combined Highlights and Full Match Generation each have their own settings section. Save changes in the relevant sub-tab."),
+            ("6. Logs","The Logs tab displays application diagnostics. Select all to copy log text, clear the on-screen display, or open the persistent log file in Suite Files\\logs."),
+            ("Output folders","When the source recording is in Raw Files, the final Highlights and Full Match exports are saved in the parent match folder. Individual clips are stored in Highlights Clips."),
+            ("Full Match quality modes","Original Quality preserves the Falcon video stream where compatible. YouTube Optimised uses NVDEC/NVENC where available and prepares a 4K, 30 fps, Rec.709 SDR H.264 MP4 with Fast Start. The export is re-encoded and is lossy."),
+        ]
+        for heading,body in sections:
+            ttk.Label(info,text=heading,font=("Segoe UI",11,"bold")).pack(anchor="w",pady=(7,2))
+            ttk.Label(info,text=body,wraplength=1120,justify="left").pack(anchor="w",pady=(0,4))
+
+    def _build_camera_tab(self, cam):
+        self._add_page_heading(cam, "Camera Download", "Connect to your XbotGo Falcon, find recordings and download them to your match folder.")
+        controls=ttk.Frame(cam)
+        controls.pack(fill="x")
+        ttk.Label(controls,text="Recording destination (top-level folder)",font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w")
+        ttk.Entry(controls,textvariable=self.dest).grid(row=1,column=0,sticky="ew",pady=5)
+        ttk.Button(controls,text="Browse…",command=self._browse_dest).grid(row=1,column=1,padx=8)
+        ttk.Label(controls,text="New match folder name",font=("Segoe UI",10,"bold")).grid(row=2,column=0,sticky="w",pady=(8,0))
+        ttk.Entry(controls,textvariable=self.match_name).grid(row=3,column=0,sticky="ew",pady=5)
+        self.folder_label=ttk.Label(controls,text="Choose a match name; recordings are saved in its Raw Files folder.",foreground="#666")
+        self.folder_label.grid(row=4,column=0,columnspan=2,sticky="w",pady=(0,4))
+        controls.columnconfigure(0,weight=1)
+
+        import falcon_gui
+        self.downloader_panel=falcon_gui.App(
+            master=cam,
+            suite_config_path=CONFIG_PATH,
+            destination_provider=self._prepare_match,
+            on_download_complete=self._on_download_complete,
+            on_log=self._log_event,
+        )
+        self.downloader_panel.pack(fill="both",expand=True,pady=(6,0))
+        self.dest.trace_add("write",self._update_download_destination_display)
+        self.match_name.trace_add("write",self._update_download_destination_display)
+        self._update_download_destination_display()
+
+    def _update_download_destination_display(self,*_):
+        if self.downloader_panel is None:
+            return
+        name=self.match_name.get().strip()
+        destination=self.dest.get().strip()
+        if name and destination:
+            target=Path(destination).expanduser()/name/"Raw Files"
+            self.downloader_panel.dest_var.set(str(target))
+        else:
+            self.downloader_panel.dest_var.set("Select a match folder name above, then search the camera")
+
+    def _build_highlights_tab(self, hi):
+        self._add_page_heading(hi, "Highlight Generation", "Select a Falcon recording, preview marker-based clips and create your combined highlights video.")
         ttk.Label(hi,text="Select a downloaded Falcon recording (.mp4)",font=("Segoe UI",10,"bold")).pack(anchor="w")
-        row=ttk.Frame(hi); row.pack(fill="x",pady=8)
+        row=ttk.Frame(hi); row.pack(fill="x",pady=(5,6))
         ttk.Entry(row,textvariable=self.video).pack(side="left",fill="x",expand=True)
         ttk.Button(row,text="Browse…",command=self._browse_video).pack(side="left",padx=8)
-        ttk.Label(hi,text="Create marker-based highlight clips",font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(16,4))
+
+        name_row=ttk.Frame(hi); name_row.pack(fill="x",pady=(0,6))
+        ttk.Label(name_row,text="Match / Video name").pack(side="left")
+        ttk.Entry(name_row,textvariable=self.video_base_name).pack(side="left",padx=8,fill="x",expand=True)
+        self.highlight_filename_preview=tk.StringVar()
+        ttk.Label(hi,textvariable=self.highlight_filename_preview,foreground="#555").pack(anchor="w",pady=(0,4))
+
+        ttk.Separator(hi).pack(fill="x",pady=6)
+        ttk.Label(hi,text="Create marker-based highlight clips",font=("Segoe UI",10,"bold")).pack(anchor="w")
         ttk.Label(hi,text="Clips are written to the configured Highlights Clips folder.").pack(anchor="w")
-        self.make_btn=ttk.Button(hi,text="Create / complete highlight clips",command=self._make_highlights)
-        self.make_btn.pack(anchor="w",pady=14)
-        preview_row=ttk.Frame(hi); preview_row.pack(fill="x",pady=(0,8))
-        ttk.Button(preview_row,text="Preview planned highlights",command=self._preview_highlights).pack(side="left")
-        ttk.Button(preview_row,text="Play selected preview",command=self._play_highlight_preview).pack(side="left",padx=8)
-        ttk.Label(hi,text="Planned clips (preview before generating)").pack(anchor="w",pady=(4,2))
+        action_row=ttk.Frame(hi); action_row.pack(fill="x",pady=7)
+        ttk.Button(action_row,text="Preview planned highlights",command=self._preview_highlights).pack(side="left")
+        ttk.Button(action_row,text="Play selected preview",command=self._play_highlight_preview).pack(side="left",padx=8)
+        self.make_btn=ttk.Button(action_row,text="Create highlight clips",command=self._make_highlights)
+        self.make_btn.pack(side="left")
+        ttk.Label(hi,text="Planned clips (preview before generating)").pack(anchor="w",pady=(3,2))
         self.preview_tree=ttk.Treeview(hi,columns=("number","start","end","markers"),show="headings",height=6)
         for col,label,width in (("number","Clip #",65),("start","Start",110),("end","End",110),("markers","Markers merged",130)):
             self.preview_tree.heading(col,text=label); self.preview_tree.column(col,width=width,anchor="center")
-        self.preview_tree.pack(fill="x",pady=(0,8))
-        ttk.Separator(hi).pack(fill="x",pady=8)
-        ttk.Label(hi,textvariable=self.clip_status).pack(anchor="w",pady=(4,3))
+        self.preview_tree.pack(fill="x",pady=(0,5))
+        ttk.Separator(hi).pack(fill="x",pady=5)
         ttk.Label(hi,text="Current clip progress").pack(anchor="w")
-        ttk.Progressbar(hi,maximum=100,variable=self.clip_progress).pack(fill="x",pady=(3,10))
-        ttk.Label(hi,text="Overall progress").pack(anchor="w")
-        ttk.Progressbar(hi,maximum=100,variable=self.overall_progress).pack(fill="x",pady=3)
-        ttk.Separator(hi).pack(fill="x",pady=12)
+        ttk.Progressbar(hi,maximum=100,variable=self.clip_progress).pack(fill="x",pady=(2,5))
+        progress_heading=ttk.Frame(hi); progress_heading.pack(fill="x")
+        ttk.Label(progress_heading,text="Overall highlight progress").pack(side="left")
+        self.clip_percent_label=ttk.Label(progress_heading,text="0%",font=("Segoe UI",10,"bold"))
+        self.clip_percent_label.pack(side="right")
+        ttk.Progressbar(hi,maximum=100,variable=self.overall_progress).pack(fill="x",pady=(2,4))
+        clip_timing=ttk.Frame(hi); clip_timing.pack(fill="x")
+        ttk.Label(clip_timing,textvariable=self.clip_elapsed).pack(side="left")
+        ttk.Label(clip_timing,textvariable=self.clip_eta).pack(side="right")
+        ttk.Label(hi,textvariable=self.clip_status,wraplength=1100).pack(anchor="w",pady=(4,2))
+        ttk.Separator(hi).pack(fill="x",pady=7)
         ttk.Label(hi,text="Combined YouTube highlights",font=("Segoe UI",10,"bold")).pack(anchor="w")
-        ttk.Label(hi,text="The shared video name below is used for both Highlights and Full Match exports.").pack(anchor="w",pady=3)
-        name_row=ttk.Frame(hi); name_row.pack(fill="x",pady=5)
-        ttk.Label(name_row,text="Video name").pack(side="left")
-        ttk.Entry(name_row,textvariable=self.video_base_name,width=42).pack(side="left",padx=8,fill="x",expand=True)
-        self.highlight_filename_preview=tk.StringVar()
-        ttk.Label(hi,textvariable=self.highlight_filename_preview,foreground="#555").pack(anchor="w",pady=(0,3))
-        self.export_btn=ttk.Button(hi,text="Export combined highlights",command=self._export_combined)
-        self.export_btn.pack(anchor="w",pady=8)
-        ttk.Progressbar(hi,maximum=100,variable=self.export_progress).pack(fill="x",pady=4)
-        export_timing=ttk.Frame(hi); export_timing.pack(fill="x")
-        ttk.Label(export_timing,textvariable=self.export_elapsed).pack(side="left")
-        ttk.Label(export_timing,textvariable=self.export_eta).pack(side="right")
-        ttk.Label(hi,textvariable=self.export_status,wraplength=900).pack(anchor="w",pady=(2,4))
+        ttk.Label(hi,text="Exports the generated individual clips using the shared Match / Video name above.").pack(anchor="w",pady=2)
+        export_row=ttk.Frame(hi); export_row.pack(fill="x",pady=3)
+        self.export_btn=ttk.Button(export_row,text="Export combined highlights",command=self._export_combined)
+        self.export_btn.pack(side="left")
+        ttk.Label(export_row,textvariable=self.export_elapsed).pack(side="left",padx=12)
+        ttk.Label(export_row,textvariable=self.export_eta).pack(side="right")
+        ttk.Progressbar(hi,maximum=100,variable=self.export_progress).pack(fill="x",pady=3)
+        ttk.Label(hi,textvariable=self.export_status,wraplength=1100).pack(anchor="w",pady=(2,0))
         self.video_base_name.trace_add("write",lambda *_:self._update_filename_preview())
+        self.video_base_name.trace_add("write",self._sync_full_match_name_from_highlights)
         self._update_filename_preview()
 
-        ttk.Label(prod,text="Production workspace",font=("Segoe UI",14,"bold")).pack(anchor="w",pady=(0,8))
-        ttk.Label(prod,text="Choose the recording and name here. The same selections are shared with the Highlights tab.").pack(anchor="w")
-        ttk.Label(prod,text="Falcon recording").pack(anchor="w",pady=(8,2))
-        main_video_row=ttk.Frame(prod); main_video_row.pack(fill="x")
-        ttk.Entry(main_video_row,textvariable=self.video).pack(side="left",fill="x",expand=True)
-        ttk.Button(main_video_row,text="Browse…",command=self._browse_video).pack(side="left",padx=6)
-        ttk.Label(prod,text="Match / video name").pack(anchor="w",pady=(8,2))
-        ttk.Entry(prod,textvariable=self.video_base_name).pack(fill="x")
-        ttk.Label(prod,text="Both export names update automatically from this field.",foreground="#666").pack(anchor="w",pady=(2,8))
-        # The shared match/video name remains editable above and is used by both exports.
+    def _build_full_match_tab(self, prod):
+        ttk.Label(prod,text="Full Match Generation",font=("Segoe UI",14,"bold")).pack(anchor="w",pady=(0,6))
+        ttk.Label(prod,text="Choose a Falcon recording and Match / Video name specifically for this Full Match export.",wraplength=1100).pack(anchor="w",pady=(0,10))
+
+        ttk.Label(prod,text="Select a downloaded Falcon recording (.mp4)",font=("Segoe UI",10,"bold")).pack(anchor="w")
+        source_row=ttk.Frame(prod); source_row.pack(fill="x",pady=(5,8))
+        ttk.Entry(source_row,textvariable=self.full_video).pack(side="left",fill="x",expand=True)
+        ttk.Button(source_row,text="Browse…",command=self._browse_full_video).pack(side="left",padx=8)
+
+        ttk.Label(prod,text="Match / Video name",font=("Segoe UI",10,"bold")).pack(anchor="w")
+        ttk.Entry(prod,textvariable=self.full_video_base_name).pack(fill="x",pady=(5,3))
         self.full_match_filename_preview=tk.StringVar()
-        ttk.Separator(prod).pack(fill="x",pady=10)
-        ttk.Label(prod,text="Production actions",font=("Segoe UI",12,"bold")).pack(anchor="w",pady=(0,6))
-        action_row=ttk.Frame(prod); action_row.pack(fill="x",pady=(0,10))
-        self.make_btn_prod=ttk.Button(action_row,text="Create individual highlights",command=self._make_highlights)
-        self.make_btn_prod.pack(side="left")
-        self.export_btn_prod=ttk.Button(action_row,text="Export combined highlights",command=self._export_combined)
-        self.export_btn_prod.pack(side="left",padx=8)
-        ttk.Separator(prod).pack(fill="x",pady=14)
-        ttk.Label(prod,text="Full Match YouTube export",font=("Segoe UI",12,"bold")).pack(anchor="w")
-        ttk.Label(prod,text="Uses the original Falcon recording selected on the Highlights tab. Configure intros, outro and audio in Settings → Full Match.",wraplength=900).pack(anchor="w",pady=(4,8))
+        ttk.Label(prod,textvariable=self.full_match_filename_preview,foreground="#555").pack(anchor="w",pady=(0,10))
+        self.full_video.trace_add("write",self._save_full_match_selection)
+        self.full_video_base_name.trace_add("write",self._update_full_match_filename_preview)
+        self.full_video_base_name.trace_add("write",self._save_full_match_selection)
+        self._update_full_match_filename_preview()
+
+        ttk.Separator(prod).pack(fill="x",pady=8)
+        ttk.Label(prod,text="Full Match export",font=("Segoe UI",12,"bold")).pack(anchor="w")
+        ttk.Label(prod,text="Configure intros, outro, audio and output quality in Settings → Full Match Generation.",wraplength=1100).pack(anchor="w",pady=(4,8))
         self.full_export_btn=ttk.Button(prod,text="Export Full Match",command=self._export_full_match)
         self.full_export_btn.pack(anchor="w",pady=5)
         self.full_percent_label=ttk.Label(prod,text="0%",font=("Segoe UI",11,"bold")); self.full_percent_label.pack(anchor="e")
@@ -237,43 +300,106 @@ class Suite(tk.Tk):
         timing=ttk.Frame(prod); timing.pack(fill="x")
         ttk.Label(timing,textvariable=self.full_elapsed).pack(side="left")
         ttk.Label(timing,textvariable=self.full_eta).pack(side="right")
-        ttk.Label(prod,textvariable=self.full_status,wraplength=900).pack(anchor="w",pady=(5,2))
-        ttk.Label(prod,textvariable=self.full_detail,wraplength=900,foreground="#555").pack(anchor="w",pady=(0,8))
-        ttk.Separator(prod).pack(fill="x",pady=8)
-        ttk.Label(prod,text="Thumbnail frame picker",font=("Segoe UI",11,"bold")).pack(anchor="w")
-        ttk.Label(prod,text="Choose any MP4 (for example, your intro) and select the exact frame for a JPG.",wraplength=900).pack(anchor="w",pady=(2,5))
-        ttk.Button(prod,text="Open thumbnail frame picker…",command=self._open_thumbnail_picker).pack(anchor="w",pady=4)
+        ttk.Label(prod,textvariable=self.full_status,wraplength=1100).pack(anchor="w",pady=(5,2))
+        ttk.Label(prod,textvariable=self.full_detail,wraplength=1100,foreground="#555").pack(anchor="w",pady=(0,8))
 
-        ttk.Label(logs,text="Application log",font=("Segoe UI",12,"bold")).pack(anchor="w")
-        ttk.Label(logs,text=f"Detailed diagnostics are also saved to: {self.log_path}",wraplength=1000).pack(anchor="w",pady=(2,8))
+    def _browse_full_video(self):
+        current=Path(self.full_video.get()).expanduser() if self.full_video.get().strip() else Path.home()
+        initialdir=str(current.parent if current.is_file() else current)
+        path=filedialog.askopenfilename(initialdir=initialdir,title="Choose Full Match Falcon recording",
+                                        filetypes=[("MP4 video","*.mp4"),("All files","*.*")])
+        if path:
+            self.full_video.set(path)
+
+    def _sync_full_match_name_from_highlights(self,*_):
+        """Use the Highlight name as the initial Full Match name when the user edits it."""
+        value=self.video_base_name.get().strip()
+        if value and hasattr(self,"full_video_base_name") and self.full_video_base_name.get()!=value:
+            self.full_video_base_name.set(value)
+
+    def _save_full_match_selection(self,*_):
+        """Persist Full Match source/name separately from Highlight Generation selection."""
+        if not hasattr(self,"full_video"):
+            return
+        try:
+            cfg=read_config()
+            full_cfg=dict(cfg.get("full_match",{}))
+            full_cfg["source_video"]=self.full_video.get().strip()
+            full_cfg["video_base_name"]=self.full_video_base_name.get().strip()
+            cfg["full_match"]=full_cfg
+            write_config(cfg)
+        except OSError as exc:
+            self._log_event("ERROR",f"Could not save Full Match selection: {exc}")
+
+    def _update_full_match_filename_preview(self,*_):
+        if not hasattr(self,"full_match_filename_preview"):
+            return
+        name=self.full_video_base_name.get().strip()
+        safe=Path(name).stem if name else "[video name]"
+        self.full_match_filename_preview.set(f"Full Match - {safe}.mp4")
+
+    def _build_thumbnail_tab(self, page):
+        self._add_page_heading(page, "Thumbnail Frame Picker", "Choose an MP4, preview an exact frame and save a high-quality JPG thumbnail.")
+        self.thumbnail_source=tk.StringVar(value="")
+        self.thumbnail_time=tk.DoubleVar(value=1.1)
+        self.thumbnail_time_text=tk.StringVar(value="1.100")
+        self.thumbnail_duration=tk.DoubleVar(value=0.0)
+        source_row=ttk.Frame(page); source_row.pack(fill="x",pady=(0,8))
+        ttk.Entry(source_row,textvariable=self.thumbnail_source).pack(side="left",fill="x",expand=True)
+        ttk.Button(source_row,text="Browse…",command=self._browse_thumbnail_video).pack(side="left",padx=8)
+        self.thumbnail_preview_label=ttk.Label(page,text="Choose a video, then select Preview selected frame.",anchor="center")
+        self.thumbnail_preview_label.pack(fill="both",expand=True,padx=4,pady=8)
+        time_row=ttk.Frame(page); time_row.pack(fill="x",pady=(4,2))
+        ttk.Label(time_row,text="Frame time (seconds):").pack(side="left")
+        time_entry=ttk.Entry(time_row,textvariable=self.thumbnail_time_text,width=12)
+        time_entry.pack(side="left",padx=(6,12))
+        ttk.Label(time_row,text="Enter a precise time or use the slider below.",foreground="#666").pack(side="left")
+        self.thumbnail_scale=ttk.Scale(page,from_=0,to=10,variable=self.thumbnail_time,orient="horizontal")
+        self.thumbnail_scale.pack(fill="x",pady=(2,6))
+        self.thumbnail_time.trace_add("write",self._sync_thumbnail_time_text)
+        time_entry.bind("<Return>",self._apply_thumbnail_time)
+        time_entry.bind("<FocusOut>",self._apply_thumbnail_time)
+        action_row=ttk.Frame(page); action_row.pack(fill="x",pady=8)
+        ttk.Button(action_row,text="Preview selected frame",command=self._preview_thumbnail_frame).pack(side="left")
+        ttk.Button(action_row,text="Generate JPG",command=self._save_thumbnail_frame).pack(side="left",padx=8)
+        ttk.Label(page,text="The JPG is saved beside the selected video. This is a separate manual operation.",foreground="#666").pack(anchor="w")
+        self._thumb_photo=None
+
+    def _build_logs_tab(self, logs):
+        self._add_page_heading(logs, "Logs", "Application and camera-download diagnostics. Use Select all to copy details when troubleshooting.")
+        ttk.Label(logs,text=f"Detailed diagnostics are also saved to: {self.log_path}",wraplength=1100).pack(anchor="w",pady=(2,8))
         log_actions=ttk.Frame(logs); log_actions.pack(fill="x",pady=(0,6))
-        ttk.Button(log_actions,text="Clear display",command=self._clear_log_display).pack(side="left")
-        ttk.Button(log_actions,text="Open log file",command=lambda:self._open_path(self.log_path)).pack(side="left",padx=8)
+        ttk.Button(log_actions,text="Select all",command=self._select_all_log_display).pack(side="left")
+        ttk.Button(log_actions,text="Clear display",command=self._clear_log_display).pack(side="left",padx=8)
+        ttk.Button(log_actions,text="Open log file",command=lambda:self._open_path(self.log_path)).pack(side="left")
         log_frame=ttk.Frame(logs); log_frame.pack(fill="both",expand=True)
         self.log_text=tk.Text(log_frame,height=24,wrap="word",state="disabled")
         log_scroll=ttk.Scrollbar(log_frame,orient="vertical",command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=log_scroll.set)
         log_scroll.pack(side="right",fill="y"); self.log_text.pack(side="left",fill="both",expand=True)
 
-        ttk.Label(info,text="Football Match Production Suite – Quick Guide",font=("Segoe UI",15,"bold")).pack(anchor="w",pady=(0,12))
-        help_sections=[
-            ("1. Camera & Downloads","Set the recording destination and match folder, then open the Falcon downloader. Recordings and Falcon sidecar files are stored under Raw Files."),
-            ("2. Highlights","Select the original Falcon MP4, preview marker-based clips, generate individual clips, then export the combined highlights video."),
-            ("3. Match Production","Choose the source recording and shared match name. Create individual highlights, export combined highlights, or export a Full Match."),
-            ("4. Settings","Configure highlight windows, combined highlights transitions/audio, and Full Match intros, outro, audio and output quality."),
-            ("5. Logs","Use the Logs tab to inspect FFmpeg commands, export stages, media properties and errors. The persistent log is stored in the application's logs folder."),
-            ("Output folders","When the source is inside a Raw Files folder, final exports are saved in the parent match folder. Individual clips are stored in Highlights Clips."),
-            ("Full Match quality modes","Original Quality preserves the Falcon video stream where compatible. YouTube Optimised uses one timestamp-normalising concat filter graph and H.264 encoding at a configurable bitrate, targeting your CapCut reference: 4K, 30fps, Rec.709 SDR and approximately 27.7 Mbps. This re-encodes the video and is lossy."),
-        ]
-        for heading,body in help_sections:
-            ttk.Label(info,text=heading,font=("Segoe UI",11,"bold")).pack(anchor="w",pady=(8,2))
-            ttk.Label(info,text=body,wraplength=1000,justify="left").pack(anchor="w",pady=(0,5))
-
+    def _build_settings_tab(self, settings):
         settings_nb=ttk.Notebook(settings); settings_nb.pack(fill="both",expand=True)
+        camera_settings=ttk.Frame(settings_nb,padding=16)
         hi_settings=ttk.Frame(settings_nb,padding=16); export_settings=ttk.Frame(settings_nb,padding=16); full_settings=ttk.Frame(settings_nb,padding=16)
-        settings_nb.add(hi_settings,text="Highlight generation")
-        settings_nb.add(export_settings,text="Combined export")
-        settings_nb.add(full_settings,text="Full Match")
+        settings_nb.add(camera_settings,text="Camera Download")
+        settings_nb.add(hi_settings,text="Highlight Generation")
+        settings_nb.add(export_settings,text="Combined Highlights")
+        settings_nb.add(full_settings,text="Full Match Generation")
+        ttk.Label(camera_settings,text="Camera Download preferences",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
+        downloader=self.downloader_panel
+        ttk.Label(camera_settings,text="Days back to search").grid(row=1,column=0,sticky="w",pady=6)
+        ttk.Spinbox(camera_settings,from_=1,to=730,width=10,textvariable=downloader.days_var).grid(row=1,column=1,sticky="w",padx=8)
+        ttk.Label(camera_settings,text="Camera IP (blank = automatic discovery)").grid(row=2,column=0,sticky="w",pady=6)
+        ttk.Entry(camera_settings,textvariable=downloader.ip_var,width=24).grid(row=2,column=1,sticky="w",padx=8)
+        ttk.Checkbutton(camera_settings,text="Rescan all recording days instead of using the local scan cache",variable=downloader.rescan_var).grid(row=3,column=1,sticky="w",pady=6)
+        ttk.Label(camera_settings,text="Downloader language").grid(row=4,column=0,sticky="w",pady=6)
+        lang_box=ttk.Combobox(camera_settings,textvariable=downloader.lang_var,state="readonly",values=["Italiano","English"],width=18)
+        lang_box.grid(row=4,column=1,sticky="w",padx=8)
+        lang_box.bind("<<ComboboxSelected>>",downloader._change_lang)
+        ttk.Button(camera_settings,text="Save Camera Download settings",command=downloader.save_settings).grid(row=5,column=1,sticky="w",pady=10)
+        camera_settings.columnconfigure(1,weight=1)
+
         ttk.Label(hi_settings,text="Highlight generation settings",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
         setting_rows=[
             ("Seconds before each marker",self.highlight_before),
@@ -338,18 +464,80 @@ class Suite(tk.Tk):
         for row,(label,var) in enumerate([("YouTube target video bitrate (kbps)",self.full_youtube_bitrate),("Background music volume (0–1)",self.full_music_volume),("JPG thumbnail capture time (seconds)",self.full_thumbnail_time),("FFmpeg preset (graphics)",self.full_preset),("CRF for graphic preparation",self.full_crf)],start=7):
             ttk.Label(full_settings,text=label).grid(row=row,column=0,sticky="w",pady=5)
             ttk.Entry(full_settings,textvariable=var,width=22).grid(row=row,column=1,sticky="w",padx=8)
-        ttk.Label(full_settings,text="Original Quality preserves the Falcon video stream where compatible. YouTube Optimised decodes and joins all segments in one filter graph, then encodes H.264 at the selected target bitrate (default 27,700 kbps), 4K/30fps, yuv420p and Rec.709 SDR. This is benchmarked against your CapCut export (13.90 GB, 66:50, 27,718 kbps). Actual size varies with duration and audio.",wraplength=850).grid(row=12,column=0,columnspan=3,sticky="w",pady=(8,10))
+        ttk.Label(full_settings,text="Original Quality preserves the Falcon video stream where compatible. YouTube Optimised uses the tested NVDEC/NVENC workflow where available, with a YouTube-compatible 4K/30fps, yuv420p and Rec.709 SDR MP4. The target bitrate defaults to 27,700 kbps.",wraplength=850).grid(row=12,column=0,columnspan=3,sticky="w",pady=(8,10))
         ttk.Button(full_settings,text="Save Full Match settings",command=self._save_full_settings).grid(row=13,column=1,sticky="w",pady=6)
         full_settings.columnconfigure(1,weight=1)
-        ttk.Separator(self).pack(fill="x",padx=12,pady=4)
-        ttk.Label(self,textvariable=self.status,anchor="w",padding=(14,7)).pack(fill="x")
+
+    def _browse_thumbnail_video(self):
+        path=filedialog.askopenfilename(title="Choose video for thumbnail",filetypes=[("MP4 video","*.mp4"),("All files","*.*")])
+        if path:
+            self.thumbnail_source.set(path)
+
+    def _sync_thumbnail_time_text(self,*_):
+        if hasattr(self,"thumbnail_time_text"):
+            value=f"{self.thumbnail_time.get():.3f}"
+            if self.thumbnail_time_text.get()!=value:
+                self.thumbnail_time_text.set(value)
+
+    def _apply_thumbnail_time(self,_event=None):
+        try:
+            value=float(self.thumbnail_time_text.get().strip())
+            if value < 0:
+                raise ValueError
+            if self.thumbnail_duration.get()>0:
+                value=min(value,max(0,self.thumbnail_duration.get()-0.001))
+            self.thumbnail_time.set(value)
+            self.thumbnail_time_text.set(f"{value:.3f}")
+        except ValueError:
+            messagebox.showerror("Invalid time","Enter a time in seconds, for example 12.350.")
+            self.thumbnail_time_text.set(f"{self.thumbnail_time.get():.3f}")
+        return "break"
+
+    def _preview_thumbnail_frame(self):
+        path=Path(self.thumbnail_source.get()).expanduser()
+        if not path.is_file():
+            messagebox.showerror("Choose a video","Select an existing MP4."); return
+        ffmpeg=shutil.which("ffmpeg"); ffprobe=shutil.which("ffprobe")
+        if not ffmpeg or not ffprobe:
+            messagebox.showerror("FFmpeg not found","Install the bundled FFmpeg runtime using Install-FFmpeg.ps1."); return
+        try:
+            probe=subprocess.run([ffprobe,"-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(path)],capture_output=True,text=True,check=True)
+            duration=float(probe.stdout.strip())
+            self.thumbnail_duration.set(duration)
+            self.thumbnail_scale.configure(to=max(0.1,duration))
+            self._apply_thumbnail_time()
+            t=min(max(0,self.thumbnail_time.get()),max(0,duration-0.05))
+            self.thumbnail_time.set(t)
+            tmp=Path(tempfile.gettempdir())/"football_suite_thumbnail_preview.png"
+            subprocess.run([ffmpeg,"-y","-loglevel","error","-ss",f"{t:.3f}","-i",str(path),"-frames:v","1","-vf","scale=900:506:force_original_aspect_ratio=decrease","-f","image2",str(tmp)],capture_output=True,check=True)
+            self._thumb_photo=tk.PhotoImage(file=str(tmp))
+            self.thumbnail_preview_label.configure(image=self._thumb_photo,text="")
+        except Exception as exc:
+            messagebox.showerror("Preview failed",str(exc))
+
+    def _save_thumbnail_frame(self):
+        path=Path(self.thumbnail_source.get()).expanduser()
+        if not path.is_file():
+            messagebox.showerror("Choose a video","Select an existing MP4."); return
+        ffmpeg=shutil.which("ffmpeg")
+        if not ffmpeg:
+            messagebox.showerror("FFmpeg not found","Install the bundled FFmpeg runtime using Install-FFmpeg.ps1."); return
+        self._apply_thumbnail_time()
+        t=max(0,self.thumbnail_time.get()); output=path.with_suffix(".jpg")
+        if output.exists() and not messagebox.askyesno("Replace JPG",f"{output.name} already exists. Replace it?"):
+            return
+        try:
+            subprocess.run([ffmpeg,"-y","-loglevel","error","-ss",f"{t:.3f}","-i",str(path),"-frames:v","1","-q:v","2",str(output)],capture_output=True,check=True)
+            if not output.is_file() or output.stat().st_size==0:
+                raise RuntimeError("FFmpeg did not create a JPG.")
+            messagebox.showinfo("Thumbnail created",f"JPG saved at {t:.3f} seconds:\n{output}")
+        except Exception as exc:
+            messagebox.showerror("Thumbnail failed",str(exc))
 
     def _update_filename_preview(self):
         name=self.video_base_name.get().strip()
         safe=Path(name).stem if name else "[video name]"
         self.highlight_filename_preview.set(f"Highlights - {safe}.mp4")
-        if hasattr(self,"full_match_filename_preview"):
-            self.full_match_filename_preview.set(f"Full Match - {safe}.mp4")
 
     def _browse_setting_file(self,var,kind):
         if kind=="audio":
@@ -384,16 +572,14 @@ class Suite(tk.Tk):
                 "music_volume":volume,
                 "music_fade_out":fade,
                 "thumbnail_time_seconds":thumb,
-                "export_mode":export_mode,
-                "youtube_bitrate_kbps":youtube_bitrate,
                 "video_bitrate_kbps":bitrate,
             }
             cfg["video_base_name"]=self.video_base_name.get().strip()
             write_config(cfg)
-            self.status.set("Combined export settings saved.")
-            messagebox.showinfo("Settings saved","Combined export settings have been saved.")
-        except ValueError as exc:
-            messagebox.showerror("Invalid setting",str(exc))
+            self.status.set("Combined highlights settings saved.")
+            messagebox.showinfo("Settings saved","Combined highlights settings have been saved.")
+        except (ValueError, OSError) as exc:
+            messagebox.showerror("Could not save combined highlights settings",str(exc))
 
     def _save_highlight_settings(self):
         try:
@@ -438,9 +624,10 @@ class Suite(tk.Tk):
         name=self.match_name.get().strip()
         if not name:
             messagebox.showerror("Match folder name","Enter a match folder name first."); return None
-        base=Path(self.dest.get()).expanduser()
-        if not str(base).strip():
+        destination=self.dest.get().strip()
+        if not destination:
             messagebox.showerror("Destination","Choose a recording destination."); return None
+        base=Path(destination).expanduser()
         # Prevent accidental path traversal while allowing normal match names.
         if name in (".","..") or Path(name).name != name or any(c in name for c in '<>:"/\\|?*'):
             messagebox.showerror("Invalid folder name","Use a folder name, not a path. Avoid: < > : \" / \\ | ? *"); return None
@@ -451,60 +638,43 @@ class Suite(tk.Tk):
         except OSError as e:
             messagebox.showerror("Could not create folder",str(e)); return None
         self.match_folder=folder
-        self.folder_label.configure(text=f"Match folder: {folder}")
-        self._save_dest()
+        self.folder_label.configure(text=f"Match folder: {folder}\nDownload location: {raw}")
+        cfg=read_config()
+        cfg["recording_destination"]=self.dest.get().strip()
+        cfg["camera_match_name"]=name
+        write_config(cfg)
         return raw
 
-    def _open_downloader(self):
-        raw=self._prepare_match()
-        if raw is None: return
-        if self.downloader_process is not None and self.downloader_process.poll() is None:
-            self.status.set("Falcon downloader is already open.")
-            return
-        try:
-            # Snapshot existing MP4s so we can identify the file downloaded in this session.
-            self._download_baseline = {}
-            for f in raw.glob("*.mp4"):
-                try:
-                    self._download_baseline[f.name] = (f.stat().st_size, f.stat().st_mtime_ns)
-                except OSError:
-                    pass
-            self.downloader_process = subprocess.Popen(
-                [sys.executable,str(ROOT/"falcon_gui.py"),"--dest",str(raw),
-                 "--suite-config",str(CONFIG_PATH)], cwd=str(ROOT))
-            self.status.set(f"Downloader opened — direct destination: {raw}")
-            self.after(1000, self._check_downloader_closed)
-        except Exception as e:
-            messagebox.showerror("Could not open downloader",str(e))
-
-    def _check_downloader_closed(self):
-        proc=self.downloader_process
-        if proc is None:
-            return
-        if proc.poll() is None:
-            self.after(1000, self._check_downloader_closed)
-            return
-        self.downloader_process=None
-        if self.match_folder is None:
-            return
-        raw=self.match_folder/"Raw Files"
-        changed=[]
-        for f in raw.glob("*.mp4"):
+    def _on_download_complete(self,destination,downloaded_files):
+        """Select the latest successfully downloaded MP4 for Highlight Generation."""
+        candidates=[]
+        for value in downloaded_files or []:
+            path=Path(value)
             try:
-                st=f.stat()
-                previous=self._download_baseline.get(f.name)
-                current=(st.st_size,st.st_mtime_ns)
-                if previous != current and st.st_size > 0:
-                    changed.append((st.st_mtime_ns,f))
+                if path.is_file() and path.stat().st_size>0:
+                    candidates.append((path.stat().st_mtime_ns,path))
             except OSError:
                 pass
-        if changed:
-            latest=max(changed,key=lambda item:item[0])[1]
+        if candidates:
+            latest=max(candidates,key=lambda item:item[0])[1]
             self.video.set(str(latest))
-            self.status.set(f"Downloader closed — selected latest downloaded recording: {latest.name}")
-            self.clip_status.set(f"Ready to create highlights from {latest.name}")
+            self.full_video.set(str(latest))
+            if self.video_base_name.get().strip():
+                self.full_video_base_name.set(self.video_base_name.get().strip())
+            self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
+            self.clip_status.set(f"Ready to preview and create highlights from {latest.name}")
+            self._log_event("INFO",f"Downloaded recording selected for both Highlight Generation and Full Match: {latest}")
         else:
-            self.status.set("Downloader closed — no newly downloaded MP4 was detected.")
+            self.status.set(f"Download operation finished. Files are in: {destination}")
+
+    def _on_app_close(self):
+        panel=self.downloader_panel
+        if panel is not None and panel.worker and panel.worker.is_alive():
+            if not messagebox.askyesno("Exit", "A camera scan or download is still running. Stop it and close the suite?"):
+                return
+            panel.cancel.set()
+            panel.worker.join(timeout=5)
+        self.destroy()
 
     def _browse_video(self):
         start=str(self.match_folder/"Raw Files") if self.match_folder else self.dest.get()
@@ -516,18 +686,23 @@ class Suite(tk.Tk):
         if not p.is_file():
             messagebox.showerror("Select a recording","Choose an existing MP4 recording first."); return
         self.make_btn.configure(state="disabled")
-        if hasattr(self,"make_btn_prod"): self.make_btn_prod.configure(state="disabled")
         self.clip_progress.set(0); self.overall_progress.set(0)
         self._highlight_started_at=time.monotonic()
         self.clip_status.set("Validating Falcon sidecars…"); self.status.set("Creating highlight clips…")
+        self.clip_elapsed.set("Elapsed: 00:00")
+        self.clip_eta.set("Remaining: estimating…")
+        self._log_event("INFO",f"Starting highlight generation: source={p}")
         def progress(index,count,fraction,completed):
             self.after(0,lambda i=index,n=count,f=fraction,c=completed:self._progress(i,n,f,c))
         def worker():
             try:
                 mod=load_highlights()
-                code=mod.run(p.resolve(),CONFIG_PATH,None,False,progress_callback=progress)
+                code=mod.run(p.resolve(),CONFIG_PATH,None,False,progress_callback=progress,
+                             log_callback=lambda message:self._log_event("INFO",f"Highlight Generation: {message}"))
+                self._log_event("INFO",f"Highlight generation worker returned code {code}.")
                 self.after(0,lambda:self._finished(code,None))
             except Exception as e:
+                self._log_event("ERROR",f"Highlight generation failed: {e}")
                 self.after(0,lambda err=str(e):self._finished(1,err))
         threading.Thread(target=worker,daemon=True).start()
 
@@ -543,14 +718,14 @@ class Suite(tk.Tk):
             youtube_bitrate=int(self.full_youtube_bitrate.get())
             if export_mode not in ("original","youtube_optimised"): raise ValueError("Choose Original or YouTube Optimised.")
             if not 8000 <= youtube_bitrate <= 50000: raise ValueError("YouTube bitrate must be between 8,000 and 50,000 kbps.")
-            bitrate=int(self.full_match_bitrate.get()) if hasattr(self,"full_match_bitrate") else int(read_config().get("full_match",{}).get("video_bitrate_kbps",27500))
             if not 0 <= volume <= 1: raise ValueError("Music volume must be between 0 and 1.")
             if thumb < 0: raise ValueError("Thumbnail time cannot be negative.")
             if not 0 <= crf <= 51: raise ValueError("CRF must be between 0 and 51.")
             if mode=="background" and not Path(self.full_music_file.get()).expanduser().is_file():
                 raise ValueError("Select an existing background music file.")
             cfg=read_config()
-            cfg["full_match"]={
+            full_cfg=dict(cfg.get("full_match",{}))
+            full_cfg.update({
                 "intro_1":self.full_intro1.get().strip(),
                 "intro_2":self.full_intro2.get().strip(),
                 "outro":self.full_outro.get().strip(),
@@ -560,10 +735,13 @@ class Suite(tk.Tk):
                 "thumbnail_time_seconds":thumb,
                 "export_mode":export_mode,
                 "youtube_bitrate_kbps":youtube_bitrate,
-                "video_bitrate_kbps":bitrate,
                 "preset":self.full_preset.get().strip() or "veryfast",
                 "crf":crf,
-            }
+            })
+            cfg["full_match"]=full_cfg
+            full_cfg["source_video"]=self.full_video.get().strip()
+            full_cfg["video_base_name"]=self.full_video_base_name.get().strip()
+            cfg["full_match"]=full_cfg
             write_config(cfg)
             self.status.set("Full Match settings saved.")
             if show_confirmation:
@@ -574,12 +752,12 @@ class Suite(tk.Tk):
             return False
 
     def _export_full_match(self):
-        source=Path(self.video.get()).expanduser()
+        source=Path(self.full_video.get()).expanduser()
         if not source.is_file():
-            messagebox.showerror("Select a recording","Choose the original Falcon MP4 first."); return
-        name=self.video_base_name.get().strip()
+            messagebox.showerror("Select a recording","Choose the Falcon MP4 on the Full Match Generation tab first."); return
+        name=self.full_video_base_name.get().strip()
         if not name:
-            messagebox.showerror("Video name","Enter the shared video name in the Production workspace first."); return
+            messagebox.showerror("Video name","Enter the Match / Video name on the Full Match Generation tab first."); return
         if name in (".","..") or any(c in name for c in '<>:/\\|?*'):
             messagebox.showerror("Invalid video name","Enter a filename only, without folder paths or invalid characters."); return
         match_root=source.parent.parent if source.parent.name.lower()=="raw files" else source.parent
@@ -592,7 +770,7 @@ class Suite(tk.Tk):
         settings.setdefault("audio_mode","none"); settings.setdefault("thumbnail_time_seconds",1.1)
         settings.setdefault("preset","veryfast"); settings.setdefault("crf",18)
         if settings["audio_mode"]=="background" and not Path(settings.get("music_file","")).expanduser().is_file():
-            messagebox.showerror("Background music","Select a valid background music file in Settings → Full Match."); return
+            messagebox.showerror("Background music","Select a valid background music file in Settings → Full Match Generation."); return
         import time
         self._full_started_at=time.monotonic()
         self._full_timer_running=True
@@ -738,6 +916,13 @@ class Suite(tk.Tk):
         except tk.TclError:
             pass
 
+    def _select_all_log_display(self):
+        self.log_text.focus_set()
+        self.log_text.tag_remove(tk.SEL, "1.0", "end")
+        self.log_text.tag_add(tk.SEL, "1.0", "end-1c")
+        self.log_text.mark_set(tk.INSERT, "end-1c")
+        self.log_text.see(tk.INSERT)
+
     def _clear_log_display(self):
         self.log_text.configure(state="normal")
         self.log_text.delete("1.0","end")
@@ -770,7 +955,10 @@ class Suite(tk.Tk):
                 self.preview_tree.insert("","end",iid=str(job["clip_number"]),values=(job["clip_number"],mod.format_time(job["clip_start_seconds"]),mod.format_time(job["clip_end_seconds"]),job.get("merged_marker_count",1)))
             self.clip_status.set(f"Preview ready: {len(self.preview_jobs)} planned clips after merging markers.")
             self.status.set(f"Loaded {len(self.preview_jobs)} planned highlight previews.")
-        except Exception as exc: messagebox.showerror("Could not preview highlights",str(exc))
+            self._log_event("INFO",f"Highlight preview created for {video}: {len(self.preview_jobs)} planned clips.")
+        except Exception as exc:
+            self._log_event("ERROR",f"Could not preview highlights for {video}: {exc}")
+            messagebox.showerror("Could not preview highlights",str(exc))
 
     def _play_highlight_preview(self):
         selected=self.preview_tree.selection()
@@ -778,95 +966,13 @@ class Suite(tk.Tk):
         job=self.preview_jobs[int(selected[0])-1]; video=Path(self.video.get()).expanduser()
         ffplay=shutil.which("ffplay")
         if not ffplay: messagebox.showerror("FFplay not found","Install the full FFmpeg package (including ffplay) and add its bin folder to PATH."); return
-        try: subprocess.Popen([ffplay,"-fs","-autoexit","-ss",str(job["clip_start_seconds"]),"-t",str(job["clip_duration_seconds"]),str(video)])
-        except Exception as exc: messagebox.showerror("Could not start preview",str(exc))
+        try:
+            subprocess.Popen([ffplay,"-fs","-autoexit","-ss",str(job["clip_start_seconds"]),"-t",str(job["clip_duration_seconds"]),str(video)])
+            self._log_event("INFO",f"Playing highlight preview clip {job['clip_number']} from {video}.")
+        except Exception as exc:
+            self._log_event("ERROR",f"Could not start highlight preview: {exc}")
+            messagebox.showerror("Could not start preview",str(exc))
 
-
-    def _open_thumbnail_picker(self):
-        """Open a separate frame picker; it never runs automatically during video export."""
-        win=tk.Toplevel(self); win.title("Choose JPG thumbnail frame"); win.geometry("760x600")
-        win.transient(self)
-        source_var=tk.StringVar(value=self.video.get().strip())
-        time_var=tk.DoubleVar(value=1.1)
-        duration_var=tk.DoubleVar(value=0.0)
-        preview_label=ttk.Label(win,text="Choose a video, then load it to select a frame.")
-        preview_label.pack(fill="both",expand=True,padx=12,pady=10)
-        preview_label.configure(anchor="center")
-        self._thumb_photo=None
-        controls=ttk.Frame(win,padding=10); controls.pack(fill="x")
-        pathrow=ttk.Frame(controls); pathrow.pack(fill="x")
-        ttk.Entry(pathrow,textvariable=source_var).pack(side="left",fill="x",expand=True)
-        def browse():
-            path=filedialog.askopenfilename(title="Choose video for thumbnail",filetypes=[("MP4 video","*.mp4"),("All files","*.*")])
-            if path: source_var.set(path)
-        ttk.Button(pathrow,text="Browse…",command=browse).pack(side="left",padx=6)
-        time_row=ttk.Frame(controls); time_row.pack(fill="x",pady=(8,2))
-        ttk.Label(time_row,text="Frame time (seconds):").pack(side="left")
-        time_text=tk.StringVar(value="1.100")
-        time_entry=ttk.Entry(time_row,textvariable=time_text,width=12)
-        time_entry.pack(side="left",padx=(6,12))
-        ttk.Label(time_row,text="Enter a precise time or use the slider below.",foreground="#666").pack(side="left")
-        scale=ttk.Scale(controls,from_=0,to=10,variable=time_var,orient="horizontal")
-        scale.pack(fill="x")
-        def update_time(*_):
-            value=f"{time_var.get():.3f}"
-            if time_text.get()!=value: time_text.set(value)
-        def apply_typed_time(_event=None):
-            try:
-                value=float(time_text.get().strip())
-                if value < 0: raise ValueError
-                if duration_var.get()>0: value=min(value,max(0,duration_var.get()-0.001))
-                time_var.set(value)
-                time_text.set(f"{value:.3f}")
-            except ValueError:
-                messagebox.showerror("Invalid time","Enter a time in seconds, for example 12.350.",parent=win)
-                time_text.set(f"{time_var.get():.3f}")
-        time_var.trace_add("write",update_time)
-        time_entry.bind("<Return>",apply_typed_time)
-        time_entry.bind("<FocusOut>",apply_typed_time)
-        def extract_preview():
-            path=Path(source_var.get()).expanduser()
-            if not path.is_file():
-                messagebox.showerror("Choose a video","Select an existing MP4.",parent=win); return
-            ffmpeg=shutil.which("ffmpeg"); ffprobe=shutil.which("ffprobe")
-            if not ffmpeg or not ffprobe:
-                messagebox.showerror("FFmpeg not found","Install FFmpeg and ensure ffmpeg and ffprobe are on PATH.",parent=win); return
-            try:
-                probe=subprocess.run([ffprobe,"-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(path)],capture_output=True,text=True,check=True)
-                duration=float(probe.stdout.strip())
-                duration_var.set(duration); scale.configure(to=max(0.1,duration))
-                t=min(max(0,time_var.get()),max(0,duration-0.05)); time_var.set(t)
-                tmp=Path(tempfile.gettempdir())/"football_suite_thumbnail_preview.png"
-                subprocess.run([ffmpeg,"-y","-loglevel","error","-ss",f"{t:.3f}","-i",str(path),"-frames:v","1","-vf","scale=700:394:force_original_aspect_ratio=decrease","-f","image2",str(tmp)],capture_output=True,check=True)
-                self._thumb_photo=tk.PhotoImage(file=str(tmp))
-                preview_label.configure(image=self._thumb_photo,text="")
-            except Exception as exc:
-                messagebox.showerror("Preview failed",str(exc),parent=win)
-        def preview_on_enter(_event=None):
-            apply_typed_time()
-            extract_preview()
-            return "break"
-        time_entry.bind("<Return>",preview_on_enter)
-        def save_jpg():
-            path=Path(source_var.get()).expanduser()
-            if not path.is_file():
-                messagebox.showerror("Choose a video","Select an existing MP4.",parent=win); return
-            ffmpeg=shutil.which("ffmpeg")
-            if not ffmpeg:
-                messagebox.showerror("FFmpeg not found","Install FFmpeg and ensure ffmpeg is on PATH.",parent=win); return
-            t=max(0,time_var.get()); output=path.with_suffix(".jpg")
-            if output.exists() and not messagebox.askyesno("Replace JPG",f"{output.name} already exists. Replace it?",parent=win): return
-            try:
-                subprocess.run([ffmpeg,"-y","-loglevel","error","-ss",f"{t:.3f}","-i",str(path),"-frames:v","1","-q:v","2",str(output)],capture_output=True,check=True)
-                if not output.is_file() or output.stat().st_size==0: raise RuntimeError("FFmpeg did not create a JPG.")
-                messagebox.showinfo("Thumbnail created",f"JPG saved at {t:.3f} seconds:\n{output}",parent=win)
-            except Exception as exc:
-                messagebox.showerror("Thumbnail failed",str(exc),parent=win)
-        actions=ttk.Frame(controls); actions.pack(fill="x",pady=8)
-        ttk.Button(actions,text="Preview selected frame",command=extract_preview).pack(side="left")
-        ttk.Button(actions,text="Generate JPG",command=save_jpg).pack(side="left",padx=8)
-        ttk.Label(controls,text="The JPG is saved beside the selected video. This is a separate manual operation.",foreground="#666").pack(anchor="w")
-        win.update_idletasks()
 
     def _combined_config(self):
         cfg=read_config()
@@ -895,14 +1001,13 @@ class Suite(tk.Tk):
         settings=self._combined_config()
         base_name=self.video_base_name.get().strip()
         if not base_name:
-            messagebox.showerror("Video name","Enter the shared video name in the main GUI first."); return
+            messagebox.showerror("Video name","Enter the Match / Video name on the Highlight Generation tab first."); return
         if base_name in (".","..") or any(c in base_name for c in '<>:"/\\|?*'):
             messagebox.showerror("Invalid video name","Enter a filename only, without folder paths or invalid characters."); return
         cfg=read_config(); cfg["video_base_name"]=base_name; write_config(cfg)
         output=match_root/(f"Highlights - {Path(base_name).stem}.mp4")
         if output.exists() and not messagebox.askyesno("Overwrite combined video",f"{output.name} already exists. Replace it?"): return
         self.export_btn.configure(state="disabled")
-        if hasattr(self,"export_btn_prod"): self.export_btn_prod.configure(state="disabled")
         self.export_progress.set(0)
         self._combined_started_at=time.monotonic()
         self.export_elapsed.set("Elapsed: 00:00"); self.export_eta.set("Remaining: estimating…")
@@ -923,6 +1028,7 @@ class Suite(tk.Tk):
                 if message: self.export_status.set(message)
             self.after(0,apply)
         def status(message):
+            self._log_event("INFO",f"Combined Highlights: {message}")
             self.after(0,lambda m=message:self.export_status.set(m))
         def worker():
             try:
@@ -931,12 +1037,12 @@ class Suite(tk.Tk):
                 result=mod.export(clips_dir,output,settings,progress=progress,status=status)
                 self.after(0,lambda:self._combined_finished(result,None))
             except Exception as e:
+                self._log_event("ERROR",f"Combined Highlights export failed: {e}")
                 self.after(0,lambda err=str(e):self._combined_finished(None,err))
         threading.Thread(target=worker,daemon=True).start()
 
     def _combined_finished(self,result,error):
         self.export_btn.configure(state="normal")
-        if hasattr(self,"export_btn_prod"): self.export_btn_prod.configure(state="normal")
         if error:
             self.export_status.set("Export failed — see error message.")
             self.status.set("Combined highlights export failed.")
@@ -949,19 +1055,28 @@ class Suite(tk.Tk):
     def _progress(self,index,count,fraction,completed):
         elapsed=max(0,time.monotonic()-(self._highlight_started_at or time.monotonic()))
         done=max(0,min(count,completed+fraction))
-        remaining=(elapsed*(count-done)/done) if done>0 else 0
-        self.clip_status.set(f"Creating clip {index} of {count} — {fraction*100:.0f}% | Elapsed {self._format_clock(elapsed)} | Estimated remaining {self._format_clock(remaining)}")
+        remaining=(elapsed*(count-done)/done) if done>0 else None
+        overall=min(100,((completed+fraction)/count)*100) if count else 0
+        self.clip_status.set(f"Creating clip {index} of {count} — {fraction*100:.0f}%")
         self.clip_progress.set(fraction*100)
-        self.overall_progress.set(min(100,((completed+fraction)/count)*100))
+        self.overall_progress.set(overall)
+        if hasattr(self,"clip_percent_label"):
+            self.clip_percent_label.configure(text=f"{overall:.0f}%")
+        self.clip_elapsed.set("Elapsed: "+self._format_clock(elapsed))
+        self.clip_eta.set("Estimated remaining: "+self._format_clock(remaining) if remaining is not None else "Remaining: estimating…")
 
     def _finished(self,code,error):
         self.make_btn.configure(state="normal")
-        if hasattr(self,"make_btn_prod"): self.make_btn_prod.configure(state="normal")
         if error:
-            self.status.set("Highlight generation failed."); messagebox.showerror("Highlight generation failed",error)
+            self.status.set("Highlight generation failed."); self.clip_status.set("Highlight generation failed.")
+            self.clip_eta.set("Remaining: —")
+            self._log_event("ERROR",f"Highlight generation failed: {error}")
+            messagebox.showerror("Highlight generation failed",error)
         elif code==0:
             self.clip_progress.set(100); self.overall_progress.set(100)
+            if hasattr(self,"clip_percent_label"): self.clip_percent_label.configure(text="100%")
             self.clip_status.set("All individual highlight clips completed.")
+            self.clip_eta.set("Completed")
             video=Path(self.video.get()).expanduser()
             hi_cfg=read_config().get("highlights",{})
             configured=Path(str(hi_cfg.get("output_folder","Highlights Clips")))
@@ -979,6 +1094,7 @@ class Suite(tk.Tk):
                 except (OSError,ValueError):
                     pass
             self.status.set(f"Highlight clips processed. Output: {out}")
+            self._log_event("INFO",f"Highlight generation completed: {len(self.preview_jobs) if self.preview_jobs else 'planned'} clips; output={out}{summary}")
             messagebox.showinfo("Highlights complete",f"Highlight clips processed.{summary}\n\nOutput folder:\n{out}")
         else:
             self.status.set("Highlight generation reported an error. See console output.")

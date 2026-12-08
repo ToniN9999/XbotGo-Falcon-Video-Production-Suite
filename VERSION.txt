@@ -1,2 +1,0 @@
-2.3.13
-Stable baseline packaged 2026-12-08.

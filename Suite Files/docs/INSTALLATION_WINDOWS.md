@@ -1,6 +1,6 @@
 # Installation on Windows
 
-This guide installs the v2.3.13 source package on Windows 10/11. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
+This guide installs the v2.4.4 UI release candidate on Windows 10/11. The export-processing baseline remains v2.3.13 until the reorganised GUI has been tested. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
 
 ## 1. Download the project
 
@@ -10,10 +10,10 @@ Choose one:
 - Or clone the repository with Git:
 
 ```powershell
-git clone https://github.com/OWNER/xbotgo-falcon-video-production-suite.git
+git clone https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite.git
 ```
 
-Replace `OWNER` with the GitHub account or organisation that owns the repository. Do not install the application inside a protected Windows directory such as `C:\Program Files` unless you understand the write-permission implications; the application writes its local configuration and logs beside the source files.
+Do not install the application inside a protected Windows directory such as `C:\Program Files` unless you understand the write-permission implications; the suite writes its local configuration beside the launcher and logs inside `Suite Files\logs`.
 
 ## 2. Install Python and Tkinter
 
@@ -39,7 +39,7 @@ If `python` is not recognised, rerun the Python installer and enable PATH integr
 - `ffprobe.exe` for media metadata, clip validation and export verification;
 - `ffplay.exe` for the in-app clip playback preview.
 
-The Full Match exporter prefers the local build at `tools\ffmpeg\bin`; the other modules resolve the executables through `PATH`. The supplied `Football Match Production Suite.bat` adds `tools\ffmpeg\bin` to `PATH` automatically when that directory exists.
+The Full Match exporter prefers the local build at `Suite Files\tools\ffmpeg\bin`; the other modules resolve the executables through `PATH`. The supplied `Football Match Production Suite.bat` adds `Suite Files\tools\ffmpeg\bin` to `PATH` automatically when that directory exists.
 
 ### Recommended installation (automated)
 
@@ -47,7 +47,7 @@ The Full Match exporter prefers the local build at `tools\ffmpeg\bin`; the other
 2. Run:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-FFmpeg.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"
 ```
 
 3. Confirm the installer reports `FFmpeg installed successfully`.
@@ -70,14 +70,15 @@ Download the same asset from the upstream release above, extract it, and copy th
 
 ```text
 XbotGo-Falcon-Video-Production-Suite\
-  tools\
-    ffmpeg\
-      bin\
-        ffmpeg.exe
-        ffprobe.exe
-        ffplay.exe
-        (any DLL files supplied beside the executables)
-      LICENSE.txt
+  Suite Files\
+    tools\
+      ffmpeg\
+        bin\
+          ffmpeg.exe
+          ffprobe.exe
+          ffplay.exe
+          (any DLL files supplied beside the executables)
+        LICENSE.txt
 ```
 
 Do not copy only the `.exe` files from a shared build; keep any DLLs that the build ships beside them. Retain the `LICENSE.txt` supplied in the archive. FFmpeg is a separate third-party project; see [`tools/README.md`](../tools/README.md), [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), and [FFmpeg's licensing page](https://ffmpeg.org/legal.html).
@@ -86,10 +87,10 @@ The v2.3.13 hardware test used the pinned build above, which loaded NVENC API 13
 
 ### Verify FFmpeg
 
-Open PowerShell in the application folder after placing the tools in `tools\ffmpeg\bin`. The launcher adds that folder to PATH, but PowerShell does not inherit changes made by the batch file, so use this explicit temporary PATH for these checks:
+Open PowerShell in the application folder after placing the tools in `Suite Files\tools\ffmpeg\bin`. The launcher adds that folder to PATH, but PowerShell does not inherit changes made by the batch file, so use this explicit temporary PATH for these checks:
 
 ```powershell
-$env:Path = "$PWD\tools\ffmpeg\bin;$env:Path"
+$env:Path = "$PWD\Suite Files\tools\ffmpeg\bin;$env:Path"
 ffmpeg -hide_banner -version
 ffprobe -hide_banner -version
 ffplay -hide_banner -version
@@ -105,7 +106,7 @@ ffmpeg -hide_banner -filters | findstr /i hwdownload
 
 For the tested NVDEC/NVENC route, the build must expose CUDA hardware acceleration, the `h264_nvenc` encoder, and the `hwdownload` filter. Actual availability also depends on the NVIDIA GPU and installed driver.
 
-If you install FFmpeg somewhere else instead of `tools\ffmpeg\bin`, add its `bin` folder to the Windows user `PATH`, then sign out/restart terminals and the app so they inherit the updated path.
+If you install FFmpeg somewhere else instead of `Suite Files\tools\ffmpeg\bin`, add its `bin` folder to the Windows user `PATH`, then sign out/restart terminals and the app so they inherit the updated path.
 
 ## 4. Start the application
 
@@ -115,28 +116,28 @@ Double-click:
 Football Match Production Suite.bat
 ```
 
-The title bar should show **Football Match Production Suite v2.3.13**.
+The title bar should show **Football Match Production Suite v2.4.4**.
 
 You can also start it from PowerShell in the project folder:
 
 ```powershell
-$env:Path = "$PWD\tools\ffmpeg\bin;$env:Path"
-python football_suite.py
+$env:Path = "$PWD\Suite Files\tools\ffmpeg\bin;$env:Path"
+& "$PWD\Football Match Production Suite.bat"
 ```
 
 ## 5. First-run setup
 
-1. Open **Camera & Downloads**.
+1. Open **Camera Download**.
 2. Set the recording destination to a folder with sufficient free space.
 3. Enter a match folder name, for example `U10 vs Example FC`.
 4. Open **Settings** and choose the intro/outro videos, music and output quality you want.
-5. Save the settings. The suite writes `football_suite_config.json` beside `football_suite.py` when settings are saved.
+5. Save the settings. The suite creates `football_suite_config.json` beside the top-level launcher on first launch.
 
-The project repository deliberately does not contain a real user's config file. A fresh installation starts with in-code defaults; configure your own paths in the UI.
+The project repository deliberately does not contain a real user's config file. A fresh installation creates a local settings file in the main folder on first launch and starts with in-code defaults.
 
 ## 6. NVIDIA hardware acceleration setup
 
-The tested v2.3.13 Full Match YouTube Optimised workflow used:
+The tested v2.3.13 production-baseline Full Match YouTube Optimised workflow used:
 
 - NVIDIA GeForce GTX 1050 Ti;
 - NVIDIA driver shown as `32.0.15.8157` on the test PC;
@@ -152,7 +153,7 @@ To confirm hardware decoding/encoding during a Full Match export, open Windows T
 1. Finish or cancel any active export and close the application.
 2. Back up `football_suite_config.json` to another folder.
 3. Extract the new source files over the existing application folder, allowing the application code files to be replaced.
-4. **Do not overwrite your `football_suite_config.json`, `tools\ffmpeg` folder, recordings, sidecars, outputs or music/graphic assets.**
+4. **Do not overwrite your `football_suite_config.json`, `Suite Files\tools\ffmpeg` folder, recordings, sidecars, outputs or music/graphic assets.**
 5. Start the application and check the title bar shows the intended version.
 6. Check the settings tab and verify your paths and preferences before running a production export.
 

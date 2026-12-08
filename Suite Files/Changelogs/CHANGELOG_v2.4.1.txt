@@ -1,0 +1,15 @@
+Football Match Production Suite v2.4.1 — Camera discovery diagnostics and UI consistency
+
+- Standardised page headings and subtitles on Camera Download, Highlight Generation, Thumbnail Frame Picker and Logs.
+- Camera Download now records search settings, adapter networks, camera probes, found camera IP, date-folder HTTP responses, metadata scan results and errors in the main Suite log.
+- Windows IPv4 adapter discovery now supplements hostname resolution with Get-NetIPAddress, so secondary Wi-Fi adapters are included when Ethernet is also connected.
+- Date-folder detection now recognises HTTP 200 as well as the existing Falcon HTTP 403 response, and logs each candidate day's response.
+- A manually configured camera IP is validated as a Falcon service independently of whether recent recording folders are present.
+- Unexpected downloader exceptions now include a traceback in the persistent application log.
+- Camera Download rescan preference is now persisted.
+- Video export engines and FFmpeg processing pipelines are unchanged.
+
+Validation status
+- Python compilation and synthetic network/date-folder tests: passed in the development environment.
+- Physical XbotGo Falcon discovery and download: requires confirmation on the user's Windows PC.
+- Windows GUI visual test: requires confirmation on the user's Windows PC.

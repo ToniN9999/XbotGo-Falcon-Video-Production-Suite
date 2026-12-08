@@ -1,0 +1,16 @@
+Football Match Production Suite v2.4.3
+
+Falcon network discovery and SD-card layout validation
+
+- Strengthen Falcon identification: a generic nginx HTTP 200 response is no longer sufficient. The root-level `/.data/match/.lock` resource must return HTTP 200 as a non-HTML response.
+- Reject generic HTML fallback pages such as the 2,978-byte response observed from an unrelated LAN host.
+- Continue discovery across all local IPv4 hosts instead of stopping at the first nginx responder.
+- Log the result of the Falcon SD-card signature check, including server, content type and response length.
+- Preserve the Falcon storage model: date folders at the SD-card root, per-recording `.data` sidecars under each date folder, and match metadata under root-level `.data/match`.
+- Improve date-folder diagnostics by including the server header when an HTTP 200 page is rejected.
+- No changes to individual highlight generation, combined highlights export, Full Match export, FFmpeg selection, or the NVDEC/NVENC pipeline.
+
+Validation
+- Python syntax compilation: passed.
+- Unit tests: generic nginx HTML fallback rejected; non-HTML Falcon lock resource accepted; multiple candidate network hosts handled without a first-hit false positive.
+- Physical Falcon network test: pending user confirmation.

@@ -1,0 +1,40 @@
+Football Match Production Suite v2.4.0
+Date: 2026-12-08
+
+Major interface and distribution reorganisation:
+- Moved Info & Help to the first tab and updated the guide for the revised tab names and workflow.
+- Renamed Camera & Downloads to Camera Download and removed the outer scrolling container.
+- Renamed Highlights to Highlight Generation, added the Match / Video name field to this tab and removed the outer scrolling container.
+- Renamed Match Production to Full Match Generation, removed duplicate highlight/combined-export actions and removed the outer scrolling container.
+- Moved the manual Thumbnail Frame Picker into its own dedicated tab.
+- Renamed the Settings sub-tabs to Highlight Generation, Combined Highlights and Full Match Generation.
+- Added Select all to Logs alongside Clear display and Open log file.
+- Fixed the Combined Highlights settings-save path so it displays a saved confirmation after writing the settings.
+- Fixed Full Match settings persistence for export mode and YouTube bitrate, while retaining unrecognised existing settings keys.
+- Grouped application modules, manuals, tools and historical changelogs under Suite Files; kept the launcher and user instructions at the top level.
+- Kept the per-user football_suite_config.json beside the launcher, where an existing v2.3.13 config can remain in place.
+
+Intentionally deferred:
+- A single-action workflow combining highlight generation and Full Match generation.
+- Bringing Camera Download into that combined workflow.
+
+Validation status:
+- The user tested the FFmpeg installer and export workflow in a clean extracted v2.3.13 folder on Windows: ffmpeg, ffprobe and ffplay returned version information; h264_nvenc was present; highlight generation, combined highlight export and Full Match export completed successfully, and the resulting MP4/JPG files were reviewed. This confirms the v2.3.13 export pipeline and installer, not the reorganised v2.4.0 UI.
+- Camera downloading has not yet been tested in the reorganised package.
+- The v2.4.0 source has passed Python syntax compilation and targeted settings-save tests in the build environment. The reorganised Windows GUI has not yet been run on Windows; it requires user validation before being called a stable release.
+
+
+Phase 1–3 workflow integration update:
+- Made Full Match Generation standalone with its own Falcon recording selector and Match / Video name. Both are stored separately in the `full_match` config section and no longer depend on Highlight Generation.
+- Embedded the existing Falcon downloader GUI into the Camera Download tab; the downloader no longer launches a second application window from the main suite.
+- Moved downloader preferences (days-back search, optional camera IP, rescan option and language) into Settings → Camera Download.
+- Kept the existing `falcon_sync` discovery/download engine, resumable download behavior, scan cache, sidecar downloads and progress handling.
+- After a successful download, the newly downloaded recording is offered automatically in Highlight Generation; the Full Match selection remains independent.
+- Updated the user guide and configuration reference for the embedded downloader and independent Full Match settings.
+
+Validation status for this phase:
+- Python syntax compilation passed for all application modules.
+- Headless Tkinter construction passed for both the complete suite and the downloader's standalone window; the embedded downloader was verified to share the main suite's Tk window.
+- Automated integration checks passed for independent Full Match source/name persistence, Camera Download destination creation, downloader preference persistence, preservation of unrelated config keys and automatic Highlight source selection after download completion.
+- Camera discovery/download against a physical Falcon has not been tested as part of this build and still requires user validation on Windows.
+- The export engines are unchanged from the tested v2.3.13 baseline; actual FFmpeg exports still require user validation in this new package.

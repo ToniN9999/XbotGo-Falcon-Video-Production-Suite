@@ -362,7 +362,15 @@ def make_ffmpeg_command(
     return command
 
 
-def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run: bool, progress_callback=None) -> int:
+def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run: bool, progress_callback=None, log_callback=None) -> int:
+    def emit(message, level="INFO"):
+        text=str(message)
+        print(text)
+        if callable(log_callback):
+            try:
+                log_callback(text)
+            except Exception:
+                pass
     cfg = load_config(config_path)
     if not input_video.is_file():
         raise FalconHighlightsError(f"MP4 not found: {input_video}")
@@ -373,7 +381,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
     for key in ("mark", "track"):
         if not sidecars[key].is_file():
             if key == "track" and not cfg.get("require_track_file", True):
-                print(f"WARNING: .track not found: {sidecars[key]}; proceeding without track validation.")
+                emit(f"WARNING: .track not found: {sidecars[key]}; proceeding without track validation.")
             else:
                 raise FalconHighlightsError(
                     f"Required .{key} file not found: {sidecars[key]}\n"
@@ -386,7 +394,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
     if sidecars["track"].is_file():
         track_points, track_duration, track_fps = read_track_file(sidecars["track"], cfg)
         events = match_markers_to_track(events, track_points, cfg["track_max_match_delta_seconds"])
-        print(
+        emit(
             f"Track: {len(track_points):,} frames, {track_fps:g} FPS, "
             f"{format_time(track_duration)} timeline."
         )
@@ -400,16 +408,16 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
             raise
         video_duration = vdata_duration
         duration_source = "vdata fallback"
-        print("WARNING: ffprobe duration unavailable; using the duration in .vdata.")
+        emit("WARNING: ffprobe duration unavailable; using the duration in .vdata.")
 
     if track_duration is not None and track_duration > video_duration + 1.0:
-        print(
+        emit(
             f"WARNING: .track timeline is {track_duration - video_duration:.1f}s longer than "
             f"the MP4 ({duration_source}: {video_duration:.1f}s). MP4 duration will be used "
             "and out-of-range markers will be skipped."
         )
     if vdata_duration is not None and abs(vdata_duration - video_duration) > 2.0:
-        print(
+        emit(
             f"WARNING: .vdata duration ({vdata_duration:.1f}s) differs from MP4 duration "
             f"({video_duration:.1f}s). Using the MP4 duration."
         )
@@ -424,16 +432,16 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
     output_dir = input_video.parent / str(cfg["output_folder"])
     if not output_dir.is_absolute():
         output_dir = (input_video.parent / output_dir).resolve()
-    print(f"\nVideo duration: {format_time(video_duration)}")
-    print(f"Source markers selected: {source_marker_count}")
-    print(f"Highlight clips after merging: {output_clip_count}")
-    print(f"Markers merged into existing clips: {merged_marker_count}")
-    print(f"Clip window: {cfg['before_seconds']:g}s before + {cfg['after_seconds']:g}s after")
-    print(f"Encoding: {cfg['encoding']}")
-    print(f"Output: {output_dir}")
+    emit(f"\nVideo duration: {format_time(video_duration)}")
+    emit(f"Source markers selected: {source_marker_count}")
+    emit(f"Highlight clips after merging: {output_clip_count}")
+    emit(f"Markers merged into existing clips: {merged_marker_count}")
+    emit(f"Clip window: {cfg['before_seconds']:g}s before + {cfg['after_seconds']:g}s after")
+    emit(f"Encoding: {cfg['encoding']}")
+    emit(f"Output: {output_dir}")
 
     for job in jobs:
-        print(
+        emit(
             f"  {job['clip_number']:03d}. marker {job['marker_index']:02d} "
             f"{job['type']} at {format_time(job['time_seconds'])} "
             f"(track frame {job.get('track_frame', 'n/a')}, "
@@ -443,7 +451,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
         )
 
     if dry_run:
-        print("\nDry run only; no clips were created.")
+        emit("\nDry run only; no clips were created.")
         return 0
 
     ffmpeg = shutil.which("ffmpeg")
@@ -472,14 +480,14 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
     for job in jobs:
         output_path = output_dir / job["output_name"]
         if output_path.exists() and not cfg.get("overwrite", False):
-            print(f"SKIP (already exists): {output_path.name}")
+            emit(f"SKIP (already exists): {output_path.name}")
             job_result = "already_exists"
             if progress_callback:
                 progress_callback(job["clip_number"], len(jobs), 1.0,
                                   sum(1 for x in manifest["clips"] if x["status"] in ("created", "already_exists")))
         else:
             command = make_ffmpeg_command(ffmpeg, input_video, output_path, job, cfg)
-            print(f"\nCreating {output_path.name} ...")
+            emit(f"\nCreating {output_path.name} ...")
             # FFmpeg progress is emitted as machine-readable key/value lines.
             command[1:1] = ["-progress", "pipe:1", "-nostats"]
             proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -505,7 +513,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
                     f"FFmpeg failed for marker {job['marker_index']}:\n{error_text}"
                 )
             job_result = "created"
-            print("  DONE")
+            emit("  DONE")
             if progress_callback:
                 progress_callback(job["clip_number"], len(jobs), 1.0,
                                   sum(1 for x in manifest["clips"] if x["status"] in ("created", "already_exists")))
@@ -518,11 +526,11 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
     if cfg.get("write_manifest", True):
         manifest_path = output_dir / f"{safe_stem(input_video.stem)}_highlights_manifest.json"
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        print(f"\nManifest written: {manifest_path}")
-    print(f"\nFinished. {len(jobs)} highlight clips processed.")
+        emit(f"\nManifest written: {manifest_path}")
+    emit(f"\nFinished. {len(jobs)} highlight clips processed.")
     if cfg["encoding"] == "copy":
-        print("NOTE: stream-copy mode is fast and lossless, but clip boundaries may snap to nearby keyframes.")
-        print("For frame-accurate boundaries, change encoding to 'accurate' in the config (this re-encodes clips).")
+        emit("NOTE: stream-copy mode is fast and lossless, but clip boundaries may snap to nearby keyframes.")
+        emit("For frame-accurate boundaries, change encoding to 'accurate' in the config (this re-encodes clips).")
     return 0
 
 

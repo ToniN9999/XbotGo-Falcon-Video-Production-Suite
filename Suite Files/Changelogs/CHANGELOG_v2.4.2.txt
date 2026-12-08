@@ -1,0 +1,12 @@
+Football Match Production Suite v2.4.2 — Falcon HTTP 200 false-positive fix
+
+- Do not treat every HTTP 200 response to a date-folder HEAD request as an existing recording folder. The known Falcon behaviour remains HTTP 403 for directories with listing disabled; HTTP 200 is only accepted when a response body is verified as a real Falcon directory listing.
+- During timestamp metadata scanning, compare candidate .vdata response headers against a deliberately impossible-path probe. Generic nginx fallback responses are ignored.
+- Candidate HTTP 200 metadata responses must contain plausible Falcon .vdata JSON before they are counted as recordings.
+- Replace the misleading "device does not behave like a Falcon: operation cancelled" error (previously raised when more than 500 HTTP 200 candidates were found) with a precise safety-limit diagnostic based on validated metadata.
+- Add per-day diagnostic summary to the main Logs tab: HTTP 200 candidates, generic fallback responses ignored, invalid metadata responses ignored and validated recording metadata.
+
+Validation:
+- Python syntax compilation and synthetic HTTP response tests performed.
+- The user's physical Falcon has not yet been re-tested with this build. A Windows camera scan is still required to confirm the real firmware's directory and .vdata response signatures.
+- Video export modules and pipelines are unchanged from v2.4.1 / the v2.3.13 tested export baseline.

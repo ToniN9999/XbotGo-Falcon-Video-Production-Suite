@@ -1,11 +1,12 @@
-# Local preferences and logs
-football_suite_config.json
-logs/*
-!logs/.gitkeep
+# Per-user settings and logs
+/football_suite_config.json
+/Suite Files/logs/*
+!/Suite Files/logs/.gitkeep
 
-# Third-party FFmpeg binaries are installed locally, not committed
-/tools/ffmpeg/bin/*
-!/tools/ffmpeg/bin/.gitkeep
+# Third-party FFmpeg runtime is installed locally, never committed
+/Suite Files/tools/ffmpeg/bin/*
+/Suite Files/tools/ffmpeg/bin.backup-*/
+!/Suite Files/tools/ffmpeg/bin/.gitkeep
 
 # Python runtime
 __pycache__/

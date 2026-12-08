@@ -1,73 +1,55 @@
 # XbotGo Falcon Video Production Suite
 
-**Stable baseline: Football Match Production Suite v2.3.13**  
-Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
+**Current release candidate: v2.4.4** (the v2.3.13 video-export engine remains the tested production baseline).
 
-> This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
+The v2.4.4 camera-discovery update validates the root-level Falcon SD-card metadata resource (`/.data/match/.lock`) rather than accepting any nginx HTTP 200 responder. Generic HTML fallback pages are rejected, and discovery continues through all candidate hosts so a router cannot mask the Falcon.
 
-## What it does
+A Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings, generating marker-based highlights, exporting combined highlights and producing full-match videos.
 
-- **Camera & Downloads** — find an XbotGo Falcon on the same local Wi-Fi network and download recordings and available sidecar data to a match folder.
-- **Highlights** — read Falcon `.mark` events, validate event timing against `.track` data, preview the planned clip windows, and create individual MP4 clips.
-- **Combined highlights** — join the prepared clips with configurable intro/outro videos, transitions, source audio or background music, and create a thumbnail.
-- **Full Match** — export the full recording with optional intro, animated squad-list segment and outro. Supports Original Quality and YouTube Optimised modes.
-- **Settings and Logs** — configure clip windows, graphics, audio, quality, and inspect detailed FFmpeg diagnostics.
-- **Thumbnail frame picker** — select a precise frame/time from an MP4 and save a JPG beside it.
+## Start here
 
-## Stable v2.3.13 baseline
+1. Install **Python 3.9 or newer** from [python.org](https://www.python.org/downloads/windows/). During setup, enable **Add Python to PATH** and ensure Tcl/Tk is included.
+2. Install the required FFmpeg tools. Open PowerShell in this main folder and run:
 
-The current stable baseline is the version tested on a Windows PC with an NVIDIA GeForce GTX 1050 Ti. In YouTube Optimised mode, the Falcon HEVC recording is decoded by NVDEC, frames are downloaded as NV12 to system memory, and H.264 encoding is performed by NVENC. Prepared H.264 segments are joined without re-encoding. The final MP4 retains `+faststart` so the MP4 index (`moov` atom) is at the beginning of the file.
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"
+   ```
 
-A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately **31 minutes 23 seconds** on the test PC. The resulting MP4 was 3840×2160, 30 fps, H.264 High, `yuv420p`, Rec.709/BT.709, approximately 27.65 Mbps, and 1:06:50 long after the configured 15 seconds of graphics. The user reviewed the output and reported that it looked OK. These timings are a single-machine benchmark, not a performance guarantee.
+   The installer downloads the pinned FFmpeg build, verifies its SHA-256 checksum and installs it under `Suite Files\tools\ffmpeg\bin`.
+3. Double-click **`Football Match Production Suite.bat`**.
 
-See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
+On first launch, the suite creates `football_suite_config.json` beside the launcher. Keep this file when upgrading; it stores local preferences and computer-specific paths and is not included in the public source package. Existing v2.3.13 configuration files can remain in the same main folder.
 
-## Quick start (Windows)
+## Main tabs
 
-1. Download the repository ZIP or clone the repository.
-2. Install Python 3.9 or newer with Tcl/Tk enabled. Make sure `python` is available in Command Prompt/PowerShell.
-3. Install the required FFmpeg runtime dependency by right-clicking `Install-FFmpeg.ps1` and choosing **Run with PowerShell**, or run it from PowerShell in the project folder. The script downloads the pinned Windows build, verifies its SHA-256 checksum, and installs `ffmpeg.exe`, `ffprobe.exe`, `ffplay.exe` and any accompanying files into `tools\ffmpeg\bin`.
-4. If you already manage FFmpeg yourself, you can instead place a compatible complete `bin` directory in `tools\ffmpeg\bin` or add its directory to your Windows `PATH`. For the tested NVIDIA workflow, the build must expose CUDA/NVDEC, `h264_nvenc` and `hwdownload`.
-5. Double-click **`Football Match Production Suite.bat`**.
+1. **Info & Help** — overview and operating instructions.
+2. **Camera Download** — manage the match folder and use the Falcon downloader directly inside this tab. Search/download preferences live in Settings → Camera Download.
+3. **Highlight Generation** — select its own source recording, preview marker-based clips, generate individual clips and export combined highlights. Enter the Highlights Match / Video name here.
+4. **Full Match Generation** — select and save its own source recording and Match / Video name, independently of Highlight Generation.
+5. **Thumbnail Frame Picker** — select a frame from an MP4 and save a JPG.
+6. **Settings** — configure Camera Download, Highlight Generation, Combined Highlights and Full Match Generation.
+7. **Logs** — inspect, select, clear or open application diagnostics.
 
-The launcher automatically prepends `tools\ffmpeg\bin` to `PATH` when that directory exists. FFmpeg is not optional: video export, probing and preview playback depend on it. The detailed instructions include verification commands and NVIDIA-specific checks: [Installation on Windows](docs/INSTALLATION_WINDOWS.md).
+## Folder layout
 
-## Repository contents
+The main folder is intentionally simple: the launcher, this instruction file, your local settings JSON (created on first launch), and one **`Suite Files`** folder. The application modules, manuals, version history, third-party notices and install tools are grouped inside `Suite Files`.
 
-| File / folder | Purpose |
-|---|---|
-| `football_suite.py` | Main six-tab Tkinter application |
-| `falcon_gui.py`, `falcon_sync.py` | Camera discovery and Wi-Fi download workflow |
-| `falcon_highlights.py` | Marker-based clip planning and creation |
-| `falcon_combined_export.py` | Combined highlights timeline, transitions and audio |
-| `falcon_full_match_export.py` | Original Quality and YouTube Optimised Full Match export |
-| `falcon_i18n.py` | Downloader language support |
-| `docs/` | Installation, usage, configuration, troubleshooting and test notes |
-| `Install-FFmpeg.ps1` | Downloads, checksum-verifies and installs the required pinned FFmpeg runtime |
-| `tools/` | FFmpeg install location and dependency instructions |
-| `THIRD_PARTY_NOTICES.md` | Notices for separately licensed runtime components |
-| `CHANGELOG_v2.3.*.txt` | Version history and release-specific changes |
+## Validation status
 
-## Important data and privacy rules
+The v2.3.13 export baseline was validated with a 4K/30 fps Falcon recording and NVIDIA NVDEC/NVENC on a GTX 1050 Ti. In the user-tested v2.3.13 extracted-folder test on Windows, the pinned FFmpeg installer completed, all three FFmpeg tools ran, `h264_nvenc` was detected, and highlight generation, combined highlights and Full Match exports completed successfully. Those tests validate the existing export pipeline and installer, not the reorganised v2.4.4 GUI. The v2.4.4 GUI changes now embed the downloader and make Full Match selection independent. The integrated GUI and camera download flow still need Windows testing.
 
-- `football_suite_config.json` is local user configuration and is deliberately **not** committed. It can contain computer-specific paths, music locations and other personal preferences.
-- Do not commit match recordings, Falcon `.mark`/`.track`/`.vdata` sidecars, exported MP4/JPG files, generated logs, or the FFmpeg binaries. The repository includes a checksum-verifying installer for the pinned FFmpeg build.
-- Back up `football_suite_config.json` before replacing application files during an upgrade. Keep it beside `football_suite.py`.
-- The downloader communicates with the camera over the local network. Use a trusted private network; do not connect the Falcon to public or untrusted Wi-Fi for this workflow. See the security section in the user guide.
+The v2.4.4 update reorganises the interface and package layout. It does not yet include the planned one-action workflow combining camera download, highlight generation and Full Match generation; that is a subsequent development phase.
 
 ## Documentation
 
-- [Installation on Windows](docs/INSTALLATION_WINDOWS.md)
-- [Step-by-step user guide](docs/USER_GUIDE.md)
-- [Configuration reference](docs/CONFIGURATION.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
-- [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [Release notes](CHANGELOG_v2.3.13.txt)
-- [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
-- [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
+- [Detailed user guide](Suite%20Files/docs/USER_GUIDE.md)
+- [Installation on Windows](Suite%20Files/docs/INSTALLATION_WINDOWS.md)
+- [Configuration reference](Suite%20Files/docs/CONFIGURATION.md)
+- [Troubleshooting](Suite%20Files/docs/TROUBLESHOOTING.md)
+- [Tested v2.3.13 baseline](Suite%20Files/docs/TESTED_BASELINE.md)
+- [Technical notes](Suite%20Files/docs/TECHNICAL_NOTES.md)
+- [Release notes](Suite%20Files/Changelogs/CHANGELOG_v2.4.4.txt)
+- [Third-party notices](Suite%20Files/THIRD_PARTY_NOTICES.md)
+- [MIT licence](Suite%20Files/LICENSE)
 
-## License
-
-The application source in this repository is provided under the MIT License; see [`LICENSE`](LICENSE). FFmpeg is a required, separate third-party runtime dependency. `Install-FFmpeg.ps1` downloads the pinned Windows build directly from FFmpeg-Builds, validates its checksum and preserves the vendor-supplied licence notice. FFmpeg's own licence and the build provider's terms apply to that component; see [`tools/README.md`](tools/README.md) and https://ffmpeg.org/legal.html.
+This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.

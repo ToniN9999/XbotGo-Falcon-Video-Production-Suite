@@ -23,6 +23,17 @@
 - Use the optional camera IP field only when automatic discovery cannot find the device and you know its current local IP.
 - Do not port-forward the camera or connect it to public Wi-Fi.
 
+## Falcon found, but no recordings are listed
+
+- Open the Logs tab or `Suite Files\logs\football_suite.log` and find the latest `Camera Download` search.
+- Check the `Local IPv4 networks to scan` line. On Windows v2.4.1 enumerates IPv4 adapters as well as hostname/default-route addresses; confirm the subnet used by the PC's Wi-Fi adapter is included.
+- If a Falcon IP is reported, check the `Date-folder check` HTTP results. Existing day folders are recognised by HTTP 200 or 403. HTTP 404 means that date folder was not present at the tested address. Request failures or unexpected status codes are now surfaced as errors rather than being reported as an ordinary empty recording list.
+- If the camera IP is known, enter it in Settings → Camera Download and search again. The manually configured address is tested independently from the recording-date check.
+- Enable **Rescan all recording days** to bypass previously cached metadata results. The setting is now saved between launches.
+- Confirm the Falcon's clock/date is correct and that it has recordings on the dates being searched.
+
+If the search still fails, use Logs → Select all and share the lines beginning `Camera Download:`. Remove any private paths or identifying network details before sharing them publicly.
+
 ## No marker-based highlights / sidecar error
 
 - Select the original Falcon MP4, not a previously exported MP4.

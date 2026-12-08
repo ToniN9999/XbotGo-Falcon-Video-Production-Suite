@@ -14,6 +14,7 @@ import queue
 import shutil
 import subprocess
 import threading
+import traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -63,15 +64,26 @@ def save_config(cfg):
         pass
 
 
-class App(tk.Tk):
-    def __init__(self):
-        super().__init__()
-        cfg = load_config()
+class App(ttk.Frame):
+    """Falcon downloader UI, usable standalone or embedded in the main suite."""
+    def __init__(self, master=None, *, suite_config_path=None, destination_provider=None,
+                 on_download_complete=None, on_log=None):
+        self._owns_root = master is None
+        if self._owns_root:
+            master = tk.Tk()
+        self.root = master.winfo_toplevel()
+        super().__init__(master)
+        if self._owns_root:
+            self.pack(fill="both", expand=True)
+        self.destination_provider = destination_provider
+        self.on_download_complete = on_download_complete
+        self.on_log = on_log
+
         parser = argparse.ArgumentParser(add_help=False)
         parser.add_argument("--dest", default=None)
         parser.add_argument("--suite-config", default=None)
-        args, _ = parser.parse_known_args()
-        self.suite_config_path = args.suite_config
+        args, _ = parser.parse_known_args() if self._owns_root else (argparse.Namespace(dest=None, suite_config=None), [])
+        self.suite_config_path = str(suite_config_path or args.suite_config or "")
         if self.suite_config_path:
             global CONFIG_PATH
             CONFIG_PATH = self.suite_config_path
@@ -81,19 +93,22 @@ class App(tk.Tk):
                 cfg = suite_cfg.get("download_gui", {})
             except Exception:
                 cfg = {}
+        else:
+            cfg = load_config()
         if cfg.get("lang") in falcon_i18n.LANGS:
             falcon_i18n.set_lang(cfg["lang"])
 
-        self.geometry("1000x600")
-        self.minsize(780, 420)
+        if self._owns_root:
+            self.root.geometry("1000x600")
+            self.root.minsize(780, 420)
 
-        self.dest_var = tk.StringVar(value=args.dest or cfg.get("dest") or fs.DEFAULT_DEST)
-        self.days_var = tk.IntVar(value=cfg.get("days", 5))
-        self.ip_var = tk.StringVar(value=cfg.get("ip", ""))
-        self.rescan_var = tk.BooleanVar(value=False)
-        self.lang_var = tk.StringVar(value=LANG_NAMES[falcon_i18n.LANG])
-        self.status_var = tk.StringVar(value=T("hint"))
-        self.file_var = tk.StringVar(value="")
+        self.dest_var = tk.StringVar(master=self, value=args.dest or cfg.get("dest") or fs.DEFAULT_DEST)
+        self.days_var = tk.IntVar(master=self, value=cfg.get("days", 5))
+        self.ip_var = tk.StringVar(master=self, value=cfg.get("ip", ""))
+        self.rescan_var = tk.BooleanVar(master=self, value=bool(cfg.get("rescan", False)))
+        self.lang_var = tk.StringVar(master=self, value=LANG_NAMES[falcon_i18n.LANG])
+        self.status_var = tk.StringVar(master=self, value=T("hint"))
+        self.file_var = tk.StringVar(master=self, value="")
 
         self.events = queue.Queue()
         self.cancel = threading.Event()
@@ -104,31 +119,39 @@ class App(tk.Tk):
         self.videos = {}      # id riga -> dati del video
 
         self._build()
-        self.protocol("WM_DELETE_WINDOW", self._on_close)
+        if self._owns_root:
+            self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+            self.root.title(T("title"))
         self.after(100, self._poll)
 
     # ------------------------------------------------------------------ UI
     def _build(self):
-        self.title(T("title"))
+        if self._owns_root:
+            self.root.title(T("title"))
         pad = {"padx": 6, "pady": 4}
         top = ttk.Frame(self, padding=8)
         top.pack(fill="x")
         top.columnconfigure(1, weight=1)
 
-        ttk.Label(top, text=T("dest")).grid(row=0, column=0, sticky="w", **pad)
-        ttk.Entry(top, textvariable=self.dest_var).grid(row=0, column=1, columnspan=6, sticky="ew", **pad)
-        ttk.Button(top, text=T("browse"), command=self._browse).grid(row=0, column=7, **pad)
-
-        ttk.Label(top, text=T("days_back")).grid(row=1, column=0, sticky="w", **pad)
-        ttk.Spinbox(top, from_=1, to=730, width=6, textvariable=self.days_var).grid(row=1, column=1, sticky="w", **pad)
-        ttk.Label(top, text=T("camera_ip")).grid(row=1, column=2, sticky="e", **pad)
-        ttk.Entry(top, textvariable=self.ip_var, width=16).grid(row=1, column=3, sticky="w", **pad)
-        ttk.Checkbutton(top, text=T("rescan"), variable=self.rescan_var).grid(row=1, column=4, sticky="w", **pad)
-        ttk.Label(top, text=T("language")).grid(row=1, column=5, sticky="e", **pad)
-        self.lang_box = ttk.Combobox(top, textvariable=self.lang_var, values=list(LANG_NAMES.values()),
-                                     state="readonly", width=9)
-        self.lang_box.grid(row=1, column=6, columnspan=2, sticky="w", **pad)
-        self.lang_box.bind("<<ComboboxSelected>>", self._change_lang)
+        if self.destination_provider is None:
+            ttk.Label(top, text=T("dest")).grid(row=0, column=0, sticky="w", **pad)
+            ttk.Entry(top, textvariable=self.dest_var).grid(row=0, column=1, columnspan=6, sticky="ew", **pad)
+            ttk.Button(top, text=T("browse"), command=self._browse).grid(row=0, column=7, **pad)
+            ttk.Label(top, text=T("days_back")).grid(row=1, column=0, sticky="w", **pad)
+            ttk.Spinbox(top, from_=1, to=730, width=6, textvariable=self.days_var).grid(row=1, column=1, sticky="w", **pad)
+            ttk.Label(top, text=T("camera_ip")).grid(row=1, column=2, sticky="e", **pad)
+            ttk.Entry(top, textvariable=self.ip_var, width=16).grid(row=1, column=3, sticky="w", **pad)
+            ttk.Checkbutton(top, text=T("rescan"), variable=self.rescan_var).grid(row=1, column=4, sticky="w", **pad)
+            ttk.Label(top, text=T("language")).grid(row=1, column=5, sticky="e", **pad)
+            self.lang_box = ttk.Combobox(top, textvariable=self.lang_var, values=list(LANG_NAMES.values()),
+                                         state="readonly", width=9)
+            self.lang_box.grid(row=1, column=6, columnspan=2, sticky="w", **pad)
+            self.lang_box.bind("<<ComboboxSelected>>", self._change_lang)
+        else:
+            ttk.Label(top, text="Download destination (the match folder's Raw Files directory)",
+                      font=("Segoe UI", 9, "bold")).grid(row=0, column=0, sticky="w", **pad)
+            ttk.Entry(top, textvariable=self.dest_var, state="readonly").grid(
+                row=0, column=1, columnspan=7, sticky="ew", **pad)
 
         buttons = ttk.Frame(self, padding=(8, 0))
         buttons.pack(fill="x")
@@ -143,7 +166,7 @@ class App(tk.Tk):
 
         mid = ttk.Frame(self, padding=(8, 0))
         mid.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(mid, columns=[c[0] for c in COLUMNS], show="headings", selectmode="extended")
+        self.tree = ttk.Treeview(mid, columns=[c[0] for c in COLUMNS], show="headings", selectmode="extended", height=6)
         for key, title, width, anchor in COLUMNS:
             self.tree.heading(key, text=T(title))
             self.tree.column(key, width=width, anchor=anchor, stretch=key in ("file", "match"))
@@ -157,13 +180,31 @@ class App(tk.Tk):
         bottom = ttk.Frame(self, padding=8)
         bottom.pack(fill="x")
         ttk.Label(bottom, textvariable=self.file_var).pack(fill="x")
+        ttk.Label(bottom, text="Current file transfer progress").pack(anchor="w", pady=(3, 0))
         self.bar_file = ttk.Progressbar(bottom, maximum=1000)
-        self.bar_file.pack(fill="x", pady=(2, 6))
+        self.bar_file.pack(fill="x", pady=(2, 5))
+        ttk.Label(bottom, text="Overall selected video progress (MP4 files)").pack(anchor="w")
         self.bar_total = ttk.Progressbar(bottom, maximum=1000)
-        self.bar_total.pack(fill="x", pady=(0, 6))
-        ttk.Label(bottom, textvariable=self.status_var).pack(fill="x")
+        self.bar_total.pack(fill="x", pady=(2, 5))
+        ttk.Label(bottom, textvariable=self.status_var, wraplength=1100).pack(fill="x")
 
         self._set_busy(self.busy)
+
+    def save_settings(self, show_confirmation=True):
+        """Persist downloader preferences in the suite's download_gui config section."""
+        try:
+            days = max(1, int(self.days_var.get()))
+        except (tk.TclError, ValueError):
+            messagebox.showerror("Invalid setting", "Days back must be a whole number from 1 to 730.", parent=self.root)
+            return False
+        cfg = load_config()
+        cfg.update({"days": min(730, days), "ip": self.ip_var.get().strip(),
+                    "rescan": bool(self.rescan_var.get()),
+                    "lang": next((code for code, label in LANG_NAMES.items() if label == self.lang_var.get()), falcon_i18n.LANG)})
+        save_config(cfg)
+        if show_confirmation:
+            messagebox.showinfo("Settings saved", "Camera Download settings have been saved.", parent=self.root)
+        return True
 
     def _change_lang(self, _event=None):
         chosen = next(code for code, name in LANG_NAMES.items() if name == self.lang_var.get())
@@ -190,7 +231,8 @@ class App(tk.Tk):
         self.btn_all.configure(state="normal" if has_videos and not busy else "disabled")
         self.btn_sel.configure(state="normal" if has_videos and not busy else "disabled")
         self.btn_stop.configure(state="normal" if busy else "disabled")
-        self.lang_box.configure(state="disabled" if busy else "readonly")
+        if hasattr(self, "lang_box"):
+            self.lang_box.configure(state="disabled" if busy else "readonly")
 
     def _browse(self):
         start = self.dest_var.get()
@@ -200,6 +242,11 @@ class App(tk.Tk):
             self.dest_var.set(os.path.normpath(path))
 
     def _open_dest(self):
+        if self.destination_provider is not None:
+            supplied = self.destination_provider()
+            if not supplied:
+                return
+            self.dest_var.set(os.path.normpath(os.fspath(supplied)))
         dest = self.dest_var.get().strip()
         if not os.path.isdir(dest):
             messagebox.showinfo(T("dlg_folder"), T("no_folder_yet"))
@@ -211,7 +258,14 @@ class App(tk.Tk):
 
     def _settings(self):
         """Legge e valida i campi; restituisce None se non validi."""
-        dest = self.dest_var.get().strip()
+        if self.destination_provider is not None:
+            supplied = self.destination_provider()
+            if not supplied:
+                return None
+            dest = os.path.normpath(os.fspath(supplied))
+            self.dest_var.set(dest)
+        else:
+            dest = self.dest_var.get().strip()
         if not dest:
             messagebox.showerror(T("dlg_dest"), T("need_dest"))
             return None
@@ -227,7 +281,7 @@ class App(tk.Tk):
             return None
         ip = self.ip_var.get().strip()
         cfg = load_config()
-        cfg.update({"dest": dest, "days": days, "ip": ip})
+        cfg.update({"dest": dest, "days": days, "ip": ip, "rescan": bool(self.rescan_var.get())})
         save_config(cfg)
         return dest, days, ip or None
 
@@ -243,7 +297,8 @@ class App(tk.Tk):
             target(*args)
         except fs.Cancelled:
             self.events.put(("status", T("stopped_msg")))
-        except (OSError, RuntimeError, http.client.HTTPException) as e:
+        except Exception as e:
+            self.events.put(("log", "ERROR", f"Downloader operation failed: {e}\n{traceback.format_exc()}"))
             self.events.put(("status", T("error_msg", err=e)))
         finally:
             self.events.put(("idle",))
@@ -280,25 +335,30 @@ class App(tk.Tk):
     # ---------------------------------------------- lavoro in background
     def _search_worker(self, dest, days, forced_ip, rescan):
         put = self.events.put
-        put(("status", T("searching")))
+        put(("status", "Starting Falcon camera search..."))
+        put(("log", "INFO", f"Camera search started: destination={dest}; days_back={days}; camera_ip={forced_ip or 'automatic discovery'}; rescan={rescan}"))
         state = fs.load_state(dest)
-        ip = fs.find_camera(state, forced_ip, log=lambda m: put(("status", m)), days=days)
+        ip = fs.find_camera(state, forced_ip, log=lambda m: put(("log", "INFO", m)), days=days)
         if not ip:
             # Remove any stale cached address so a failed search never pins the next attempt.
             state.pop("ip", None)
             fs.save_state(dest, state)
+            put(("log", "ERROR", "Falcon discovery failed: no compatible HTTP service was found on the detected local IPv4 networks."))
             put(("status", T("not_found")))
             return
         self.camera_ip = ip
+        put(("log", "INFO", f"Falcon camera identified at {ip}. Beginning recording date-folder discovery."))
         state["ip"] = ip
         fs.save_state(dest, state)
 
         put(("status", T("found_looking_days", ip=ip)))
-        found = fs.find_days(ip, days)
+        found = fs.find_days(ip, days, log=lambda m: put(("log", "INFO", m)))
         if not found:
             put(("videos", []))
-            put(("status", T("no_recordings", days=days)))
+            put(("log", "WARNING", f"Falcon responded at {ip}, but no recording date folders were detected in the last {days} calendar day(s). Review the HTTP date-folder responses above; if they are all 404, verify the camera's clock and recording dates."))
+            put(("status", T("no_recordings", days=days) + f" Camera detected at {ip}; see Logs for HTTP folder responses."))
             return
+        put(("log", "INFO", f"Found recording date folders: {', '.join(found)}"))
 
         today = dt.date.today().strftime("%Y%m%d")
         videos, matches = [], {}
@@ -307,19 +367,33 @@ class App(tk.Tk):
                 raise fs.Cancelled()
             cached = state["days"].get(day)
             if cached is not None and not rescan and day != today and all(isinstance(v, dict) and "data_files" in v for v in cached):
+                put(("log", "INFO", f"Using cached scan results for {day}: {len(cached)} recording(s)."))
                 day_videos = fs.sanitize_all(cached, day)
             else:
+                put(("log", "INFO", f"Scanning Falcon recording metadata for {day} (timestamp search across the day)."))
                 def progress(d, fraction, n=n):
                     put(("scan", d, (n + fraction) / len(found)))
                 day_videos = [v for v in fs.scan_day(
-                    ip, day, progress=progress, cancel=self.cancel) if v]
+                    ip, day, progress=progress, cancel=self.cancel,
+                    diagnostic_callback=lambda message: put(("log", "INFO", message))) if v]
                 state["days"][day] = day_videos
                 fs.save_state(dest, state)
+                put(("log", "INFO", f"Metadata scan for {day} completed: {len(day_videos)} video(s) identified."))
             videos += day_videos
         for v in videos:
             m = fs.match_info(ip, v.get("match_id"), matches)
             v["match"] = m["MatchInfo"].get("MatchName", "") if m else ""
-            v["match_json"] = m
+            v["match_json"] = m  # kept in memory for the list only; no local copy is required
+            # Remove the redundant local metadata copy written by older downloader builds.
+            match_id=v.get("match_id")
+            if match_id:
+                legacy_match_json=Path(dest)/f"{match_id}.match.json"
+                if legacy_match_json.is_file():
+                    try:
+                        legacy_match_json.unlink()
+                        put(("log","INFO",f"Removed obsolete match metadata copy: {legacy_match_json.name}"))
+                    except OSError as exc:
+                        put(("log","WARNING",f"Could not remove obsolete match metadata copy {legacy_match_json.name}: {exc}"))
         put(("videos", videos))
         total = sum(v["size"] or 0 for v in videos)
         put(("status", T("summary", n=len(videos), size=fs.human(total)) + "."))
@@ -330,27 +404,45 @@ class App(tk.Tk):
         sizes = [self.videos[r]["size"] or 0 for r in rows]
         grand, before = sum(sizes) or 1, 0
         ok = errors = 0
+        completed_files = []
         for i, row in enumerate(rows):
             if self.cancel.is_set():
                 raise fs.Cancelled()
             v = self.videos[row]
             target = os.path.join(dest, v["file"])
             put(("row", row, T("st_running"), ""))
+            put(("file_start", v["file"], i + 1, len(rows)))
 
-            def progress(have, total, speed, v=v, i=i, before=before):
-                put(("progress", v["file"], i + 1, len(rows), have, total, speed, (before + have) / grand))
+            def reconnect_prompt(reason, attempt, filename):
+                response=threading.Event()
+                choice={"retry":False}
+                put(("reconnect_prompt", filename, str(reason), attempt, response, choice))
+                while not response.wait(0.2):
+                    if self.cancel.is_set():
+                        return False
+                return bool(choice.get("retry"))
+
+            def progress(have, total, speed, v=v, i=i, before=before, aggregate=True):
+                # The overall bar tracks the selected MP4 files only; sidecars
+                # have their own current-file progress but are not in the MP4 byte total.
+                overall=(before + have) / grand if aggregate else before / grand
+                put(("progress", v["file"], i + 1, len(rows), have, total, speed, overall))
 
             try:
                 fs.download(ip, f"/{v['day']}/{v['file']}", target, progress=progress, cancel=self.cancel,
-                            log=lambda m: put(("status", m.strip())))
+                            log=lambda m: put(("status", m.strip())),
+                            reconnect_prompt=lambda reason, attempt: reconnect_prompt(reason, attempt, v["file"]))
                 for sidecar in v.get("data_files", []):
                     if self.cancel.is_set():
                         raise fs.Cancelled()
                     put(("status", f"Downloading .data/{sidecar}"))
+                    put(("file_start", f".data/{sidecar}", i + 1, len(rows)))
+                    sidecar_progress=lambda have,total,speed,filename=sidecar,v=v,i=i,before=before: progress(have,total,speed,v,i,before,False)
                     fs.download(ip, f"/{v['day']}/.data/{sidecar}",
                                 os.path.join(dest, ".data", sidecar),
-                                progress=progress, cancel=self.cancel,
-                                log=lambda m: put(("status", m.strip())))
+                                progress=sidecar_progress, cancel=self.cancel,
+                                log=lambda m: put(("status", m.strip())),
+                                reconnect_prompt=lambda reason, attempt, filename=sidecar: reconnect_prompt(reason, attempt, filename))
             except fs.Cancelled:
                 put(("row", row, T("st_stopped"), ""))
                 raise
@@ -359,12 +451,12 @@ class App(tk.Tk):
                 put(("row", row, T("st_error", err=e), "error"))
                 before += sizes[i]
                 continue
-            if v.get("match_json"):
-                with open(os.path.join(dest, f"{v['match_id']}.match.json"), "w", encoding="utf-8") as f:
-                    json.dump(v["match_json"], f, indent=1, ensure_ascii=False)
             ok += 1
+            completed_files.append(target)
             before += sizes[i]
+            put(("overall", min(1.0, before / grand)))
             put(("row", row, T("st_done"), "done"))
+        put(("download_complete", dest, completed_files))
         if errors:
             put(("status", T("finished_err", ok=ok, dest=dest, err=errors)))
         else:
@@ -390,6 +482,11 @@ class App(tk.Tk):
         kind = ev[0]
         if kind == "status":
             self.status_var.set(ev[1])
+            if callable(self.on_log):
+                self.on_log("INFO", f"Camera Download: {ev[1]}")
+        elif kind == "log":
+            if callable(self.on_log):
+                self.on_log(ev[1], f"Camera Download: {ev[2]}")
         elif kind == "idle":
             self._set_busy(False)
         elif kind == "scan":
@@ -403,6 +500,17 @@ class App(tk.Tk):
             _, row, text, tag = ev
             self.tree.set(row, "status", text)
             self.tree.item(row, tags=(tag,) if tag else ())
+        elif kind == "file_start":
+            _, name, idx, count = ev
+            self.file_var.set(f"[{idx}/{count}] {name}")
+            self.bar_file["value"] = 0
+        elif kind == "download_complete":
+            if callable(self.on_download_complete):
+                self.on_download_complete(ev[1], ev[2])
+        elif kind == "reconnect_prompt":
+            self._show_reconnect_prompt(*ev[1:])
+        elif kind == "overall":
+            self.bar_total["value"] = max(0.0,min(1.0,float(ev[1]))) * 1000
         elif kind == "progress":
             _, name, idx, count, have, total, speed, overall = ev
             eta = (total - have) / speed if speed else 0
@@ -410,6 +518,33 @@ class App(tk.Tk):
                               f"   {speed / 1e6:.1f} MB/s   {T('remaining', m=int(eta // 60), s=int(eta % 60))}")
             self.bar_file["value"] = have * 1000 / total if total else 0
             self.bar_total["value"] = overall * 1000
+
+    def _show_reconnect_prompt(self, filename, reason, attempt, response, choice):
+        """Ask the user whether to retry after the Falcon becomes unreachable."""
+        win=tk.Toplevel(self.root)
+        win.title("Falcon connection interrupted")
+        win.transient(self.root)
+        win.resizable(False,False)
+        win.grab_set()
+        body=ttk.Frame(win,padding=18); body.pack(fill="both",expand=True)
+        ttk.Label(body,text="Camera connection interrupted",font=("Segoe UI",12,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(body,text=f"The download of {filename} was interrupted.\n\nCheck that the Falcon is powered on, close to the Wi-Fi router and connected to the same network.\n\nAttempt: {attempt}\nDetails: {reason}",wraplength=520,justify="left").pack(anchor="w")
+        actions=ttk.Frame(body); actions.pack(fill="x",pady=(16,0))
+        def finish(retry):
+            choice["retry"]=bool(retry)
+            if not retry:
+                self.cancel.set()
+            response.set()
+            try: win.grab_release()
+            except tk.TclError: pass
+            win.destroy()
+        ttk.Button(actions,text="Try Again",command=lambda:finish(True)).pack(side="left")
+        ttk.Button(actions,text="Cancel Download",command=lambda:finish(False)).pack(side="right")
+        win.protocol("WM_DELETE_WINDOW",lambda:finish(False))
+        win.update_idletasks()
+        x=self.root.winfo_rootx()+(self.root.winfo_width()-win.winfo_width())//2
+        y=self.root.winfo_rooty()+(self.root.winfo_height()-win.winfo_height())//2
+        win.geometry(f"+{x}+{y}")
 
     def _fill(self, videos):
         self.tree.delete(*self.tree.get_children())
@@ -441,8 +576,12 @@ class App(tk.Tk):
                 return
             self.cancel.set()
             self.worker.join(timeout=5)
-        self.destroy()
+        if self._owns_root:
+            self.root.destroy()
+        else:
+            self.destroy()
 
 
 if __name__ == "__main__":
-    App().mainloop()
+    app = App()
+    app.root.mainloop()
