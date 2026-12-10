@@ -21,7 +21,7 @@ The interface uses the same Tkinter `ttk` widgets, page heading, typography, spa
 7. Settings
 8. Logs
 
-The application selects Match Workflow at startup. Info & Help remains tab 1.
+The application selects Match Workflow at startup. Info & Help remains tab 1. The active recording path and Match / Video name are saved under the existing `workflow` section in `football_suite_config.json` and restored on the next launch; all other v2.4.8 settings remain in place.
 
 ## First alpha behaviour
 
