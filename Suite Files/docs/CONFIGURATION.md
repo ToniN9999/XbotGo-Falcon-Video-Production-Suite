@@ -2,7 +2,7 @@
 
 **Current application release: v2.4.8.**
 
-The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from the public GitHub repository. The application creates or updates it when settings are saved from the interface. Version references below (v2.3.8, v2.3.13 and v2.4.5) identify historical config defaults or implementation milestones, not the current application version.
+The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from the public GitHub repository. The application creates or updates it when settings are saved from the interface. Any legacy default values described below are reference points only; the current application release is v2.4.8.
 
 ## Safe handling
 
@@ -29,7 +29,7 @@ The suite stores local preferences in `football_suite_config.json` beside `Footb
 
 ## Highlights defaults and validation
 
-The v2.3.8 config baseline used:
+An earlier configuration baseline used:
 
 - 10 seconds before and 3 seconds after a marker;
 - marker type `click`;
@@ -44,13 +44,13 @@ These are documented as the baseline config values, not a requirement for every 
 
 ## Combined highlights options
 
-The v2.3.8 baseline included Cross dissolve at 0.5 seconds, optional background music, volume 0.35, 5-second fade-out, original-audio toggle, 27,500 kbps output bitrate, veryfast/CRF 18, thumbnail at 1.1 seconds and clip deletion disabled. Graphic and music paths are examples from a user config and are not included here.
+An earlier Combined Highlights configuration included Cross dissolve at 0.5 seconds, optional background music, volume 0.35, 5-second fade-out, original-audio toggle, 27,500 kbps output bitrate, veryfast/CRF 18, thumbnail at 1.1 seconds and clip deletion disabled. Graphic and music paths are examples from a user config and are not included here.
 
 ## Full Match options
 
 The Full Match tab stores its selected recording and name separately under `full_match.source_video` and `full_match.video_base_name`. When an older configuration does not contain these keys, the application initially uses the legacy top-level `video_base_name` value as a one-time migration default; after selection, Full Match values are saved independently.
 
-The tested v2.3.13 baseline uses YouTube Optimised mode with a target bitrate of 27,700 kbps and audio mode `none`. It can also be configured for Original Quality, Original audio or Background music. Paths to the intro/outro/music assets are machine-specific and must be selected on each installation.
+The historical Full Match hardware test used YouTube Optimised mode with a target bitrate of 27,700 kbps and audio mode `none`. It can also be configured for Original Quality, Original audio or Background music. Paths to the intro/outro/music assets are machine-specific and must be selected on each installation.
 
 ## Important implementation note
 
@@ -59,4 +59,4 @@ Configuration is read as JSON and UI sections are updated when their respective 
 
 ## Camera discovery cache
 
-Starting with v2.4.5, camera IP and date-scan state are held in memory only for the current search. The downloader does not create `.falcon_sync.json` inside `Raw Files`; if an older file exists, it is removed at the next search. This avoids stale per-match cache files and stale DHCP addresses. The optional manually configured camera IP remains a user preference and should be updated if the router assigns a different address.
+In the current release, camera IP and date-scan state are held in memory only for the current search. The downloader does not create `.falcon_sync.json` inside `Raw Files`; if an older file exists, it is removed at the next search. This avoids stale per-match cache files and stale DHCP addresses. The optional manually configured camera IP remains a user preference and should be updated if the router assigns a different address.
