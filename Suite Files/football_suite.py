@@ -1416,10 +1416,13 @@ class Suite(tk.Tk):
         video=Path(self.video.get()).expanduser()
         if not video.is_file():
             messagebox.showerror("Select a recording","Choose the match MP4 first."); return
-        # The match MP4 lives in Raw Files, while Highlights Clips is a sibling
-        # folder in the match root. Also support recordings selected from other layouts.
+        # Use the same configured destination as individual clip generation.
+        # This keeps the workflow and Combined Highlights aligned for both
+        # match-root folders (e.g. ../Highlights Clips) and custom output paths.
         match_root = video.parent.parent if video.parent.name.lower() == "raw files" else video.parent
-        clips_dir=match_root/"Highlights Clips"
+        hi_cfg=read_config().get("highlights",{})
+        configured=Path(str(hi_cfg.get("output_folder","Highlights Clips"))).expanduser()
+        clips_dir=configured if configured.is_absolute() else (video.parent/configured).resolve()
         clips=sorted(clips_dir.glob("*.mp4"))
         if not clips:
             messagebox.showerror("No highlight clips",f"No individual clips found in:\n{clips_dir}\n\nCreate the highlight clips first."); return
