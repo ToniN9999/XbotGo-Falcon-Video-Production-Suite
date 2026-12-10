@@ -9,6 +9,7 @@ from football_suite import (
     workflow_mousewheel_units,
     workflow_auto_full_match_enabled,
     workflow_scrollbar_needed,
+    workflow_config_with_selection,
 )
 from falcon_highlights import previous_manifest_clip_paths
 
@@ -138,6 +139,40 @@ class WorkflowOutputPathTests(unittest.TestCase):
         self.assertTrue(workflow_scrollbar_needed(900, 600))
         self.assertFalse(workflow_scrollbar_needed(0, 600))
         self.assertFalse(workflow_scrollbar_needed(900, 0))
+
+    def test_workflow_selection_save_preserves_existing_follow_on_mode(self):
+        original = {
+            "workflow": {
+                "source_video": "old.mp4",
+                "match_name": "Old match",
+                "after_combined": "combined_then_full",
+                "custom_key": "keep me",
+            },
+            "full_match": {"audio_mode": "none"},
+            "highlights": {"before_seconds": 10},
+        }
+        updated = workflow_config_with_selection(original, " new.mp4 ", " New match ")
+
+        self.assertEqual(updated["workflow"]["source_video"], "new.mp4")
+        self.assertEqual(updated["workflow"]["match_name"], "New match")
+        self.assertEqual(updated["workflow"]["after_combined"], "combined_then_full")
+        self.assertEqual(updated["workflow"]["custom_key"], "keep me")
+        self.assertEqual(updated["full_match"], original["full_match"])
+        self.assertEqual(updated["highlights"], original["highlights"])
+
+    def test_workflow_settings_save_commits_explicit_follow_on_choice(self):
+        original = {"workflow": {"after_combined": "combined_only", "other": 123}}
+        updated = workflow_config_with_selection(
+            original, "recording.mp4", "Cup Final", "combined_then_full"
+        )
+        self.assertEqual(updated["workflow"]["after_combined"], "combined_then_full")
+        self.assertEqual(updated["workflow"]["other"], 123)
+
+    def test_workflow_settings_invalid_mode_falls_back_to_combined_only(self):
+        updated = workflow_config_with_selection(
+            {"workflow": {}}, "recording.mp4", "Cup Final", "unexpected"
+        )
+        self.assertEqual(updated["workflow"]["after_combined"], "combined_only")
 
 
 if __name__ == "__main__":
