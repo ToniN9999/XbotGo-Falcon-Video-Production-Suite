@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**Production baseline: Football Match Production Suite v2.3.13; current UI test build: v2.4.5**  
+**Current release: Football Match Production Suite v2.4.8**  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -14,17 +14,17 @@ Windows-first Python/Tkinter application for downloading XbotGo Falcon recording
 - **Settings and Logs** — configure clip windows, graphics, audio, quality, and inspect detailed FFmpeg diagnostics.
 - **Thumbnail frame picker** — select a precise frame/time from an MP4 and save a JPG beside it.
 
-## Stable v2.3.13 export baseline
+## Historical v2.3.13 Full Match hardware reference
 
-The current stable baseline is the version tested on a Windows PC with an NVIDIA GeForce GTX 1050 Ti. In YouTube Optimised mode, the Falcon HEVC recording is decoded by NVDEC, frames are downloaded as NV12 to system memory, and H.264 encoding is performed by NVENC. Prepared H.264 segments are joined without re-encoding. The final MP4 retains `+faststart` so the MP4 index (`moov` atom) is at the beginning of the file.
+This historical v2.3.13 Full Match reference was tested on a Windows PC with an NVIDIA GeForce GTX 1050 Ti. It is not the current application release; v2.4.8 is current. In YouTube Optimised mode, the Falcon HEVC recording is decoded by NVDEC, frames are downloaded as NV12 to system memory, and H.264 encoding is performed by NVENC. Prepared H.264 segments are joined without re-encoding. The final MP4 retains `+faststart` so the MP4 index (`moov` atom) is at the beginning of the file.
 
 A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately **31 minutes 23 seconds** on the test PC. The resulting MP4 was 3840×2160, 30 fps, H.264 High, `yuv420p`, Rec.709/BT.709, approximately 27.65 Mbps, and 1:06:50 long after the configured 15 seconds of graphics. The user reviewed the output and reported that it looked OK. These timings are a single-machine benchmark, not a performance guarantee.
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
 
-## Current v2.4.5 interface
+## Current v2.4.8 interface
 
-The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so an existing v2.3.13 config remains in place. The v2.4.5 GUI has seven tabs: Info & Help, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name are stored independently under `full_match.source_video` and `full_match.video_base_name`. A newly downloaded recording initially populates both recording selectors; later selections remain independent. Editing the Highlights name copies it to the Full Match name only as a starting value.
+The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so an existing v2.3.13 config remains in place. The v2.4.8 GUI has seven tabs: Info & Help, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name are stored independently under `full_match.source_video` and `full_match.video_base_name`. A newly downloaded recording initially populates both recording selectors; later selections remain independent. Editing the Highlights name copies it to the Full Match name only as a starting value.
 
 ## Quick start (Windows)
 
@@ -87,7 +87,7 @@ Falcon identity is validated against the root-level SD-card metadata lock resour
 The integrated Camera Download UI now separates current-file transfer progress from overall MP4 progress, prompts the operator to check camera power/network after a connection interruption, and resumes from the retained `.part` file after the user retries. Highlight-generation messages are routed to the Suite Logs file. Combined export cleanup removes the generated manifest and empty Highlights Clips directory when clip deletion is enabled.
 
 
-## v2.4.5 follow-up
+## v2.4.5 historical follow-up
 
 - Combined Highlights elapsed/remaining labels now sit below the progress bar, matching Full Match Generation.
 - Combined Highlights UI label/status no longer says YouTube; the export itself and its format are unchanged.
