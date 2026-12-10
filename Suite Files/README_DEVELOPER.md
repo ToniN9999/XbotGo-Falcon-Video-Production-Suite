@@ -86,6 +86,7 @@ The stable v2.4.8 source compiled with `python -m compileall` and passed its 30-
 
 - [Installation on Windows](docs/INSTALLATION_WINDOWS.md)
 - [Step-by-step user guide](docs/USER_GUIDE.md)
+- [V3 Match Workflow design and behaviour](docs/V3_WORKFLOW.md)
 - [Configuration reference](docs/CONFIGURATION.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
