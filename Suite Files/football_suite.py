@@ -906,7 +906,8 @@ class Suite(tk.Tk):
             self.video.set(str(latest))
             self.full_video.set(str(latest))
             if not self.video_base_name.get().strip():
-                self.video_base_name.set(latest.stem)
+                suggested_name=self.match_name.get().strip() or latest.stem
+                self.video_base_name.set(suggested_name)
             if not self.full_video_base_name.get().strip():
                 self.full_video_base_name.set(self.video_base_name.get().strip() or latest.stem)
             if self.video_base_name.get().strip():
