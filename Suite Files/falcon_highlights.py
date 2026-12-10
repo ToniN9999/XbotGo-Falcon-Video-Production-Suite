@@ -726,8 +726,6 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
         })
 
     if cfg.get("write_manifest", True):
-        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        emit(f"\nManifest written: {manifest_path}")
         current_outputs={(output_dir / job["output_name"]).resolve() for job in jobs}
         for stale_path in sorted(previous_outputs-current_outputs,key=lambda item:str(item).casefold()):
             if stale_path.is_file():
@@ -735,7 +733,13 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
                     stale_path.unlink()
                     emit(f"Removed obsolete clip from previous marker plan: {stale_path.name}")
                 except OSError as exc:
-                    emit(f"WARNING: Could not remove obsolete clip {stale_path}: {exc}")
+                    raise FalconHighlightsError(
+                        f"Could not remove obsolete clip from the previous marker plan: {stale_path}. "
+                        "The Combined Highlights export has been stopped to avoid including stale clips. "
+                        f"Close any application using the file and retry. Details: {exc}"
+                    ) from exc
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        emit(f"\nManifest written: {manifest_path}")
     emit(f"\nFinished. {len(jobs)} highlight clips processed.")
     if cfg["encoding"] == "copy":
         emit("NOTE: stream-copy mode is fast and lossless, but clip boundaries may snap to nearby keyframes.")
