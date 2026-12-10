@@ -4,10 +4,9 @@
 /Suite Files/logs/*
 !/Suite Files/logs/.gitkeep
 
-# Third-party FFmpeg runtime is installed locally, never committed
-/Suite Files/tools/ffmpeg/bin/*
-/Suite Files/tools/ffmpeg/bin.backup-*/
-!/Suite Files/tools/ffmpeg/bin/.gitkeep
+# Third-party FFmpeg runtime is installed locally and must remain outside Git
+# Ignore the complete runtime folder so local installs are preserved across pulls.
+/Suite Files/tools/ffmpeg/
 
 # Python runtime
 __pycache__/
