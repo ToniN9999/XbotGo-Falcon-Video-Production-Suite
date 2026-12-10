@@ -329,16 +329,25 @@ class Suite(tk.Tk):
 
         match_box=ttk.LabelFrame(content,text="Active match",padding=(8,6))
         match_box.pack(fill="x",pady=(0,7))
-        ttk.Label(match_box,text="Falcon recording (.mp4)",font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w")
-        source_row=ttk.Frame(match_box)
-        source_row.grid(row=1,column=0,columnspan=3,sticky="ew",pady=(3,5))
-        ttk.Entry(source_row,textvariable=self.video).pack(side="left",fill="x",expand=True)
-        ttk.Button(source_row,text="Browse…",command=self._browse_workflow_video).pack(side="left",padx=(7,0))
-        ttk.Label(match_box,text="Match / Video name").grid(row=2,column=0,sticky="w")
-        ttk.Entry(match_box,textvariable=self.video_base_name).grid(row=3,column=0,columnspan=3,sticky="ew",pady=(3,1))
-        self.workflow_filename_preview=tk.StringVar(value="Highlights - [video name].mp4  |  Full Match - [video name].mp4")
-        ttk.Label(match_box,textvariable=self.workflow_filename_preview,foreground="#555").grid(row=4,column=0,columnspan=3,sticky="w")
-        match_box.columnconfigure(0,weight=1)
+        match_box.columnconfigure(1,weight=4)
+        match_box.columnconfigure(3,weight=2)
+        ttk.Label(match_box,text="Recording (.mp4)",font=("Segoe UI",9,"bold")).grid(
+            row=0,column=0,sticky="w",padx=(2,6),pady=3
+        )
+        ttk.Entry(match_box,textvariable=self.video).grid(row=0,column=1,sticky="ew",pady=3)
+        ttk.Label(match_box,text="Match name",font=("Segoe UI",9,"bold")).grid(
+            row=0,column=2,sticky="w",padx=(12,6),pady=3
+        )
+        ttk.Entry(match_box,textvariable=self.video_base_name).grid(row=0,column=3,sticky="ew",pady=3)
+        ttk.Button(match_box,text="Browse…",command=self._browse_workflow_video).grid(
+            row=0,column=4,sticky="e",padx=(8,2),pady=3
+        )
+        self.workflow_filename_preview=tk.StringVar(
+            value="Highlights - [video name].mp4  |  Full Match - [video name].mp4"
+        )
+        ttk.Label(match_box,textvariable=self.workflow_filename_preview,foreground="#555").grid(
+            row=1,column=0,columnspan=5,sticky="w",padx=2,pady=(3,0)
+        )
 
         section=ttk.Frame(content)
         section.pack(fill="x",pady=(0,4))
@@ -1569,17 +1578,22 @@ class Suite(tk.Tk):
         win=tk.Toplevel(self)
         win.title("Edit marker points")
         win.transient(self)
-        win.geometry("900x620")
-        win.minsize(780,520)
+        win.geometry("980x680")
+        win.minsize(820,560)
         body=ttk.Frame(win,padding=12)
         body.pack(fill="both",expand=True)
         ttk.Label(body,text=video.name,font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,8))
-        ttk.Label(body,text="Changes are saved to a separate marker-edit file. The original Falcon .mark file is not changed.",wraplength=840).pack(anchor="w",pady=(0,5))
-        tree=ttk.Treeview(body,columns=("index","time"),show="headings",selectmode="browse")
+        ttk.Label(body,text="Changes are saved to a separate marker-edit file. The original Falcon .mark file is not changed.",wraplength=920).pack(anchor="w",pady=(0,5))
+        tree_frame=ttk.Frame(body)
+        tree_frame.pack(fill="both",expand=True)
+        tree=ttk.Treeview(tree_frame,columns=("index","time"),show="headings",selectmode="browse")
         for col,label,width in (("index","Marker",110),("time","Time",220)):
             tree.heading(col,text=label)
             tree.column(col,width=width,anchor="center")
-        tree.pack(fill="both",expand=True)
+        tree_scroll=ttk.Scrollbar(tree_frame,orient="vertical",command=tree.yview)
+        tree.configure(yscrollcommand=tree_scroll.set)
+        tree.pack(side="left",fill="both",expand=True)
+        tree_scroll.pack(side="right",fill="y")
         state={"events":[dict(x) for x in events]}
 
         def fmt(seconds):
