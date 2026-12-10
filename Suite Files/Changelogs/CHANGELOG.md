@@ -1,6 +1,20 @@
 # Release history
 
-**Current release: v2.4.8**. Earlier entries are historical release notes.
+**V3 development preview: v3.0.0-alpha.1** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+
+## v3.0.0-alpha.1 — Match Workflow foundation
+
+- Added Match Workflow as the first tab after Info & Help and selected it by default at startup.
+- Retained all seven existing v2 tabs as independent manual tools.
+- Added an active match recording/name section and six independently actionable production stages.
+- Reused the established downloader, marker editor, clip generator and export functions rather than duplicating processing logic.
+- Added file/sidecar/output-derived status indicators and automatic refresh after successful stage completions and marker edits.
+- Added workflow output-path tests and documentation.
+- This alpha does not automatically perform camera search/download or run every stage in sequence. Output status is file-based and does not yet detect stale results after marker/settings changes.
+
+## Stable v2.4.8 release — retained on main
+
+Earlier v2 entries below describe the stable v2 development history.
 
 ## v2.4.8 — Download feedback, simpler marker editor and guarded NVENC
 
