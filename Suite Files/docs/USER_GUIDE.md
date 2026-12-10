@@ -1,6 +1,6 @@
 # User Guide
 
-This guide covers the **V3 development preview (v3.0.0-alpha.4)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
+This guide covers the **V3 development preview (v3.0.0-alpha.5)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
 
 ## Before starting
 
