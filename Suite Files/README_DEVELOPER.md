@@ -73,7 +73,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 ## Build validation
 
-The v2.4.8 source compiles with `python -m compileall` and passes all 30 automated tests under `python -m unittest discover -s tests -v`. Coverage includes network discovery, download recovery, export cancellation and cleanup, non-destructive marker overlays, NVENC preflight/fallback selection, and preservation of the original CPU encoder command. The build environment cannot verify Windows Tkinter behaviour, a live Falcon camera/download, or actual GTX 1050 Ti NVENC quality and speed; those remain target-PC checks.
+The stable v2.4.8 source compiled with `python -m compileall` and passed its 30-test suite. V3 alpha adds `tests/test_workflow_tab.py` for workflow output-path handling. The V3 Tkinter UI and workflow buttons still require `python -m compileall` plus `python -m unittest discover -s tests -v` on the target Windows PC before being treated as validated. Live Falcon downloading and production exports should continue to use the stable `main` branch until those V3 checks pass.
 
 ## Important data and privacy rules
 
