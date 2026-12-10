@@ -1,0 +1,29 @@
+Football Match Production Suite v3.0.0-alpha.3
+Release date: 10 December 2026
+Development branch: v3
+
+Workflow layout and navigation:
+- Reorganised Match Workflow into two independently stacked columns: Recording & Marker Review above Combined Highlights on the left, and Full Match above Review Outputs on the right.
+- Replaced the tall Active Match selector with one compact row containing the selected MP4 path, match name and Browse control.
+- Hide the workflow scrollbar when the complete page fits in the available area.
+- Added mouse-wheel scrolling over the workflow content when scrolling is needed, including when the pointer is over child controls.
+- Kept all eight tabs and the independent manual production tools.
+
+Camera and marker editor:
+- Added a Back to Match Workflow button to the Camera Download tab.
+- Enlarged the marker editor window.
+- Added a dedicated vertical scrollbar to the marker list.
+- Kept marker-editor action buttons equal width in a two-row layout.
+- Removed the redundant Active match folder footer from Match Workflow.
+
+Functional scope:
+- Existing marker preview, Save marker edits, Save and close, clip-generation/Combined Highlights sequencing, progress indicators and Stop controls are retained.
+- The native Tkinter ttk visual theme is intentionally unchanged in this alpha. A coordinated styling pass across all eight tabs is deferred until the workflow has passed functional testing.
+
+Validation:
+- Alpha.2 compiled on the target Windows PC and passed all 39 tests.
+- Alpha.3 adds three mouse-wheel conversion tests (42 tests expected in total).
+- Alpha.3 still requires target-Windows compile/test and GUI verification.
+
+Stable v2.4.8 remains on main and backup/v2.4.8.
+See docs/V3_WORKFLOW.md for current design and behaviour.
