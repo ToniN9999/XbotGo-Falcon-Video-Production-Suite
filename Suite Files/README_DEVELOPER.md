@@ -22,7 +22,7 @@ A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
 
-## Current v2.4.8 interface
+## V3 alpha interface
 
 The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. The v2.4.8 GUI has seven tabs: Info & Help, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name are stored independently under `full_match.source_video` and `full_match.video_base_name`. A newly downloaded recording initially populates both recording selectors; later selections remain independent. Editing the Highlights name copies it to the Full Match name only as a starting value.
 
