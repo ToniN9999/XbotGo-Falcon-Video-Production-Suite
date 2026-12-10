@@ -1,0 +1,17 @@
+Football Match Production Suite v3.0.0-alpha.2
+Release date: 10 December 2026
+Development branch: v3
+
+- Reworked Match Workflow into a scrollable 2×2 card layout to reduce the long vertical stack.
+- Kept individual clip generation, Combined Highlights and Full Match progress indicators and Stop controls visible in Match Workflow.
+- Changed Create Combined Highlights into a two-step operation: generate individual clips from the reviewed marker overlay, then automatically start the combined export.
+- When clips already exist and the saved overwrite preference is disabled, ask before replacing matching clips. The temporary overwrite setting applies only to this run; the user's saved preference is unchanged.
+- Kept Full Match as a separate optional action; it is not automatically started by the Combined Highlights pipeline.
+- Added Play clip to the marker editor. It uses the saved before/after durations from Highlight Generation settings and clamps the preview to the recording boundaries.
+- Added Save and close while retaining Save marker edits for users who want to continue editing.
+- Added unit tests for marker-preview clip-window calculation.
+
+Alpha.2 still requires the target-Windows compile/test and live GUI checks. Camera discovery/download remains manual. Output statuses still check expected filenames rather than output freshness.
+
+Stable v2.4.8 remains on main and backup/v2.4.8.
+See docs/V3_WORKFLOW.md for current design and behaviour.
