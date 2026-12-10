@@ -1,8 +1,20 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.3** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.4** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
 
-## v3.0.0-alpha.3 — Layout and navigation polish
+## v3.0.0-alpha.4 — Workflow settings and scroll isolation
+
+- Added a nested Workflow Settings sub-tab with Combined Highlights only (default) and Combined Highlights followed by automatic Full Match options.
+- Persisted the follow-on setting in the existing `workflow` configuration section.
+- Automatically start Full Match only after a successful Combined Highlights export initiated from Match Workflow; manual Highlight Generation exports are unaffected.
+- Prevent the automatic Full Match stage from running if clip generation or Combined Highlights is stopped or fails.
+- Scope mouse-wheel events to the main application window and active Match Workflow sub-tab so scrolling the marker editor no longer scrolls Tab 2.
+- Show the workflow scrollbar whenever content exceeds the viewport, and allow wheel scrolling only when that scrollbar is needed.
+- Move the Camera Download return button to a fixed bottom footer and compact the destination/match controls into one row.
+- Make label-frame headings bolder across the application.
+- Add tests for follow-on mode selection and scrollbar visibility.
+
+## v3.0.0-alpha.4 — Layout and navigation polish
 
 - Reorganised Match Workflow into two vertical columns: steps 1 and 2 stacked on the left; steps 3 and 4 stacked on the right.
 - Made the scrollbar conditional so it is hidden when the full workflow fits, and added mouse-wheel scrolling when it is needed.
