@@ -1,4 +1,4 @@
-# Installs the exact FFmpeg build validated with XbotGo Falcon Video Production Suite v2.3.13.
+# Installs the FFmpeg build originally validated with v2.3.13 Full Match and retested with v2.4.8 Combined Highlights NVENC.
 # Requires Windows PowerShell 5.1 or later and an internet connection.
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +17,7 @@ $extractPath = Join-Path $tempRoot 'extract'
 try {
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
     Write-Host 'XbotGo Falcon Video Production Suite - FFmpeg setup' -ForegroundColor Cyan
-    Write-Host 'This downloads the 188 MiB Windows build validated with v2.3.13.'
+    Write-Host 'This downloads the 188 MiB Windows build originally validated with v2.3.13 and retested with v2.4.8.'
     Write-Host 'The downloaded archive will be checksum-verified before installation.'
     Write-Host ''
 
