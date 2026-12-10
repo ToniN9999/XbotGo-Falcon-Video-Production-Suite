@@ -1,8 +1,8 @@
 # Configuration Reference
 
-**V3 development preview: v3.0.0-alpha.1.** Stable v2.4.8 remains on `main`; this branch adds Match Workflow without changing the existing configuration schema.
+**V3 development preview: v3.0.0-alpha.2.** Stable v2.4.8 remains on `main`; this branch adds Match Workflow without changing the existing configuration schema.
 
-The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from the public GitHub repository. The application creates or updates it when settings are saved from the interface. Any legacy default values described below are reference points only; the current branch version is v3.0.0-alpha.1. The stable v2.4.8 configuration format remains compatible.
+The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from the public GitHub repository. The application creates or updates it when settings are saved from the interface. Any legacy default values described below are reference points only; the current branch version is v3.0.0-alpha.2. The stable v2.4.8 configuration format remains compatible.
 
 ## Safe handling
 
