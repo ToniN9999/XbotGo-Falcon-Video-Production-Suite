@@ -23,12 +23,13 @@ On first launch, the suite creates `football_suite_config.json` beside the launc
 ## Main tabs
 
 1. **Info & Help** — overview and operating instructions.
-2. **Camera Download** — manage the match folder and use the Falcon downloader directly inside this tab. Search/download preferences live in Settings → Camera Download.
-3. **Highlight Generation** — select its own source recording, preview marker-based clips, generate individual clips and export combined highlights. Enter the Highlights Match / Video name here. Editing it copies the name into Full Match as a starting value, after which the Full Match name remains independently editable.
-4. **Full Match Generation** — select and save its own source recording and Match / Video name, independently of Highlight Generation.
-5. **Thumbnail Frame Picker** — select a frame from an MP4 and save a JPG.
-6. **Settings** — configure Camera Download, Highlight Generation, Combined Highlights and Full Match Generation.
-7. **Logs** — inspect, select, clear or open application diagnostics.
+2. **Match Workflow** — main production workspace for the end-to-end match process, with independent stage actions.
+3. **Camera Download** — manual Falcon discovery and download.
+4. **Highlight Generation** — manual marker editing, clip preview, individual clip generation and Combined Highlights export.
+5. **Full Match Generation** — independent Full Match source selection and export.
+6. **Thumbnail Frame Picker** — select a frame from an MP4 and save a JPG.
+7. **Settings** — configure Camera Download, Highlight Generation, Combined Highlights and Full Match Generation.
+8. **Logs** — inspect, select, clear or open application diagnostics.
 
 ## Folder layout
 
