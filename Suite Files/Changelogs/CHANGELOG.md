@@ -11,6 +11,7 @@
 - Added Play clip to the marker editor, using the saved pre/post durations and clamping playback to the video boundaries.
 - Added Save and close to the marker editor while retaining Save marker edits for continued editing.
 - Added unit tests for marker-preview window calculation.
+- Remove obsolete generated clip files listed in the same recording's previous manifest after a successful rerun, so stale clips are not included in the next Combined Highlights export.
 
 ## v3.0.0-alpha.1 — Match Workflow foundation
 
