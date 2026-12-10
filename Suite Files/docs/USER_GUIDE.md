@@ -1,6 +1,6 @@
 # User Guide
 
-This guide covers **Football Match Production Suite v2.4.8**, the current release with a seven-tab layout. The release includes an integrated Falcon downloader with a clear completion dialog, non-destructive timestamp-only marker editing with automatic planned-clip refresh, Stop controls and export diagnostics, and optional NVENC encoding for Combined Highlights. The v2.3.13 Full Match hardware workflow is retained only as a historical implementation reference; it is not the current application version. Current Windows benchmark results are documented in [TESTED_V2.4.8.md](TESTED_V2.4.8.md).
+This guide covers the **V3 development preview (v3.0.0-alpha.1)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
 
 ## Before starting
 
