@@ -180,12 +180,13 @@ class Suite(tk.Tk):
     def _build_info_tab(self, info):
         ttk.Label(info,text="Football Match Production Suite – Quick Guide",font=("Segoe UI",15,"bold")).pack(anchor="w",pady=(0,10))
         sections=[
-            ("1. Camera Download","Choose the recording destination and match folder name, then use the downloader embedded on this tab to discover the Falcon, list recordings and download the selected or missing files. The MP4 and Falcon sidecar files are stored in the match folder's Raw Files directory. Camera scan preferences are in Settings → Camera Download."),
-            ("2. Highlight Generation","Select the downloaded Falcon MP4 and enter the Match / Video name. Preview the marker-based clip plan, generate individual highlight clips, then export the combined highlights video."),
-            ("3. Full Match Generation","Select its own Falcon MP4 and Match / Video name on this tab; these are saved independently and do not depend on Highlight Generation. Intro graphics, squad animation, outro, audio and output quality are configured in Settings → Full Match Generation."),
-            ("4. Thumbnail Frame Picker","Choose an MP4, load a preview frame, enter an exact time or move the slider, then generate a JPG beside the selected MP4. This is a separate manual operation."),
-            ("5. Settings","Camera Download, Highlight Generation, Combined Highlights and Full Match Generation each have their own settings section. Save changes in the relevant sub-tab."),
-            ("6. Logs","The Logs tab displays application diagnostics. Select all to copy log text, clear the on-screen display, or open the persistent log file in Suite Files\\logs."),
+            ("2. Match Workflow","Use Match Workflow as the main production workspace. It brings the production stages together while the individual tabs remain available so you can redo, adjust or troubleshoot any part independently."),
+            ("3. Camera Download","Choose the recording destination and match folder name, then use the downloader embedded on this tab to discover the Falcon, list recordings and download the selected or missing files. The MP4 and Falcon sidecar files are stored in the match folder's Raw Files directory. Camera scan preferences are in Settings → Camera Download."),
+            ("4. Highlight Generation","Select the downloaded Falcon MP4 and enter the Match / Video name. Preview the marker-based clip plan, generate individual highlight clips, then export the combined highlights video."),
+            ("5. Full Match Generation","Select its own Falcon MP4 and Match / Video name on this tab; these are saved independently and do not depend on Highlight Generation. Intro graphics, squad animation, outro, audio and output quality are configured in Settings → Full Match Generation."),
+            ("6. Thumbnail Frame Picker","Choose an MP4, load a preview frame, enter an exact time or move the slider, then generate a JPG beside the selected MP4. This is a separate manual operation."),
+            ("7. Settings","Camera Download, Highlight Generation, Combined Highlights and Full Match Generation each have their own settings section. Save changes in the relevant sub-tab."),
+            ("8. Logs","The Logs tab displays application diagnostics. Select all to copy log text, clear the on-screen display, or open the persistent log file in Suite Files\\logs."),
             ("Output folders","When the source recording is in Raw Files, the final Highlights and Full Match exports are saved in the parent match folder. Individual clips are stored in Highlights Clips."),
             ("Full Match quality modes","Original Quality preserves the Falcon video stream where compatible. YouTube Optimised uses NVDEC/NVENC where available and prepares a 4K, 30 fps, Rec.709 SDR H.264 MP4 with Fast Start. The export is re-encoded and is lossy."),
         ]
