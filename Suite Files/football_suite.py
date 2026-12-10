@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0-alpha.5."""
+"""Football Match Production Suite v3.0.0-alpha.6."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0-alpha.5"
+APP_VERSION = "3.0.0-alpha.6"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -301,21 +301,37 @@ class Suite(tk.Tk):
         self.workflow_content=content
         self.workflow_scrollbar=scrollbar
 
+        scroll_update_pending=False
+
         def update_scrollbar():
-            canvas.update_idletasks()
-            required=workflow_scrollbar_needed(content.winfo_reqheight(),canvas.winfo_height())
-            if required:
-                if not scrollbar.winfo_ismapped():
-                    scrollbar.grid()
-                    canvas.after_idle(refresh_scroll_region)
-            elif scrollbar.winfo_ismapped():
+            nonlocal scroll_update_pending
+            scroll_update_pending=False
+            # Do not force idle layout from inside an idle callback. The canvas
+            # Configure event will schedule another check after a real resize.
+            if not canvas.winfo_ismapped():
+                return
+            bounds=canvas.bbox("all")
+            content_height=(bounds[3]-bounds[1]) if bounds else 0
+            required=workflow_scrollbar_needed(content_height,canvas.winfo_height())
+            visible=scrollbar.winfo_ismapped()
+            if required and not visible:
+                scrollbar.grid()
+            elif not required and visible:
                 scrollbar.grid_remove()
                 canvas.yview_moveto(0)
-                canvas.after_idle(refresh_scroll_region)
+
+        def schedule_scrollbar_update():
+            nonlocal scroll_update_pending
+            if scroll_update_pending:
+                return
+            scroll_update_pending=True
+            canvas.after_idle(update_scrollbar)
 
         def refresh_scroll_region(_event=None):
-            canvas.configure(scrollregion=canvas.bbox("all"))
-            canvas.after_idle(update_scrollbar)
+            bounds=canvas.bbox("all")
+            if bounds:
+                canvas.configure(scrollregion=bounds)
+            schedule_scrollbar_update()
 
         def resize_content(event):
             canvas.itemconfigure(window_id,width=event.width)
