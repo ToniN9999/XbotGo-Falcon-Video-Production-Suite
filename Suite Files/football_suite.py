@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0-alpha.6."""
+"""Football Match Production Suite v3.0.0-alpha.7."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0-alpha.6"
+APP_VERSION = "3.0.0-alpha.7"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -67,6 +67,21 @@ def workflow_marker_clip_window(marker_seconds, before_seconds, after_seconds, d
     if end <= start:
         raise ValueError("The selected marker is outside the usable video duration.")
     return start,end-start
+
+
+def workflow_config_with_selection(config, source_video, match_name, after_combined=None):
+    """Merge workflow selection/settings while preserving unrelated config values."""
+    cfg=dict(config) if isinstance(config,dict) else {}
+    current=cfg.get("workflow",{})
+    workflow=dict(current) if isinstance(current,dict) else {}
+    mode=after_combined if after_combined is not None else workflow.get("after_combined","combined_only")
+    if mode not in ("combined_only","combined_then_full"):
+        mode="combined_only"
+    workflow["source_video"]=str(source_video or "").strip()
+    workflow["match_name"]=str(match_name or "").strip()
+    workflow["after_combined"]=mode
+    cfg["workflow"]=workflow
+    return cfg
 
 
 def workflow_auto_full_match_enabled(mode):
@@ -274,17 +289,10 @@ class Suite(tk.Tk):
             ttk.Label(info,text=body,wraplength=1120,justify="left").pack(anchor="w",pady=(0,4))
 
     def _build_workflow_tab(self, page):
-        """Build Match Workflow and its dedicated Workflow Settings sub-tab."""
+        """Build the main Match Workflow workspace (settings live under main Tab 7)."""
         page.rowconfigure(0,weight=1)
         page.columnconfigure(0,weight=1)
-        self.workflow_notebook=ttk.Notebook(page)
-        self.workflow_notebook.pack(fill="both",expand=True)
-        self.workflow_main_page=ttk.Frame(self.workflow_notebook,padding=8)
-        self.workflow_settings_page=ttk.Frame(self.workflow_notebook,padding=16)
-        self.workflow_notebook.add(self.workflow_main_page,text="Match Workflow")
-        self.workflow_notebook.add(self.workflow_settings_page,text="Workflow Settings")
-
-        canvas_parent=self.workflow_main_page
+        canvas_parent=page
         canvas_parent.rowconfigure(0,weight=1)
         canvas_parent.columnconfigure(0,weight=1)
 
@@ -346,8 +354,6 @@ class Suite(tk.Tk):
             if not canvas.winfo_ismapped():
                 return False
             if str(self.main_notebook.select()) != str(self.workflow_page):
-                return False
-            if str(self.workflow_notebook.select()) != str(self.workflow_main_page):
                 return False
             if not scrollbar.winfo_ismapped():
                 return False
@@ -530,7 +536,6 @@ class Suite(tk.Tk):
         self.workflow_stage_buttons["review"]=ttk.Button(review,text="Open match folder",command=self._workflow_open_match_folder)
         self.workflow_stage_buttons["review"].pack(anchor="w")
 
-        self._build_workflow_settings_tab(self.workflow_settings_page)
     def _build_workflow_settings_tab(self,parent):
         self._add_page_heading(
             parent,
@@ -543,8 +548,7 @@ class Suite(tk.Tk):
             follow_on,
             text="Combined Highlights only",
             value="combined_only",
-            variable=self.workflow_after_combined,
-            command=self._save_workflow_settings
+            variable=self.workflow_after_combined
         ).pack(anchor="w",pady=(2,5))
         ttk.Label(
             follow_on,
@@ -556,8 +560,7 @@ class Suite(tk.Tk):
             follow_on,
             text="Combined Highlights, then automatically export Full Match",
             value="combined_then_full",
-            variable=self.workflow_after_combined,
-            command=self._save_workflow_settings
+            variable=self.workflow_after_combined
         ).pack(anchor="w",pady=(2,5))
         ttk.Label(
             follow_on,
@@ -571,27 +574,27 @@ class Suite(tk.Tk):
             text="Camera downloads and marker/clip review remain manual. This setting only controls "
                  "the automatic follow-on after you press Create Combined Highlights.",
             wraplength=1100,foreground="#555"
-        ).pack(anchor="w",pady=(5,0))
-
+        ).pack(anchor="w",pady=(5,8))
+        ttk.Button(
+            parent,text="Save Workflow settings",command=self._save_workflow_settings
+        ).pack(anchor="w",pady=(0,4))
     def _save_workflow_settings(self):
-        mode=self.workflow_after_combined.get()
-        if mode not in ("combined_only","combined_then_full"):
-            mode="combined_only"
-            self.workflow_after_combined.set(mode)
         try:
-            cfg=read_config()
-            workflow=dict(cfg.get("workflow",{})) if isinstance(cfg.get("workflow",{}),dict) else {}
-            workflow["source_video"]=self.video.get().strip()
-            workflow["match_name"]=self.video_base_name.get().strip()
-            workflow["after_combined"]=mode
-            cfg["workflow"]=workflow
+            cfg=workflow_config_with_selection(
+                read_config(),
+                self.video.get(),
+                self.video_base_name.get(),
+                self.workflow_after_combined.get()
+            )
             write_config(cfg)
-            self._log_event("INFO",f"Workflow setting saved: after Combined Highlights = {mode}.")
+            self._log_event(
+                "INFO",
+                f"Workflow setting saved: after Combined Highlights = {cfg['workflow']['after_combined']}."
+            )
             self.status.set("Workflow settings saved.")
         except OSError as exc:
             self._log_event("ERROR",f"Could not save Workflow Settings: {exc}")
             messagebox.showerror("Could not save Workflow Settings",str(exc),parent=self)
-
     def _workflow_start_full_match_after_combined(self):
         if not self._workflow_set_active_recording():
             self._workflow_auto_full_match_pending=False
@@ -602,20 +605,18 @@ class Suite(tk.Tk):
         self._export_full_match()
 
     def _workflow_selection_changed(self,*_):
-        """Persist the last active match and refresh the workflow stage indicators."""
+        """Persist the last active match without committing unsaved workflow options."""
         try:
-            cfg=read_config()
-            workflow=dict(cfg.get("workflow",{})) if isinstance(cfg.get("workflow",{}),dict) else {}
-            workflow["source_video"]=self.video.get().strip()
-            workflow["match_name"]=self.video_base_name.get().strip()
-            workflow["after_combined"]=self.workflow_after_combined.get()
-            cfg["workflow"]=workflow
+            cfg=workflow_config_with_selection(
+                read_config(),
+                self.video.get(),
+                self.video_base_name.get()
+            )
             write_config(cfg)
         except OSError as exc:
             self._log_event("ERROR",f"Could not save active Match Workflow selection: {exc}")
         if hasattr(self,"workflow_stage_status"):
             self._workflow_refresh()
-
     def _workflow_context(self):
         value=self.video.get().strip()
         if not value:
@@ -1019,10 +1020,12 @@ class Suite(tk.Tk):
         settings_nb=ttk.Notebook(settings); settings_nb.pack(fill="both",expand=True)
         camera_settings=ttk.Frame(settings_nb,padding=16)
         hi_settings=ttk.Frame(settings_nb,padding=16); export_settings=ttk.Frame(settings_nb,padding=16); full_settings=ttk.Frame(settings_nb,padding=16)
+        workflow_settings=ttk.Frame(settings_nb,padding=16)
         settings_nb.add(camera_settings,text="Camera Download")
         settings_nb.add(hi_settings,text="Highlight Generation")
         settings_nb.add(export_settings,text="Combined Highlights")
         settings_nb.add(full_settings,text="Full Match Generation")
+        settings_nb.add(workflow_settings,text="Workflow")
         ttk.Label(camera_settings,text="Camera Download preferences",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
         downloader=self.downloader_panel
         ttk.Label(camera_settings,text="Days back to search").grid(row=1,column=0,sticky="w",pady=6)
@@ -1104,6 +1107,8 @@ class Suite(tk.Tk):
         ttk.Label(full_settings,text="Original Quality preserves the Falcon video stream where compatible. YouTube Optimised uses the tested NVDEC/NVENC workflow where available, with a YouTube-compatible 4K/30fps, yuv420p and Rec.709 SDR MP4. The target bitrate defaults to 27,700 kbps.",wraplength=850).grid(row=12,column=0,columnspan=3,sticky="w",pady=(8,10))
         ttk.Button(full_settings,text="Save Full Match settings",command=self._save_full_settings).grid(row=13,column=1,sticky="w",pady=6)
         full_settings.columnconfigure(1,weight=1)
+
+        self._build_workflow_settings_tab(workflow_settings)
 
     def _browse_thumbnail_video(self):
         path=filedialog.askopenfilename(title="Choose video for thumbnail",filetypes=[("MP4 video","*.mp4"),("All files","*.*")])
