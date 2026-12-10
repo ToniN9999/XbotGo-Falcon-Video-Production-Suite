@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0-alpha.4."""
+"""Football Match Production Suite v3.0.0-alpha.5."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0-alpha.4"
+APP_VERSION = "3.0.0-alpha.5"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -75,12 +75,19 @@ def workflow_auto_full_match_enabled(mode):
 
 
 def workflow_scrollbar_needed(content_height, viewport_height, tolerance=3):
-    """Return whether a vertical scrollbar is needed for the current content height."""
+    """Return whether a vertical scrollbar is needed for the current content height.
+
+    A zero-height viewport occurs before Tk has completed laying out a page.
+    Treat that as not yet measurable rather than pretending the viewport is one
+    pixel tall and displaying a scrollbar prematurely.
+    """
     try:
-        content=max(0,int(content_height))
-        viewport=max(1,int(viewport_height))
-        margin=max(0,int(tolerance))
+        content=int(content_height)
+        viewport=int(viewport_height)
+        margin=int(tolerance)
     except (TypeError,ValueError):
+        return False
+    if content < 0 or viewport <= 0 or margin < 0:
         return False
     return content > viewport + margin
 
