@@ -92,7 +92,8 @@ The stable v2.4.8 source compiled with `python -m compileall` and passed its 30-
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [Release notes](Changelogs/CHANGELOG_v2.4.8.txt)
+- [V3 alpha.1 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.1.txt)
+- [Stable v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
 
