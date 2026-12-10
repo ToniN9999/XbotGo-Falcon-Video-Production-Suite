@@ -1,6 +1,6 @@
 # User Guide
 
-This guide covers the **V3 development preview (v3.0.0-alpha.1)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
+This guide covers the **V3 development preview (v3.0.0-alpha.2)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
 
 ## Before starting
 
@@ -15,20 +15,18 @@ This tab is first in the notebook and provides an at-a-glance description of the
 
 ## 2. Match Workflow
 
-Match Workflow is the main production workspace and opens by default after the application starts. Info & Help remains tab 1. The active recording and Match / Video name are remembered between launches in `football_suite_config.json`. The existing manual tabs remain available and can be used at any point.
+Match Workflow is the main production workspace and opens by default. The active recording and Match / Video name are remembered between launches in \`football_suite_config.json\`. Its scrollable 2×2 layout keeps the main controls together, while the existing manual tabs remain available.
 
-1. Choose the active Falcon MP4 in the **Active match** section, or use **Open Camera Download** to go to the existing downloader and select/search/download a recording there.
-2. Enter the **Match / Video name**. The workflow uses it to preview the expected Combined Highlights and Full Match filenames.
-3. Work through the six stages as required:
-   - **Recording and sidecars** opens Camera Download.
-   - **Review markers** opens the existing non-destructive marker editor.
-   - **Generate individual clips** runs the existing marker-based clip generator.
-   - **Combined Highlights** runs the existing Combined Highlights exporter using the saved settings.
-   - **Full Match** synchronises the active recording/name to Full Match Generation and runs the existing exporter.
-   - **Review outputs** opens the match folder for checking videos and thumbnails.
-4. You can run a stage again, or switch to Camera Download, Highlight Generation or Full Match Generation and work manually. The other tabs are not locked by the workflow.
+1. Choose the active Falcon MP4 in **Active match**, or use **Open Camera Download** to open the existing downloader and fetch a recording.
+2. Enter the **Match / Video name**. The expected Combined Highlights and Full Match filenames are shown below it.
+3. Open **Review markers**. Select a marker and click **Play clip** to preview the segment using the saved **before** and **after** durations from Settings → Highlight Generation. Adjust the marker time and play it again until the event is framed correctly. **Save marker edits** keeps the editor open; **Save and close** saves the separate edit overlay, refreshes the planned clip list and closes the editor. The original Falcon \`.mark\` file is never changed.
+4. Click **Create Combined Highlights**. The workflow generates the individual clips from the reviewed marker overlay and saved pre/post settings, then automatically starts the Combined Highlights export. You do not need to run a separate Generate clips action first.
+5. If clips already exist and the saved overwrite preference is off, the workflow asks before replacing matching clip files. That confirmation applies only to this run and does not change the saved setting. The workflow then exports Combined Highlights using the saved graphics, transition and audio options.
+6. Individual clip progress, Combined Highlights progress and their Stop controls stay visible in the Match Workflow tab. You do not need to switch to Highlight Generation to monitor the job.
+7. **Full Match** is separate and optional. Choose **Export Full Match** in its card; its progress, current stage, elapsed time and Stop control also remain visible in Match Workflow.
+8. Use **Review outputs** to open the match folder when processing is complete.
 
-The status labels are based on the currently selected MP4, marker/tracking sidecars and output files found on disk. **Output found** only means the expected file exists; it does not yet certify that it is up to date with the latest marker edits or settings. Review the final video before treating it as complete. Camera search/download remains a manual action in the Camera Download tab in this first V3 alpha.
+The recording, marker, clip and export status labels are based on the selected MP4, sidecars and files found on disk. **Output found** means a file with the expected name exists; it does not yet prove that it reflects the latest marker edits/settings. Inspect the completed video. Camera search/download remains a manual operation in Camera Download.
 
 ## 3. Camera Download
 
@@ -48,10 +46,10 @@ The Falcon's local-network download interface is not intended to be exposed to t
 
 1. Select the original Falcon MP4 in **Select a downloaded Falcon recording**. Browse to the MP4 inside the match's `Raw Files` folder. A newly downloaded recording is initially selected in both Highlight Generation and Full Match Generation; changing either selection afterwards does not change the other.
 2. Enter the **Match / Video name**. The Highlights name drives the combined Highlights filename. When you edit it, the same value is copied into the Full Match name as a starting value; the Full Match name can then be edited independently.
-3. Optionally choose **Edit marker points** to edit timestamps, add click markers or remove points. **Save marker edits** stores a separate per-recording overlay; the planned-clips preview refreshes automatically. **Restore original** discards that overlay, returns to the camera's original `.mark` data and refreshes the preview again. The original Falcon sidecar is never modified.
+3. Use **Edit marker points** to edit timestamps, add click markers or remove points. Select a marker and choose **Play clip** to preview the segment using the saved pre/post durations. **Save marker edits** stores a separate per-recording overlay; **Save and close** performs the same save/preview refresh and closes the editor. **Restore original** discards the overlay and returns to the camera's original `.mark` data. The original Falcon sidecar is never modified.
 4. Click **Preview planned highlights** when first loading a recording or after changing the recording. You do not need to click it again after saving marker edits or restoring the original points.
 5. Check the proposed clip windows and settings in **Settings → Highlight Generation**. Typical settings are 10 seconds before a marker, 3 seconds after, an 8-second merge gap, a 0.15-second track matching tolerance and a required track file. The editor creates Falcon click markers; custom marker-type selection is not offered.
-6. Click **Create / complete highlight clips**. Use **Stop clips** to cancel the current FFmpeg clip; already completed clips remain and the incomplete clip is removed. Existing clips are checked so a run can complete missing clips without automatically overwriting them when overwrite is disabled.
+6. From Match Workflow, **Create Combined Highlights** automatically generates individual clips and then exports the combined video. Existing clips are replaced only after you confirm when the saved overwrite preference is disabled. In the manual Highlight Generation tab, **Create highlight clips** remains available on its own. Use **Stop clips** to cancel; completed clips remain and the incomplete clip is removed.
 7. Review the output in the configured **Highlights Clips** folder. A JSON manifest can record marker times, tracking frame matches, clip windows and output filenames.
 8. When individual clips are ready, use **Export combined highlights** on this same tab to create the combined highlights video.
 
@@ -63,7 +61,7 @@ The standalone highlights engine supports `accurate` encoding and `copy` mode. A
 
 ### Combined Highlights
 
-1. Make sure individual highlight clips already exist in the match's `Highlights Clips` folder.
+1. From Match Workflow, use **Create Combined Highlights** to generate the clips and combined video in sequence. For a manual export, make sure individual highlight clips already exist in the match's `Highlights Clips` folder.
 2. Confirm the **Match / Video name** on the Highlight Generation tab.
 3. In **Settings → Combined Highlights**, select intro/outro videos, background music, audio and transition options. The optional **Try NVIDIA GPU (NVENC)** setting is off by default; enabling it first runs a one-second compatibility encode. See [Optional NVIDIA encoding](#optional-nvidia-encoding-for-combined-highlights) before using it for production.
 4. Set transition type and duration, background music volume and fade-out, target bitrate and thumbnail time.
@@ -143,10 +141,10 @@ When reporting a problem, share the relevant log section and the exact applicati
 
 1. Connect the Falcon to trusted Wi-Fi and download the match.
 2. Check that the original MP4 and `.data` sidecars are present.
-3. Select the recording and enter the Match / Video name on Highlight Generation.
-4. Preview planned highlights, generate individual clips and review them.
-5. Export combined highlights if required.
-6. Independently select the recording and enter the Match / Video name on Full Match Generation, then configure and export the Full Match.
+3. Select the recording and enter the Match / Video name in Match Workflow.
+4. Review each marker and play its pre/post clip; adjust marker times as needed, then choose Save and close.
+5. Click Create Combined Highlights. The workflow generates individual clips and then exports the combined video, with progress visible on the same tab.
+6. Optionally export the Full Match from its own card in Match Workflow.
 7. Use Thumbnail Frame Picker for any additional/manual JPG frame selection.
 8. Play both final MP4 files, check thumbnails and confirm the intended audio mode was used.
 9. Back up the match folder before deleting source recordings or sidecars.
