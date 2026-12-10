@@ -48,7 +48,7 @@ The first alpha derives status from files and sidecars rather than a separate pe
 
 “Output found” means a file with the expected name exists. It does not yet prove that the file was generated from the latest marker edits or settings. The user should check the output before treating it as final. A later V3 increment should add input/output fingerprints and stale-output detection.
 
-The workflow refreshes when the selected recording or match name changes, when the Match Workflow tab is selected, and after successful download, marker save/restore, clip generation, Combined Highlights and Full Match completion.
+The workflow refreshes when the selected recording or match name changes, when the Match Workflow tab is selected, and after successful download, marker save/restore, clip generation, Combined Highlights and Full Match completion. The workflow and Combined Highlights exporter use the same configured Highlights output folder, so a custom or parent-relative folder is respected consistently.
 
 ## Deliberate limitations in alpha.1
 
