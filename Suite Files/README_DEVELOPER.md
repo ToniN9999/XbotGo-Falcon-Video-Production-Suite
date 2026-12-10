@@ -59,7 +59,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 | File / folder | Purpose |
 |---|---|
-| `football_suite.py` | Main seven-tab Tkinter application, independent Highlights/Full Match selections and parent integration callbacks |
+| `football_suite.py` | Main eight-tab Tkinter application; Match Workflow orchestrates existing production tools while Highlights and Full Match retain independent selections |
 | `falcon_gui.py`, `falcon_sync.py` | Embedded/standalone downloader UI and shared camera discovery/Wi-Fi download engine |
 | `falcon_highlights.py` | Marker-based clip planning and creation |
 | `falcon_combined_export.py` | Combined highlights timeline, transitions and audio |
