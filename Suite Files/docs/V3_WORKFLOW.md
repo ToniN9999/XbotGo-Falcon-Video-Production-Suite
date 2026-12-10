@@ -1,6 +1,6 @@
 # V3 Match Workflow
 
-**Version:** v3.0.0-alpha.6  
+**Version:** v3.0.0-alpha.7  
 **Branch:** `v3`  
 **Stable baseline:** v2.4.8 remains on `main` and `backup/v2.4.8`.
 
@@ -8,7 +8,7 @@
 
 Match Workflow is the second tab, directly after Info & Help. It is the main production workspace, but it does not replace the established production tabs. Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs remain independently usable.
 
-The interface uses the existing Tkinter `ttk` look and presents its main operations in two vertical columns. Recording & Marker Review sits above Combined Highlights in the left column; Full Match sits above Review Outputs in the right column. Active Match is a compact single row with the MP4 path, match name and Browse control. Workflow card headings use a bolder label-frame font. The vertical scrollbar is shown whenever the content exceeds the viewport. A zero-height viewport during early Tk layout is treated as not yet measurable so it does not create a premature scrollbar. Scrollbar checks are coalesced into one pending idle callback; the callback does not force `update_idletasks()` or unconditionally schedule itself again. Genuine canvas/content configure events schedule subsequent checks, avoiding a busy idle loop during startup. Mouse-wheel events are handled only when the event comes from the main application window, Tab 2 is selected, the nested Match Workflow sub-tab is active and scrolling is actually required. Events from the marker editor's separate Toplevel are ignored. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match remain visible in Match Workflow. The redundant active-folder footer is omitted.
+The interface uses the existing Tkinter `ttk` look and presents its main operations in two vertical columns. Recording & Marker Review sits above Combined Highlights in the left column; Full Match sits above Review Outputs in the right column. Active Match is a compact single row with the MP4 path, match name and Browse control. Workflow card headings use a bolder label-frame font. The vertical scrollbar is shown whenever the content exceeds the viewport. A zero-height viewport during early Tk layout is treated as not yet measurable so it does not create a premature scrollbar. Scrollbar checks are coalesced into one pending idle callback; the callback does not force `update_idletasks()` or unconditionally schedule itself again. Genuine canvas/content configure events schedule subsequent checks, avoiding a busy idle loop during startup. Mouse-wheel events are handled only when the event comes from the main application window, Tab 2 is selected and scrolling is actually required. Events from the marker editor's separate Toplevel are ignored. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match remain visible in Match Workflow. The redundant active-folder footer is omitted. Tab 2 no longer has an embedded Workflow Settings tab, giving the main workflow more vertical room.
 
 ## Tab order
 
@@ -36,12 +36,12 @@ If individual clips already exist and the saved overwrite setting is disabled, t
 
 ## Workflow Settings
 
-Tab 2 contains a nested **Workflow Settings** sub-tab with two saved choices under the existing `workflow` section in `football_suite_config.json`:
+Workflow Settings is now a sub-tab under the main **7 Settings** tab. It contains two choices under the existing `workflow` section in `football_suite_config.json`.
 
 - `after_combined = "combined_only"` (default): generate the individual clips and export Combined Highlights, then stop.
 - `after_combined = "combined_then_full"`: after the Combined Highlights export reports success, synchronise the active recording and match name to the Full Match selector and start the existing Full Match exporter using its saved settings.
 
-The setting is saved immediately when selected. Automatic Full Match continuation is enabled only for **Create Combined Highlights** in Match Workflow. Manual Combined Highlights exports launched from Highlight Generation are unaffected. If clip generation or Combined Highlights is cancelled or fails, Full Match is not started. An existing Full Match output still uses its normal overwrite confirmation.
+The selection is saved only when **Save Workflow settings** is pressed. Changing the active recording or match name persists those selection fields while preserving the previously saved follow-on mode, so an unsaved radio choice is not accidentally committed. Automatic Full Match continuation is enabled only for **Create Combined Highlights** in Match Workflow. Manual Combined Highlights exports launched from Highlight Generation are unaffected. If clip generation or Combined Highlights is cancelled or fails, Full Match is not started. An existing Full Match output still uses its normal overwrite confirmation.
 
 Camera download and marker/clip review remain manual operations; the setting does not chain camera download or automatically approve clip timing.
 
