@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v2.4.8."""
+"""Football Match Production Suite v3.0.0-alpha.1."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "2.4.8"
+APP_VERSION = "3.0.0-alpha.1"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -127,7 +127,10 @@ class Suite(tk.Tk):
         self.export_elapsed=tk.StringVar(value="Elapsed: 00:00")
         self.export_eta=tk.StringVar(value="Remaining: estimating…")
         self._build()
+        self.video.trace_add("write", self._workflow_selection_changed)
+        self.video_base_name.trace_add("write", self._workflow_selection_changed)
         self.protocol("WM_DELETE_WINDOW", self._on_app_close)
+        self._workflow_refresh()
 
     def _build(self):
         head=ttk.Frame(self,padding=14); head.pack(fill="x")
@@ -136,8 +139,9 @@ class Suite(tk.Tk):
 
         nb=ttk.Notebook(self); nb.pack(fill="both",expand=True,padx=12,pady=8)
         self.main_notebook=nb
-        # Info & Help is deliberately first so a new user sees the getting-started guide.
+        # Info & Help remains first; Match Workflow is the main production workspace.
         self.info_page=ttk.Frame(nb,padding=18)
+        self.workflow_page=ttk.Frame(nb,padding=18)
         self.camera_page=ttk.Frame(nb,padding=18)
         self.highlights_page=ttk.Frame(nb,padding=18)
         self.full_match_page=ttk.Frame(nb,padding=18)
@@ -145,20 +149,24 @@ class Suite(tk.Tk):
         self.settings_page=ttk.Frame(nb,padding=12)
         self.logs_page=ttk.Frame(nb,padding=12)
         nb.add(self.info_page,text="1  Info & Help")
-        nb.add(self.camera_page,text="2  Camera Download")
-        nb.add(self.highlights_page,text="3  Highlight Generation")
-        nb.add(self.full_match_page,text="4  Full Match Generation")
-        nb.add(self.thumbnail_page,text="5  Thumbnail Frame Picker")
-        nb.add(self.settings_page,text="6  Settings")
-        nb.add(self.logs_page,text="7  Logs")
+        nb.add(self.workflow_page,text="2  Match Workflow")
+        nb.add(self.camera_page,text="3  Camera Download")
+        nb.add(self.highlights_page,text="4  Highlight Generation")
+        nb.add(self.full_match_page,text="5  Full Match Generation")
+        nb.add(self.thumbnail_page,text="6  Thumbnail Frame Picker")
+        nb.add(self.settings_page,text="7  Settings")
+        nb.add(self.logs_page,text="8  Logs")
 
         self._build_info_tab(self.info_page)
+        self._build_workflow_tab(self.workflow_page)
         self._build_camera_tab(self.camera_page)
         self._build_highlights_tab(self.highlights_page)
         self._build_full_match_tab(self.full_match_page)
         self._build_thumbnail_tab(self.thumbnail_page)
         self._build_settings_tab(self.settings_page)
         self._build_logs_tab(self.logs_page)
+        nb.select(self.workflow_page)
+        nb.bind("<<NotebookTabChanged>>", lambda _event: self._workflow_refresh())
 
         ttk.Separator(self).pack(fill="x",padx=12,pady=4)
         ttk.Label(self,textvariable=self.status,anchor="w",padding=(14,7)).pack(fill="x")
@@ -184,6 +192,223 @@ class Suite(tk.Tk):
         for heading,body in sections:
             ttk.Label(info,text=heading,font=("Segoe UI",11,"bold")).pack(anchor="w",pady=(7,2))
             ttk.Label(info,text=body,wraplength=1120,justify="left").pack(anchor="w",pady=(0,4))
+
+    def _build_workflow_tab(self, page):
+        """Build the main production workspace using the suite's existing ttk style."""
+        self._add_page_heading(
+            page,
+            "Match Workflow",
+            "Manage a complete match production from one place. Each stage can be run independently, "
+            "and the existing tabs remain available whenever you need manual control."
+        )
+        match_box=ttk.LabelFrame(page,text="Active match",padding=10)
+        match_box.pack(fill="x",pady=(0,10))
+        ttk.Label(match_box,text="Falcon recording (.mp4)",font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w")
+        source_row=ttk.Frame(match_box); source_row.grid(row=1,column=0,columnspan=3,sticky="ew",pady=(4,8))
+        ttk.Entry(source_row,textvariable=self.video).pack(side="left",fill="x",expand=True)
+        ttk.Button(source_row,text="Browse…",command=self._browse_workflow_video).pack(side="left",padx=(8,0))
+        ttk.Label(match_box,text="Match / Video name").grid(row=2,column=0,sticky="w")
+        ttk.Entry(match_box,textvariable=self.video_base_name).grid(row=3,column=0,columnspan=3,sticky="ew",pady=(4,2))
+        self.workflow_filename_preview=tk.StringVar(value="Highlights - [video name].mp4  |  Full Match - [video name].mp4")
+        ttk.Label(match_box,textvariable=self.workflow_filename_preview,foreground="#555").grid(row=4,column=0,columnspan=3,sticky="w",pady=(2,0))
+        match_box.columnconfigure(0,weight=1)
+
+        stage_header=ttk.Frame(page); stage_header.pack(fill="x",pady=(0,4))
+        ttk.Label(stage_header,text="Production stages",font=("Segoe UI",11,"bold")).pack(side="left")
+        ttk.Button(stage_header,text="Refresh status",command=self._workflow_refresh).pack(side="right")
+        self.workflow_stage_status={}
+        self.workflow_stage_detail={}
+        self.workflow_stage_buttons={}
+        stages=[
+            ("download","1. Recording and sidecars","Download the Falcon MP4 and its marker/tracking sidecars.","Open Camera Download",self._workflow_open_camera),
+            ("markers","2. Review markers","Inspect marker times and make any edits before creating clips.","Review markers",self._workflow_review_markers),
+            ("clips","3. Generate individual clips","Create or regenerate the marker-based highlight clips.","Generate clips",self._workflow_generate_clips),
+            ("combined","4. Combined Highlights","Create the edited highlights video with transitions, graphics and audio.","Export Combined Highlights",self._workflow_export_combined),
+            ("full","5. Full Match","Create the complete match video with the saved Full Match settings.","Export Full Match",self._workflow_export_full),
+            ("review","6. Review outputs","Open the match folder to check the finished videos and thumbnails.","Open match folder",self._workflow_open_match_folder),
+        ]
+        for key,title,description,button_text,command in stages:
+            card=ttk.Frame(page,padding=(0,5)); card.pack(fill="x")
+            top=ttk.Frame(card); top.pack(fill="x")
+            ttk.Label(top,text=title,font=("Segoe UI",10,"bold")).pack(side="left")
+            status=tk.StringVar(value="Not checked")
+            self.workflow_stage_status[key]=status
+            ttk.Label(top,textvariable=status,font=("Segoe UI",9,"bold")).pack(side="right")
+            ttk.Label(card,text=description,wraplength=1050,foreground="#444").pack(anchor="w",pady=(2,4))
+            detail=tk.StringVar(value="")
+            self.workflow_stage_detail[key]=detail
+            ttk.Label(card,textvariable=detail,wraplength=1050,foreground="#555").pack(anchor="w")
+            actions=ttk.Frame(card); actions.pack(fill="x",pady=(4,0))
+            button=ttk.Button(actions,text=button_text,command=command)
+            button.pack(side="left")
+            self.workflow_stage_buttons[key]=button
+            ttk.Separator(page).pack(fill="x",pady=3)
+        self.workflow_summary=tk.StringVar(value="Select or download a match recording to begin.")
+        ttk.Label(page,textvariable=self.workflow_summary,wraplength=1100).pack(anchor="w",pady=(6,0))
+
+    def _workflow_selection_changed(self,*_):
+        if hasattr(self,"workflow_stage_status"):
+            self._workflow_refresh()
+
+    def _workflow_context(self):
+        value=self.video.get().strip()
+        if not value:
+            return None
+        video=Path(value).expanduser()
+        match_root=video.parent.parent if video.parent.name.casefold()=="raw files" else video.parent
+        cfg=read_config()
+        hi_cfg=cfg.get("highlights",{}) if isinstance(cfg.get("highlights",{}),dict) else {}
+        configured=Path(str(hi_cfg.get("output_folder","Highlights Clips"))).expanduser()
+        clips_dir=configured if configured.is_absolute() else (video.parent/configured).resolve()
+        name=Path(self.video_base_name.get().strip()).stem if self.video_base_name.get().strip() else video.stem
+        return {
+            "video":video,
+            "match_root":match_root,
+            "clips_dir":clips_dir,
+            "clips":sorted(clips_dir.glob("*.mp4")) if clips_dir.is_dir() else [],
+            "combined":match_root/f"Highlights - {name}.mp4",
+            "full":match_root/f"Full Match - {name}.mp4",
+            "name":name,
+        }
+
+    def _workflow_refresh(self):
+        """Derive stage status from the selected recording and actual output files."""
+        if not hasattr(self,"workflow_stage_status"):
+            return
+        context=self._workflow_context()
+        has_video=bool(context and context["video"].is_file())
+        markers_ready=False; track_ready=False
+        marker_note="Select a downloaded Falcon MP4 to inspect its sidecars."
+        if has_video:
+            try:
+                mod=load_highlights()
+                cfg,events,side,edits_path=mod.load_marker_events(context["video"],CONFIG_PATH)
+                markers_ready=side.get("mark") is not None and Path(side["mark"]).is_file()
+                track_ready=side.get("track") is not None and Path(side["track"]).is_file()
+                marker_note=f"{len(events)} marker point(s) found; " + ("tracking sidecar found." if track_ready else "tracking sidecar missing.")
+            except Exception as exc:
+                marker_note=f"Could not inspect marker sidecars: {exc}"
+        self.workflow_stage_status["download"].set("Recording found" if has_video else "Not ready")
+        self.workflow_stage_detail["download"].set(
+            f"Recording selected: {context['video'].name}" if has_video else
+            "Choose an existing downloaded MP4 or use Camera Download to fetch one."
+        )
+        self.workflow_stage_status["markers"].set("Ready" if markers_ready and track_ready else ("Needs attention" if has_video else "Waiting"))
+        self.workflow_stage_detail["markers"].set(marker_note)
+        self.workflow_stage_status["clips"].set(
+            f"{len(context['clips'])} found" if context and context["clips"] else
+            ("Ready" if markers_ready and track_ready else "Waiting")
+        )
+        self.workflow_stage_detail["clips"].set(
+            f"{len(context['clips'])} MP4 clip(s) currently in {context['clips_dir']}." if context else
+            "Individual clips are generated from the marker/track sidecars."
+        )
+        self.workflow_stage_status["combined"].set(
+            "Output found" if context and context["combined"].is_file() else
+            ("Ready" if context and context["clips"] else "Waiting")
+        )
+        self.workflow_stage_detail["combined"].set(
+            f"Existing output: {context['combined']}" if context and context["combined"].is_file() else
+            (f"Expected output: {context['combined']}" if context else "A combined export is created after individual clips exist.")
+        )
+        self.workflow_stage_status["full"].set(
+            "Output found" if context and context["full"].is_file() else ("Ready" if has_video else "Waiting")
+        )
+        self.workflow_stage_detail["full"].set(
+            f"Existing output: {context['full']}" if context and context["full"].is_file() else
+            (f"Expected output: {context['full']}" if context else "A Full Match export uses its own source and saved settings.")
+        )
+        outputs=[]
+        if context:
+            if context["combined"].is_file(): outputs.append(context["combined"].name)
+            if context["full"].is_file(): outputs.append(context["full"].name)
+        self.workflow_stage_status["review"].set("Ready" if outputs else "Waiting")
+        self.workflow_stage_detail["review"].set(
+            "Finished output(s): "+", ".join(outputs) if outputs else
+            "Finished exports and thumbnails will appear in the match folder."
+        )
+        self.workflow_summary.set(f"Active match: {context['match_root']}" if context else "Select or download a match recording to begin.")
+        self.workflow_filename_preview.set(
+            f"Highlights - {context['name']}.mp4  |  Full Match - {context['name']}.mp4" if context else
+            "Highlights - [video name].mp4  |  Full Match - [video name].mp4"
+        )
+        cfg=read_config()
+        highlights_cfg=cfg.get("highlights",{}) if isinstance(cfg.get("highlights",{}),dict) else {}
+        track_required=bool(highlights_cfg.get("require_track_file",True))
+        ready_buttons={
+            "markers":has_video and markers_ready,
+            "clips":has_video and markers_ready and (track_ready or not track_required),
+            "combined":bool(context and context["clips"]),
+            "full":has_video,
+            "review":bool(context and context["match_root"].is_dir()),
+        }
+        for key,enabled in ready_buttons.items():
+            self.workflow_stage_buttons[key].configure(state="normal" if enabled else "disabled")
+        self.workflow_stage_buttons["download"].configure(state="normal")
+
+    def _workflow_set_active_recording(self):
+        context=self._workflow_context()
+        if not context or not context["video"].is_file():
+            messagebox.showinfo("Select a recording","Choose a Falcon MP4 first.",parent=self)
+            return False
+        self.full_video.set(str(context["video"]))
+        name=self.video_base_name.get().strip() or context["video"].stem
+        self.full_video_base_name.set(name)
+        return True
+
+    def _browse_workflow_video(self):
+        current=Path(self.video.get()).expanduser() if self.video.get().strip() else Path.home()
+        initialdir=str(current.parent if current.is_file() else current)
+        path=filedialog.askopenfilename(initialdir=initialdir,title="Choose match Falcon recording",
+                                        filetypes=[("MP4 video","*.mp4"),("All files","*.*")])
+        if path:
+            self.video.set(path)
+            self.full_video.set(path)
+            if not self.video_base_name.get().strip():
+                name=Path(path).stem
+                self.video_base_name.set(name)
+                self.full_video_base_name.set(name)
+            self._workflow_refresh()
+
+    def _workflow_open_camera(self):
+        if self.video.get().strip():
+            p=Path(self.video.get()).expanduser()
+            if p.is_file() and p.parent.name.casefold()=="raw files":
+                self.match_name.set(p.parent.parent.name)
+                self.match_folder=p.parent.parent
+                self.dest.set(str(p.parent.parent.parent))
+        self.main_notebook.select(self.camera_page)
+
+    def _workflow_review_markers(self):
+        if not self._workflow_set_active_recording():
+            return
+        self.main_notebook.select(self.highlights_page)
+        self.after(100,self._edit_marker_points)
+
+    def _workflow_generate_clips(self):
+        if not self._workflow_set_active_recording():
+            return
+        self.main_notebook.select(self.highlights_page)
+        self._make_highlights()
+
+    def _workflow_export_combined(self):
+        if not self._workflow_set_active_recording():
+            return
+        self.main_notebook.select(self.highlights_page)
+        self._export_combined()
+
+    def _workflow_export_full(self):
+        if not self._workflow_set_active_recording():
+            return
+        self.main_notebook.select(self.full_match_page)
+        self._export_full_match()
+
+    def _workflow_open_match_folder(self):
+        context=self._workflow_context()
+        if not context or not context["match_root"].is_dir():
+            messagebox.showinfo("Match folder","Select a recording from an existing match folder first.",parent=self)
+            return
+        self._open_path(context["match_root"])
 
     def _build_camera_tab(self, cam):
         self._add_page_heading(cam, "Camera Download", "Connect to your XbotGo Falcon, find recordings and download them to your match folder.")
@@ -671,6 +896,10 @@ class Suite(tk.Tk):
             latest=max(candidates,key=lambda item:item[0])[1]
             self.video.set(str(latest))
             self.full_video.set(str(latest))
+            if not self.video_base_name.get().strip():
+                self.video_base_name.set(latest.stem)
+            if not self.full_video_base_name.get().strip():
+                self.full_video_base_name.set(self.video_base_name.get().strip() or latest.stem)
             if self.video_base_name.get().strip():
                 self.full_video_base_name.set(self.video_base_name.get().strip())
             self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
@@ -687,6 +916,7 @@ class Suite(tk.Tk):
             messagebox.showwarning("Download finished with errors",message)
         elif candidates:
             messagebox.showinfo("Download complete",message)
+        self._workflow_refresh()
         else:
             messagebox.showwarning("Download finished",message)
 
@@ -950,6 +1180,7 @@ class Suite(tk.Tk):
         self.full_status.set("Full Match MP4 and intro thumbnail created successfully."); self._log_event("INFO", f"Full Match completed successfully: {result}")
         self.full_eta.set("Completed")
         self._show_export_complete("Full Match export completed",Path(result),Path(result).with_suffix(".jpg"))
+        self._workflow_refresh()
 
     def _show_export_complete(self,title,video_path,thumb_path=None):
         win=tk.Toplevel(self); win.title(title); win.transient(self); win.grab_set(); win.resizable(False,False)
@@ -1090,6 +1321,7 @@ class Suite(tk.Tk):
                 mod.save_marker_events(edits_path,state["events"])
                 self._log_event("INFO",f"Saved {len(state['events'])} edited marker point(s): {edits_path}")
                 preview_ok=self._preview_highlights()
+                self._workflow_refresh()
                 if preview_ok:
                     messagebox.showinfo("Marker points saved",f"Saved {len(state['events'])} edited marker points and refreshed the planned clips ({len(self.preview_jobs)} planned).\n\nThe original Falcon .mark file is unchanged.",parent=win)
                 else:
@@ -1103,7 +1335,9 @@ class Suite(tk.Tk):
             try:
                 edits_path.unlink(); self._log_event("INFO",f"Removed edited marker overlay: {edits_path}")
                 state["events"]=[dict(x) for x in mod.parse_mark_file(side["mark"],cfg)]; refresh()
-                if self._preview_highlights():
+                preview_ok=self._preview_highlights()
+                self._workflow_refresh()
+                if preview_ok:
                     messagebox.showinfo("Original markers restored",f"Original Falcon markers restored and the planned clips have been refreshed ({len(self.preview_jobs)} planned).",parent=win)
                 else:
                     self.clip_status.set("Original Falcon markers restored, but the preview could not be refreshed. Check the error and try Preview planned highlights.")
@@ -1258,6 +1492,7 @@ class Suite(tk.Tk):
             self.export_progress.set(100); self.export_status.set("Finished successfully."); self.export_eta.set("Completed")
             self.status.set(f"Combined highlights created: {result}")
             self._show_export_complete("Combined highlights completed",Path(result),Path(result).with_suffix(".jpg"))
+            self._workflow_refresh()
 
     def _progress(self,index,count,fraction,completed):
         elapsed=max(0,time.monotonic()-(self._highlight_started_at or time.monotonic()))
@@ -1310,6 +1545,7 @@ class Suite(tk.Tk):
             self.status.set(f"Highlight clips processed. Output: {out}")
             self._log_event("INFO",f"Highlight generation completed: {len(self.preview_jobs) if self.preview_jobs else 'planned'} clips; output={out}{summary}")
             messagebox.showinfo("Highlights complete",f"Highlight clips processed.{summary}\n\nOutput folder:\n{out}")
+            self._workflow_refresh()
         else:
             self.status.set("Highlight generation reported an error. See the Logs tab.")
 
