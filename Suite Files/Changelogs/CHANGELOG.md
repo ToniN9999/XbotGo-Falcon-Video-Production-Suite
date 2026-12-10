@@ -1,6 +1,16 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.6** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.7** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+
+## v3.0.0-alpha.7 — Move Workflow Settings to Tab 7
+
+- Removed the nested Match Workflow / Workflow Settings notebook from Tab 2.
+- Match Workflow now uses the full Tab 2 content area directly, recovering the nested tab strip and inner-frame padding.
+- Moved Workflow Settings into the existing **7 Settings** notebook as a **Workflow** sub-tab.
+- Added an explicit **Save Workflow settings** button.
+- Radio-button selection changes are now pending until the Save button is pressed.
+- Active-recording and match-name persistence preserves the previously saved follow-on mode, so it cannot accidentally commit an unsaved radio selection.
+- Added config-merge tests to verify existing user settings and unrelated sections are preserved.
 
 ## v3.0.0-alpha.6 — Workflow startup idle-loop fix
 
