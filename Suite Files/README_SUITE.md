@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-This is the application module directory for **Football Match Production Suite v3.0.0-alpha.2**, the V3 development preview. The stable v2.4.8 release remains on `main`. For user instructions and quick start, see the [main README](../README.md). This folder contains the application modules, embedded Falcon downloader, technical documentation, installer, logs directory, tool notes and historical changelogs.
+This is the application module directory for **Football Match Production Suite v3.0.0-alpha.3**, the V3 development preview. The stable v2.4.8 release remains on `main`. For user instructions and quick start, see the [main README](../README.md). This folder contains the application modules, embedded Falcon downloader, technical documentation, installer, logs directory, tool notes and historical changelogs.
 
 The downloader engine remains `falcon_sync.py`; `falcon_gui.py` provides the embedded Camera Download panel and retains a standalone entry point for maintenance/testing.
 
