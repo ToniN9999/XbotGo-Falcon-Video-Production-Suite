@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3 development preview: v3.0.0-alpha.1** — available on the `v3` branch. The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.2** — available on the `v3` branch. The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
 
 Camera discovery validates the root-level Falcon SD-card metadata resource (`/.data/match/.lock`) rather than accepting any nginx HTTP 200 responder. Generic HTML fallback pages are rejected, and discovery continues through candidate hosts so a router cannot mask the Falcon. Keep the PC and Falcon on the same local network; disconnect a work VPN during discovery if it changes local routing.
 
@@ -39,9 +39,7 @@ The main folder is intentionally simple: the launcher, this instruction file, yo
 
 **v2.4.8 is the current release and has been exercised on the target Windows PC.** The download-complete dialog was confirmed working, and the marker editor's save/restore actions refreshed the planned clips as intended. Combined Highlights was tested with 34 clips at 3840×2160, 30 fps and 7:35 duration. The v2.4.8 NVENC export completed in **5 minutes 53 seconds** using `h264_nvenc`; Windows Task Manager showed active GPU Video Encode, and the user reported that the resulting video looked good. The comparable v2.4.7 CPU `libx264` export took **10 minutes 38 seconds**. This is a 44.7% reduction in elapsed export time on this PC. The NVENC output measured 29,417 kbps video / 29,611 kbps total and 1,648,770 KB; the CPU output measured 27,219 kbps video / 27,413 kbps total and 1,523,088 KB. Because the measured bitrates differ, this is a practical performance comparison rather than a strict equal-bitrate image-quality test. Full details are in [v2.4.8 Windows test results](Suite%20Files/docs/TESTED_V2.4.8.md).
 
-The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NVENC hardware reference**. The stable v2.4.8 release on `main` includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing, Stop controls and optional NVENC encoding for Combined Highlights. V3 alpha.1 adds the Match Workflow orchestration tab while preserving the manual tools.
-
-V3 alpha.1 adds an eighth tab, Match Workflow, immediately after Info & Help. It provides independent actions for marker review, clip generation, Combined Highlights, Full Match and output review, while preserving the existing manual tabs. Automatic camera download and fully chained one-click processing are future increments, not part of this first alpha.
+The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NVENC hardware reference**. The stable v2.4.8 release on `main` includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing, Stop controls and optional NVENC encoding for Combined Highlights. V3 alpha.2 builds on the workflow foundation with a compact, scrollable 2×2 workspace. The marker editor can play the selected marker's actual pre/post clip and offers Save and close. The Create Combined Highlights action regenerates individual clips from the reviewed markers and then automatically exports the combined video. Clip and export progress, including Stop controls, stays visible in Match Workflow. Full Match remains a separate action with its progress visible on the same tab. Camera search/download remains a manual action in Camera Download.
 
 ## Documentation
 
@@ -53,7 +51,7 @@ V3 alpha.1 adds an eighth tab, Match Workflow, immediately after Info & Help. It
 - [v2.4.8 Windows test results](Suite%20Files/docs/TESTED_V2.4.8.md)
 - [Historical v2.3.13 Full Match baseline](Suite%20Files/docs/TESTED_BASELINE.md)
 - [Technical notes](Suite%20Files/docs/TECHNICAL_NOTES.md)
-- [V3 alpha.1 release notes](Suite%20Files/Changelogs/CHANGELOG_v3.0.0-alpha.1.txt)
+- [V3 alpha.2 release notes](Suite%20Files/Changelogs/CHANGELOG_v3.0.0-alpha.2.txt)
 - [Stable v2.4.8 release notes](Suite%20Files/Changelogs/CHANGELOG_v2.4.8.txt)
 - [Third-party notices](Suite%20Files/THIRD_PARTY_NOTICES.md)
 - [MIT licence](Suite%20Files/LICENSE)
