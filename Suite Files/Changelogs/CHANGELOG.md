@@ -1,6 +1,15 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.2** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.3** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+
+## v3.0.0-alpha.3 — Layout and navigation polish
+
+- Reorganised Match Workflow into two vertical columns: steps 1 and 2 stacked on the left; steps 3 and 4 stacked on the right.
+- Made the scrollbar conditional so it is hidden when the full workflow fits, and added mouse-wheel scrolling when it is needed.
+- Added a Back to Match Workflow button on Camera Download.
+- Enlarged the marker editor and arranged its actions in two rows of equal-width buttons.
+- Removed the redundant Active match folder footer.
+- Added unit tests for mouse-wheel delta conversion.
 
 ## v3.0.0-alpha.2 — Workflow usability and marker preview
 
