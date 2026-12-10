@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3 development preview: Football Match Production Suite v3.0.0-alpha.1** (branch `v3`). The stable v2.4.8 release remains on `main`.  
+**V3 development preview: Football Match Production Suite v3.0.0-alpha.2** (branch `v3`). The stable v2.4.8 release remains on `main`.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -24,7 +24,7 @@ See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [instal
 
 ## V3 alpha interface
 
-The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. The V3 alpha GUI has eight tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow is the first tab after Info & Help and is selected by default at startup. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name are stored independently under `full_match.source_video` and `full_match.video_base_name`. A newly downloaded recording initially populates both recording selectors; later selections remain independent. Editing the Highlights name copies it to the Full Match name only as a starting value.
+The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. The V3 alpha.2 GUI has eight tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow opens by default and uses a scrollable 2×2 card layout. It keeps clip-generation, Combined Highlights and Full Match progress/Stop controls visible without switching tabs. Its Combined Highlights action runs clip generation from the reviewed marker overlay and then starts the combined exporter. The marker editor can preview the selected marker with the configured pre/post durations and includes Save and close. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name remain independently stored under `full_match.source_video` and `full_match.video_base_name.
 
 
 ## v2.4.7 marker, cancellation and export diagnostics
@@ -73,7 +73,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 ## Build validation
 
-The stable v2.4.8 source compiled with `python -m compileall` and passed its 30-test suite. V3 alpha adds `tests/test_workflow_tab.py` for workflow output-path handling. The V3 Tkinter UI and workflow buttons still require `python -m compileall` plus `python -m unittest discover -s tests -v` on the target Windows PC before being treated as validated. Live Falcon downloading and production exports should continue to use the stable `main` branch until those V3 checks pass.
+The v3.0.0-alpha.1 build compiled on the target Windows PC and all 34 then-current unit tests passed. Alpha.2 adds marker-preview timing tests and changes to the Tkinter workflow orchestration. Re-run `python -m compileall .` and `python -m unittest discover -s tests -v` on Windows, then verify the Match Workflow GUI before treating alpha.2 as validated. Live production use should continue to use the stable `main` branch until alpha.2 has passed those checks.
 
 ## Important data and privacy rules
 
@@ -92,7 +92,7 @@ The stable v2.4.8 source compiled with `python -m compileall` and passed its 30-
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [V3 alpha.1 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.1.txt)
+- [V3 alpha.2 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.2.txt)
 - [Stable v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
