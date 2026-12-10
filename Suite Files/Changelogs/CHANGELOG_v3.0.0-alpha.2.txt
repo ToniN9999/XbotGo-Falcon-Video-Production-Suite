@@ -10,6 +10,7 @@ Development branch: v3
 - Added Play clip to the marker editor. It uses the saved before/after durations from Highlight Generation settings and clamps the preview to the recording boundaries.
 - Added Save and close while retaining Save marker edits for users who want to continue editing.
 - Added unit tests for marker-preview clip-window calculation.
+- Remove obsolete generated clip files listed in the same recording's previous manifest after a successful rerun, so stale clips are not included in the next Combined Highlights export.
 
 Alpha.2 still requires the target-Windows compile/test and live GUI checks. Camera discovery/download remains manual. Output statuses still check expected filenames rather than output freshness.
 
