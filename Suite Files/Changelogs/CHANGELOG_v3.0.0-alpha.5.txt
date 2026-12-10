@@ -1,0 +1,17 @@
+Football Match Production Suite v3.0.0-alpha.5
+Release date: 10 December 2026
+Development branch: v3
+
+Hotfix:
+- Corrected workflow_scrollbar_needed so a viewport height of zero is treated as unavailable/not yet measurable, rather than coerced to one pixel.
+- This fixes the alpha.4 test failure in test_workflow_scrollbar_is_required_for_taller_content.
+- All alpha.4 workflow settings, scrolling isolation, camera return navigation and heading-weight changes are retained.
+
+Validation:
+- Alpha.4 Windows run reported 46 tests with one failure: test_workflow_scrollbar_is_required_for_taller_content, because workflow_scrollbar_needed(900, 0) returned True.
+- Alpha.5 corrects that helper behaviour. Re-run:
+  python -m compileall .
+  python -m unittest discover -s tests -v
+- Expected result: 46 tests passing. The alpha.5 result must be confirmed on the target Windows PC.
+
+Stable v2.4.8 remains unchanged on main and backup/v2.4.8.
