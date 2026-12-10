@@ -1,6 +1,16 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.1** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.2** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+
+## v3.0.0-alpha.2 — Workflow usability and marker preview
+
+- Reworked Match Workflow into a scrollable 2×2 card layout.
+- Kept clip-generation, Combined Highlights and Full Match progress, elapsed/remaining indicators and Stop controls visible in Match Workflow.
+- Changed Create Combined Highlights to generate individual clips from the reviewed marker overlay and then automatically start the combined exporter.
+- Added a safe one-run overwrite confirmation when clips already exist and the saved overwrite preference is disabled; the persistent setting is not changed.
+- Added Play clip to the marker editor, using the saved pre/post durations and clamping playback to the video boundaries.
+- Added Save and close to the marker editor while retaining Save marker edits for continued editing.
+- Added unit tests for marker-preview window calculation.
 
 ## v3.0.0-alpha.1 — Match Workflow foundation
 
