@@ -1,0 +1,41 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from football_suite import workflow_output_paths
+
+
+class WorkflowOutputPathTests(unittest.TestCase):
+    def test_raw_files_recording_uses_match_root_for_final_outputs(self):
+        with tempfile.TemporaryDirectory() as td:
+            match_root = Path(td) / "Waterbeach U10"
+            raw_files = match_root / "Raw Files"
+            video = raw_files / "Falcon recording.mp4"
+
+            paths = workflow_output_paths(video, "Waterbeach U10 vs Example", {
+                "output_folder": "Highlights Clips"
+            })
+
+            self.assertEqual(paths["match_root"], match_root)
+            self.assertEqual(paths["clips_dir"], raw_files / "Highlights Clips")
+            self.assertEqual(paths["combined"], match_root / "Highlights - Waterbeach U10 vs Example.mp4")
+            self.assertEqual(paths["full"], match_root / "Full Match - Waterbeach U10 vs Example.mp4")
+
+    def test_absolute_highlights_folder_is_not_rebased(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            video = root / "Raw Files" / "recording.mp4"
+            clips = root / "Dedicated Clips"
+            paths = workflow_output_paths(video, "Example Match", {"output_folder": str(clips)})
+            self.assertEqual(paths["clips_dir"], clips)
+
+    def test_empty_match_name_defaults_to_recording_stem(self):
+        with tempfile.TemporaryDirectory() as td:
+            video = Path(td) / "my-recording.mp4"
+            paths = workflow_output_paths(video, "  ", {})
+            self.assertEqual(paths["name"], "my-recording")
+            self.assertEqual(paths["combined"].name, "Highlights - my-recording.mp4")
+
+
+if __name__ == "__main__":
+    unittest.main()
