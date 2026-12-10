@@ -17,7 +17,7 @@ class WorkflowOutputPathTests(unittest.TestCase):
             })
 
             self.assertEqual(paths["match_root"], match_root)
-            self.assertEqual(paths["clips_dir"], raw_files / "Highlights Clips")
+            self.assertEqual(paths["clips_dir"], (raw_files / "Highlights Clips").resolve())
             self.assertEqual(paths["combined"], match_root / "Highlights - Waterbeach U10 vs Example.mp4")
             self.assertEqual(paths["full"], match_root / "Full Match - Waterbeach U10 vs Example.mp4")
 
@@ -36,7 +36,7 @@ class WorkflowOutputPathTests(unittest.TestCase):
             paths = workflow_output_paths(video, "Example Match", {
                 "output_folder": "../Highlights Clips"
             })
-            self.assertEqual(paths["clips_dir"], match_root / "Highlights Clips")
+            self.assertEqual(paths["clips_dir"], (match_root / "Highlights Clips").resolve())
 
     def test_empty_match_name_defaults_to_recording_stem(self):
         with tempfile.TemporaryDirectory() as td:
