@@ -1,0 +1,9 @@
+Football Match Production Suite v2.4.6
+
+Camera discovery and reliability improvements
+
+- Added a dedicated camera discovery progress bar showing addresses checked and percentage.
+- Reset discovery, metadata and download progress indicators whenever a new camera search starts.
+- Stop network discovery as soon as a Falcon-specific SD-card signature is verified; cancel probes that have not started.
+- Continue past hosts that fail Falcon signature validation.
+- Fixed the missing pathlib.Path import that caused camera search to fail after recording metadata was found.

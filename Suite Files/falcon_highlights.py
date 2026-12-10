@@ -16,6 +16,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import queue
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -51,6 +53,11 @@ class FalconHighlightsError(Exception):
     pass
 
 
+class HighlightsCancelled(FalconHighlightsError):
+    """Raised when the user stops clip generation."""
+    pass
+
+
 def load_config(path: Path) -> Dict[str, Any]:
     if not path.is_file():
         raise FalconHighlightsError(
@@ -68,6 +75,9 @@ def load_config(path: Path) -> Dict[str, Any]:
         user_cfg = user_cfg["highlights"]
     cfg = dict(DEFAULT_CONFIG)
     cfg.update(user_cfg)
+    # The current Falcon workflow uses click events; keep support for the
+    # optional start marker, but ignore obsolete/custom marker-type settings.
+    cfg["marker_types"] = ["click"]
     for key in ("before_seconds", "after_seconds"):
         try:
             cfg[key] = float(cfg[key])
@@ -103,6 +113,64 @@ def sidecar_paths(video_path: Path, data_dir: Optional[Path] = None) -> Dict[str
         "track": folder / f"{stem}.track",
         "vdata": folder / f"{stem}.vdata",
     }
+
+
+def marker_edits_path(video_path: Path, data_dir: Optional[Path] = None) -> Path:
+    """Separate editable marker overlay; the original Falcon .mark is never changed."""
+    sidecars = sidecar_paths(Path(video_path), data_dir)
+    return sidecars["folder"] / f"{Path(video_path).stem}.mark.edits.json"
+
+
+def load_marker_events(video_path: Path, config_path: Path, data_dir: Optional[Path] = None):
+    """Load the effective markers, preferring a user-edited overlay when present."""
+    cfg = load_config(config_path)
+    sidecars = sidecar_paths(Path(video_path), data_dir)
+    edits = marker_edits_path(Path(video_path), data_dir)
+    if edits.is_file():
+        try:
+            raw = json.loads(edits.read_text(encoding="utf-8-sig"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise FalconHighlightsError(f"Could not read edited marker list {edits}: {exc}")
+        if not isinstance(raw, list):
+            raise FalconHighlightsError(f"Edited marker list must be a JSON array: {edits}")
+        events = []
+        for index, item in enumerate(raw, start=1):
+            if not isinstance(item, dict):
+                continue
+            try:
+                marker_index = int(item.get("marker_index", index))
+                marker_time = float(item.get("time_seconds"))
+            except (TypeError, ValueError):
+                continue
+            marker_type = str(item.get("type", "click")).strip()
+            if marker_time < 0 or not marker_type:
+                continue
+            if marker_type == "start" and not cfg.get("include_start_marker", False):
+                continue
+            if marker_type not in cfg["marker_types"] and not (marker_type == "start" and cfg.get("include_start_marker", False)):
+                continue
+            events.append({"marker_index": marker_index, "type": marker_type, "time_seconds": marker_time})
+        if not events:
+            raise FalconHighlightsError("The edited marker list contains no usable markers for the current marker-type settings.")
+        events.sort(key=lambda x: (x["time_seconds"], x["marker_index"]))
+        return cfg, events, sidecars, edits
+    events = parse_mark_file(sidecars["mark"], cfg)
+    return cfg, events, sidecars, edits
+
+
+def save_marker_events(path: Path, events: List[Dict[str, Any]]) -> None:
+    """Persist marker edits separately from the original camera sidecar."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    clean = []
+    for index, event in enumerate(events, start=1):
+        clean.append({
+            "marker_index": int(event.get("marker_index", index)),
+            "type": str(event.get("type", "click")),
+            "time_seconds": round(float(event["time_seconds"]), 3),
+        })
+    clean.sort(key=lambda x: (x["time_seconds"], x["marker_index"]))
+    path.write_text(json.dumps(clean, indent=2), encoding="utf-8")
 
 
 def parse_mark_file(path: Path, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -275,7 +343,7 @@ def build_clip_jobs(
     video_path: Path,
     events: List[Dict[str, Any]],
     duration: float,
-    cfg: Dict[str, Any]
+    cfg: Dict[str, Any], log=None
 ) -> List[Dict[str, Any]]:
     """Build clip jobs and merge overlapping/nearby marker windows."""
     try:
@@ -289,10 +357,12 @@ def build_clip_jobs(
     for event in sorted(events, key=lambda item: (item["time_seconds"], item.get("marker_index", 0))):
         marker_time = event["time_seconds"]
         if marker_time > duration:
-            print(
-                f"WARNING: marker {event['marker_index']} at {marker_time:.3f}s is beyond "
-                f"the MP4 duration ({duration:.3f}s); skipping."
-            )
+            warning = (f"WARNING: marker {event['marker_index']} at {marker_time:.3f}s is beyond "
+                       f"the MP4 duration ({duration:.3f}s); skipping.")
+            if callable(log):
+                log(warning)
+            else:
+                print(warning)
             continue
         start = max(0.0, marker_time - cfg["before_seconds"])
         end = min(duration, marker_time + cfg["after_seconds"])
@@ -362,15 +432,23 @@ def make_ffmpeg_command(
     return command
 
 
-def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run: bool, progress_callback=None, log_callback=None) -> int:
+def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run: bool,
+        progress_callback=None, log_callback=None, cancel_event=None) -> int:
     def emit(message, level="INFO"):
         text=str(message)
-        print(text)
         if callable(log_callback):
             try:
                 log_callback(text)
             except Exception:
                 pass
+        else:
+            print(text)
+
+    def check_cancelled():
+        if cancel_event is not None and cancel_event.is_set():
+            raise HighlightsCancelled("Clip generation stopped by user.")
+
+    check_cancelled()
     cfg = load_config(config_path)
     if not input_video.is_file():
         raise FalconHighlightsError(f"MP4 not found: {input_video}")
@@ -388,7 +466,30 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
                     "Expected the Falcon Sync layout: <date>/.data/<video-stem>." + key
                 )
 
-    events = parse_mark_file(sidecars["mark"], cfg)
+    edits_path = marker_edits_path(input_video, data_dir)
+    if edits_path.is_file():
+        try:
+            edited = json.loads(edits_path.read_text(encoding="utf-8-sig"))
+            events = []
+            if not isinstance(edited, list):
+                raise ValueError("edited marker file is not an array")
+            for index, item in enumerate(edited, start=1):
+                if not isinstance(item, dict):
+                    continue
+                marker_time = float(item.get("time_seconds"))
+                marker_type = str(item.get("type", "click"))
+                marker_index = int(item.get("marker_index", index))
+                if marker_time < 0 or (marker_type not in cfg["marker_types"] and not (marker_type == "start" and cfg.get("include_start_marker", False))):
+                    continue
+                events.append({"marker_index": marker_index, "type": marker_type, "time_seconds": marker_time})
+            events.sort(key=lambda x: (x["time_seconds"], x["marker_index"]))
+            if not events:
+                raise FalconHighlightsError("The edited marker list contains no usable markers for the current marker-type settings.")
+            emit(f"Loaded {len(events)} edited marker point(s) from {edits_path}.")
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+            raise FalconHighlightsError(f"Could not load edited marker points {edits_path}: {exc}")
+    else:
+        events = parse_mark_file(sidecars["mark"], cfg)
     track_points: List[Dict[str, Any]] = []
     track_duration = None
     if sidecars["track"].is_file():
@@ -422,7 +523,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
             f"({video_duration:.1f}s). Using the MP4 duration."
         )
 
-    jobs = build_clip_jobs(input_video, events, video_duration, cfg)
+    jobs = build_clip_jobs(input_video, events, video_duration, cfg, log=lambda m: emit(m, "WARNING"))
     if not jobs:
         raise FalconHighlightsError("No markers fall within the MP4 duration.")
     source_marker_count = sum(1 for event in events if event["time_seconds"] <= video_duration)
@@ -478,6 +579,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
     }
 
     for job in jobs:
+        check_cancelled()
         output_path = output_dir / job["output_name"]
         if output_path.exists() and not cfg.get("overwrite", False):
             emit(f"SKIP (already exists): {output_path.name}")
@@ -486,7 +588,12 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
                 progress_callback(job["clip_number"], len(jobs), 1.0,
                                   sum(1 for x in manifest["clips"] if x["status"] in ("created", "already_exists")))
         else:
-            command = make_ffmpeg_command(ffmpeg, input_video, output_path, job, cfg)
+            working_path = output_path.with_name(output_path.stem + ".partial" + output_path.suffix)
+            try:
+                working_path.unlink()
+            except OSError:
+                pass
+            command = make_ffmpeg_command(ffmpeg, input_video, working_path, job, cfg)
             emit(f"\nCreating {output_path.name} ...")
             # FFmpeg progress is emitted as machine-readable key/value lines.
             command[1:1] = ["-progress", "pipe:1", "-nostats"]
@@ -494,24 +601,78 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
                                     text=True, universal_newlines=True, bufsize=1)
             clip_duration = float(job["clip_duration_seconds"])
             last_fraction = 0.0
-            assert proc.stdout is not None
-            for line in proc.stdout:
-                if line.startswith("out_time_ms="):
+            lines = queue.Queue()
+            stderr_parts = []
+            def read_stdout():
+                try:
+                    for output_line in proc.stdout:
+                        lines.put(output_line)
+                finally:
+                    lines.put(None)
+            def read_stderr():
+                try:
+                    stderr_parts.extend(proc.stderr.readlines())
+                except Exception:
+                    pass
+            stdout_thread = threading.Thread(target=read_stdout, daemon=True)
+            stderr_thread = threading.Thread(target=read_stderr, daemon=True)
+            stdout_thread.start()
+            stderr_thread.start()
+            stdout_done = False
+            try:
+                while not stdout_done or proc.poll() is None:
+                    if cancel_event is not None and cancel_event.is_set():
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=3)
+                        except subprocess.TimeoutExpired:
+                            proc.kill(); proc.wait()
+                        try:
+                            working_path.unlink()
+                        except OSError:
+                            pass
+                        raise HighlightsCancelled("Clip generation stopped by user.")
                     try:
-                        elapsed = int(line.split("=", 1)[1]) / 1_000_000
-                        last_fraction = max(0.0, min(1.0, elapsed / clip_duration))
-                        if progress_callback:
-                            progress_callback(job["clip_number"], len(jobs), last_fraction,
-                                              sum(1 for x in manifest["clips"] if x["status"] in ("created", "already_exists")))
-                    except (ValueError, ZeroDivisionError):
-                        pass
-            stderr_text = proc.stderr.read() if proc.stderr else ""
-            return_code = proc.wait()
+                        line = lines.get(timeout=0.1)
+                    except queue.Empty:
+                        continue
+                    if line is None:
+                        stdout_done = True
+                        continue
+                    if line.startswith("out_time_ms="):
+                        try:
+                            elapsed = int(line.split("=", 1)[1]) / 1_000_000
+                            last_fraction = max(0.0, min(1.0, elapsed / clip_duration))
+                            if progress_callback:
+                                progress_callback(job["clip_number"], len(jobs), last_fraction,
+                                                  sum(1 for x in manifest["clips"] if x["status"] in ("created", "already_exists")))
+                        except (ValueError, ZeroDivisionError):
+                            pass
+                return_code = proc.wait()
+            except HighlightsCancelled:
+                raise
+            finally:
+                # The process has exited (or was terminated); let both pipe readers
+                # drain before closing the streams so cancellation cannot leak threads.
+                stdout_thread.join(timeout=1)
+                stderr_thread.join(timeout=1)
+                for stream in (proc.stdout, proc.stderr):
+                    try: stream.close()
+                    except Exception: pass
+            stderr_text = "".join(stderr_parts)
             if return_code != 0:
+                try:
+                    working_path.unlink()
+                except OSError:
+                    pass
                 error_text = (stderr_text or "Unknown FFmpeg error").strip()
                 raise FalconHighlightsError(
                     f"FFmpeg failed for marker {job['marker_index']}:\n{error_text}"
                 )
+            if not working_path.is_file() or working_path.stat().st_size <= 0:
+                raise FalconHighlightsError(f"FFmpeg did not create a complete clip: {output_path.name}")
+            import os
+            os.replace(working_path, output_path)
             job_result = "created"
             emit("  DONE")
             if progress_callback:

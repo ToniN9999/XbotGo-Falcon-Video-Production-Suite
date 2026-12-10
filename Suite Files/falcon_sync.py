@@ -30,7 +30,7 @@ import sys
 import threading
 import time
 import urllib.parse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 import falcon_i18n
 from falcon_i18n import T
@@ -289,25 +289,38 @@ def local_networks(log=lambda _message: None):
     return set(ordered)
 
 
-def find_camera(state, forced_ip=None, log=print, days=5):
+def find_camera(state, forced_ip=None, log=print, days=5, progress=None, cancel=None):
     """Find a Falcon by validating its SD-card signature before accepting it.
 
     A generic nginx responder is only a candidate when it exposes the real
-    root-level ``.data/match/.lock`` resource. Continue through all discovered
-    hosts so an unrelated router cannot hide a Falcon later in the scan.
+    root-level ``.data/match/.lock`` resource. Each host is validated as its
+    probe completes; discovery stops as soon as the first verified Falcon is found.
     """
+    def check_cancelled():
+        if cancel is not None and cancel.is_set():
+            raise Cancelled()
+
+    check_cancelled()
     if forced_ip:
         log(f"Testing manually configured Falcon IP {forced_ip} on TCP port 80...")
-        if is_falcon(forced_ip, log=log):
+        manual_ok = is_falcon(forced_ip, log=log)
+        check_cancelled()
+        if manual_ok:
             log(f"Falcon SD-card signature confirmed at manually configured IP {forced_ip}.")
+            if progress:
+                progress(1, 1, True)
             return forced_ip
         log(f"Manual IP {forced_ip} did not pass the Falcon SD-card signature check; continuing with network discovery.")
 
     last = state.get("ip")
     if last:
         log(f"Testing previously discovered camera IP {last}...")
-        if is_falcon(last, log=log):
+        cached_ok = is_falcon(last, log=log)
+        check_cancelled()
+        if cached_ok:
             log(f"Cached IP {last} passed the Falcon SD-card signature check.")
+            if progress:
+                progress(1, 1, True)
             return last
         log(f"Cached IP {last} is not a verified Falcon; continuing with full network discovery.")
     state.pop("ip", None)
@@ -317,33 +330,55 @@ def find_camera(state, forced_ip=None, log=print, days=5):
                    key=lambda value: tuple(int(part) for part in value.split(".")))
     if not hosts:
         log("Camera discovery stopped: there are no IPv4 hosts to probe.")
+        if progress:
+            progress(0, 0, True)
         return None
 
     log(f"Searching {len(hosts)} IPv4 addresses across {len(networks)} network(s) for the Falcon SD-card signature (TCP 80)...")
     checked = 0
-    candidates = []
-    from concurrent.futures import as_completed
-    with ThreadPoolExecutor(max_workers=64) as pool:
-        futures = {pool.submit(is_falcon, ip): ip for ip in hosts}
-        for future in as_completed(futures):
-            checked += 1
-            ip = futures[future]
-            try:
-                ok = future.result()
-            except Exception as exc:
-                ok = False
-                log(f"Probe error for {ip}: {exc}")
-            if ok:
-                candidates.append(ip)
-                log(f"Falcon SD-card signature candidate found at {ip}; continuing discovery to check other hosts.")
-            if checked % 64 == 0 or checked == len(hosts):
-                log(f"Network discovery progress: {checked}/{len(hosts)} addresses checked; {len(candidates)} verified Falcon signature candidate(s).")
+    from concurrent.futures import FIRST_COMPLETED, wait
+    pool = ThreadPoolExecutor(max_workers=64)
+    futures = {pool.submit(is_falcon, ip): ip for ip in hosts}
+    pending = set(futures)
+    selected = None
+    try:
+        while pending:
+            check_cancelled()
+            completed, pending = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
+            if not completed:
+                continue
+            for future in completed:
+                check_cancelled()
+                checked += 1
+                ip = futures[future]
+                try:
+                    ok = future.result()
+                except Exception as exc:
+                    ok = False
+                    log(f"Probe error for {ip}: {exc}")
+                if progress:
+                    progress(checked, len(hosts), False)
+                if checked % 64 == 0 or checked == len(hosts):
+                    log(f"Network discovery progress: {checked}/{len(hosts)} addresses checked.")
+                if ok:
+                    # is_falcon() has already validated the Falcon-specific lock
+                    # resource. No need to wait for unrelated hosts on the LAN.
+                    selected = ip
+                    log(f"Falcon camera verified at {ip}; stopping discovery after {checked}/{len(hosts)} addresses.")
+                    break
+            if selected:
+                break
+    finally:
+        # Cancel probes that have not started. Running socket probes are
+        # allowed to finish in their worker threads without blocking the UI.
+        for future in pending:
+            future.cancel()
+        pool.shutdown(wait=False, cancel_futures=True)
 
-    if candidates:
-        # A device passes only when the Falcon-specific match lock is a real
-        # non-HTML resource. Date folders are then checked by the caller so a
-        # genuine camera with no recent recordings can still be reported.
-        selected = sorted(candidates, key=lambda value: tuple(int(part) for part in value.split(".")))[0]
+    if progress:
+        progress(checked, len(hosts), True)
+
+    if selected:
         log(f"Falcon camera identified at {selected} using the root-level SD-card metadata signature.")
         return selected
 
@@ -366,7 +401,7 @@ def _looks_like_recording_directory_listing(day, body):
     return False
 
 
-def find_days(ip, days, only_date=None, log=None):
+def find_days(ip, days, only_date=None, log=None, cancel=None):
     """Find date folders without mistaking an nginx HTTP 200 fallback page for one.
 
     The known Falcon firmware returns 403 for an existing directory when
@@ -397,12 +432,28 @@ def find_days(ip, days, only_date=None, log=None):
         except Exception as exc:
             return day, False, f"{day}: request failed: {exc}"
 
-    with ThreadPoolExecutor(max_workers=min(16, max(1, len(candidates)))) as ex:
-        results = list(ex.map(probe, candidates))
     if callable(log):
         log(f"Checking {len(candidates)} calendar date folder(s) on Falcon {ip}...")
-        for _, _, detail in results:
-            log("Date-folder check: " + detail)
+    ex = ThreadPoolExecutor(max_workers=min(16, max(1, len(candidates))))
+    futures = {ex.submit(probe, day): day for day in candidates}
+    pending = set(futures)
+    results = []
+    try:
+        while pending:
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            completed, pending = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
+            for future in completed:
+                if cancel is not None and cancel.is_set():
+                    raise Cancelled()
+                result = future.result()
+                results.append(result)
+                if callable(log):
+                    log("Date-folder check: " + result[2])
+    finally:
+        for future in pending:
+            future.cancel()
+        ex.shutdown(wait=False, cancel_futures=True)
 
     found = sorted(day for day, exists, _ in results if exists)
     if callable(log):

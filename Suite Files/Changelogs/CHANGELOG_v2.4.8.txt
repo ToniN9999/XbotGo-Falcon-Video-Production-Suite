@@ -1,12 +1,31 @@
 Football Match Production Suite v2.4.8
 Release date: 10 December 2026
 
-- Added a clear download-complete pop-up, including completed recordings and destination details; partial download completion is clearly identified.
-- Simplified the marker editor to timestamp editing for click markers. Saving edits or restoring original marker points automatically refreshes the planned clips. Original Falcon .mark sidecars remain unchanged.
-- Added optional NVIDIA NVENC for the final H.264 encoding stage of Combined Highlights. CPU filter processing remains unchanged; CPU libx264 remains available as the default/reference and fallback.
-- Confirmed download completion notification and marker editor behaviour on the target Windows PC.
-- Confirmed Combined Highlights NVENC on an NVIDIA GeForce GTX 1050 Ti: 4K/30 fps, 7:35 output completed in 5:53 versus 10:38 for the v2.4.7 CPU reference (44.7% lower elapsed export time).
-- The NVENC output measured 29,417 kbps video / 29,611 kbps total and 1,648,770 KB; the CPU reference measured 27,219 kbps video / 27,413 kbps total and 1,523,088 KB. Since the measured bitrates differ, this is a practical timing comparison, not an equal-bitrate visual-quality test.
-- Retained explicit NVENC preflight diagnostics, output verification, thumbnail creation and safe cleanup.
+Camera Download
+- Show a clear completion dialog after a download operation, including completed recording names, count and destination.
+- Distinguish complete, partial and failed downloads using the worker's error count.
+- Continue to auto-select the latest successfully downloaded MP4 for Highlight Generation and Full Match.
 
-See docs/TESTED_V2.4.8.md for the complete Windows test record.
+Marker editor
+- Remove marker-type editing; the editor now works with Falcon click markers and optional start markers only.
+- Simplify the marker list to Marker and Time columns. Edit changes only the timestamp; Add creates a click marker.
+- Automatically rebuild planned clips after saving marker edits or restoring the original Falcon marker data.
+- Keep marker overlays separate from the original Falcon .mark sidecar.
+- Remove the redundant marker-type text field from Highlight Generation settings while retaining a compatibility value of ["click"] in the saved config.
+
+Combined Highlights
+- Add an optional NVIDIA NVENC setting for the final H.264 encode; it is disabled by default so an upgrade retains the existing CPU libx264 output.
+- Run a short real-source NVENC smoke test at the selected output dimensions, frame rate and configured bitrate before the main render.
+- Use h264_nvenc with quality-targeted VBR and the existing bitrate/peak/buffer targets only when the user enables it and the smoke test succeeds. Different H.264 encoders can produce different visual results even at the same bitrate, so visual comparison is required before adopting GPU output.
+- Fall back to the existing CPU libx264 encoder, with a warning in Logs, when the smoke test or final NVENC render fails.
+- Preserve the CPU filter graph for transitions, scaling, frame-rate conversion and audio mixing, plus the current output resolution, frame rate, pixel format, audio settings, thumbnail, cleanup and bitrate defaults.
+- Add a Settings checkbox to opt in to GPU encoding; CPU libx264 remains the default quality reference.
+
+Windows validation (10 December 2026)
+- Download-complete notification confirmed working on the target PC.
+- Marker-editor changes and automatic planned-clip refresh confirmed working as expected.
+- Combined Highlights NVENC preflight passed; the main render logged `h264_nvenc` and Windows Task Manager showed GPU Video Encode activity (approximately 58–98% in captured samples).
+- Real 34-clip 4K/30 fps export, 7:35 output duration: 5:53 elapsed; 1,648,770 KB; 29,417 kbps video / 29,611 kbps total. The user reported that the video looked good.
+- CPU `libx264` comparison from v2.4.7, same source/clip set/output dimensions and duration: 10:38 elapsed; 1,523,088 KB; 27,219 kbps video / 27,413 kbps total. NVENC completed 44.7% faster on this PC.
+- Measured output bitrates and file sizes differ, so this is a real-world speed comparison, not a strict equal-bitrate quality comparison. CPU `libx264` remains available as the quality reference and NVENC remains optional.
+- Python compilation and automated regression tests passed in the build environment.

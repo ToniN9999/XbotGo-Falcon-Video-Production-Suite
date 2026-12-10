@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v2.4.5."""
+"""Football Match Production Suite v2.4.8."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 APP_DIR = Path(__file__).resolve().parent
 # In the distributable layout, the launcher and per-user config stay in the
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "2.4.5"
+APP_VERSION = "2.4.8"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -63,7 +63,6 @@ class Suite(tk.Tk):
         self.highlight_after=tk.StringVar(value=str(hi_cfg.get("after_seconds",3)))
         self.highlight_merge_gap=tk.StringVar(value=str(hi_cfg.get("highlight_merge_gap_seconds",8)))
         self.highlight_output_folder=tk.StringVar(value=str(hi_cfg.get("output_folder","Highlights Clips")))
-        self.highlight_marker_types=tk.StringVar(value=", ".join(hi_cfg.get("marker_types",["click"])))
         self.highlight_track_delta=tk.StringVar(value=str(hi_cfg.get("track_max_match_delta_seconds",0.15)))
         self.highlight_include_start=tk.BooleanVar(value=bool(hi_cfg.get("include_start_marker",False)))
         self.highlight_require_track=tk.BooleanVar(value=bool(hi_cfg.get("require_track_file",True)))
@@ -82,6 +81,7 @@ class Suite(tk.Tk):
         self.combined_music_fade=tk.StringVar(value=str(combined_cfg.get("music_fade_out",5)))
         self.combined_thumbnail_time=tk.StringVar(value=str(combined_cfg.get("thumbnail_time_seconds",1.1)))
         self.combined_video_bitrate=tk.StringVar(value=str(combined_cfg.get("video_bitrate_kbps",27500)))
+        self.combined_gpu_encoding=tk.BooleanVar(value=bool(combined_cfg.get("use_gpu_encoding",False)))
         full_cfg=cfg.get("full_match",{})
         self.full_intro1=tk.StringVar(value=str(full_cfg.get("intro_1",combined_cfg.get("intro_1",""))))
         self.full_intro2=tk.StringVar(value=str(full_cfg.get("intro_2",combined_cfg.get("intro_2",""))))
@@ -119,6 +119,10 @@ class Suite(tk.Tk):
         self.full_eta=tk.StringVar(value="Remaining: estimating…")
         self.preview_jobs=[]
         self._highlight_started_at=None
+        self.clip_cancel = threading.Event()
+        self.combined_cancel = threading.Event()
+        self.full_cancel = threading.Event()
+        self._last_combined_logged_pct = -1
         self._full_timer_running=False
         self.export_elapsed=tk.StringVar(value="Elapsed: 00:00")
         self.export_eta=tk.StringVar(value="Remaining: estimating…")
@@ -237,8 +241,11 @@ class Suite(tk.Tk):
         action_row=ttk.Frame(hi); action_row.pack(fill="x",pady=7)
         ttk.Button(action_row,text="Preview planned highlights",command=self._preview_highlights).pack(side="left")
         ttk.Button(action_row,text="Play selected preview",command=self._play_highlight_preview).pack(side="left",padx=8)
+        ttk.Button(action_row,text="Edit marker points…",command=self._edit_marker_points).pack(side="left",padx=8)
         self.make_btn=ttk.Button(action_row,text="Create highlight clips",command=self._make_highlights)
         self.make_btn.pack(side="left")
+        self.stop_clip_btn=ttk.Button(action_row,text="Stop clips",command=self._stop_clip_generation,state="disabled")
+        self.stop_clip_btn.pack(side="left",padx=(8,0))
         ttk.Label(hi,text="Planned clips (preview before generating)").pack(anchor="w",pady=(3,2))
         self.preview_tree=ttk.Treeview(hi,columns=("number","start","end","markers"),show="headings",height=6)
         for col,label,width in (("number","Clip #",65),("start","Start",110),("end","End",110),("markers","Markers merged",130)):
@@ -262,6 +269,8 @@ class Suite(tk.Tk):
         export_row=ttk.Frame(hi); export_row.pack(fill="x",pady=3)
         self.export_btn=ttk.Button(export_row,text="Export combined highlights",command=self._export_combined)
         self.export_btn.pack(side="left")
+        self.stop_export_btn=ttk.Button(export_row,text="Stop highlights",command=self._stop_combined_export,state="disabled")
+        self.stop_export_btn.pack(side="left",padx=8)
         ttk.Progressbar(hi,maximum=100,variable=self.export_progress).pack(fill="x",pady=4)
         export_timing=ttk.Frame(hi); export_timing.pack(fill="x")
         ttk.Label(export_timing,textvariable=self.export_elapsed).pack(side="left")
@@ -292,8 +301,11 @@ class Suite(tk.Tk):
         ttk.Separator(prod).pack(fill="x",pady=8)
         ttk.Label(prod,text="Full Match export",font=("Segoe UI",12,"bold")).pack(anchor="w")
         ttk.Label(prod,text="Configure intros, outro, audio and output quality in Settings → Full Match Generation.",wraplength=1100).pack(anchor="w",pady=(4,8))
-        self.full_export_btn=ttk.Button(prod,text="Export Full Match",command=self._export_full_match)
-        self.full_export_btn.pack(anchor="w",pady=5)
+        full_action_row=ttk.Frame(prod); full_action_row.pack(anchor="w",fill="x",pady=5)
+        self.full_export_btn=ttk.Button(full_action_row,text="Export Full Match",command=self._export_full_match)
+        self.full_export_btn.pack(side="left")
+        self.full_stop_btn=ttk.Button(full_action_row,text="Stop Full Match",command=self._stop_full_match,state="disabled")
+        self.full_stop_btn.pack(side="left",padx=8)
         self.full_percent_label=ttk.Label(prod,text="0%",font=("Segoe UI",11,"bold")); self.full_percent_label.pack(anchor="e")
         self.full_progressbar=ttk.Progressbar(prod,maximum=100,variable=self.full_progress,mode="determinate")
         self.full_progressbar.pack(fill="x",pady=4)
@@ -408,16 +420,15 @@ class Suite(tk.Tk):
             ("Merge gap (seconds)",self.highlight_merge_gap),
             ("Track matching tolerance (seconds)",self.highlight_track_delta),
             ("Highlight output folder",self.highlight_output_folder),
-            ("Marker types (comma-separated)",self.highlight_marker_types),
         ]
         for row,(label,var) in enumerate(setting_rows,start=1):
             ttk.Label(hi_settings,text=label).grid(row=row,column=0,sticky="w",pady=5)
             ttk.Entry(hi_settings,textvariable=var,width=42).grid(row=row,column=1,sticky="ew",padx=8,pady=5)
-        ttk.Checkbutton(hi_settings,text="Include start markers",variable=self.highlight_include_start).grid(row=7,column=1,sticky="w",pady=4)
-        ttk.Checkbutton(hi_settings,text="Require Falcon track file",variable=self.highlight_require_track).grid(row=8,column=1,sticky="w",pady=4)
-        ttk.Checkbutton(hi_settings,text="Overwrite existing highlight clips",variable=self.highlight_overwrite).grid(row=9,column=1,sticky="w",pady=4)
-        ttk.Label(hi_settings,text="Merge gap 8 means a following marker within 8 seconds after the current clip end is merged into the same clip.",wraplength=750).grid(row=10,column=0,columnspan=3,sticky="w",pady=(8,12))
-        ttk.Button(hi_settings,text="Save highlight settings",command=self._save_highlight_settings).grid(row=11,column=1,sticky="w",pady=6)
+        ttk.Checkbutton(hi_settings,text="Include start markers",variable=self.highlight_include_start).grid(row=6,column=1,sticky="w",pady=4)
+        ttk.Checkbutton(hi_settings,text="Require Falcon track file",variable=self.highlight_require_track).grid(row=7,column=1,sticky="w",pady=4)
+        ttk.Checkbutton(hi_settings,text="Overwrite existing highlight clips",variable=self.highlight_overwrite).grid(row=8,column=1,sticky="w",pady=4)
+        ttk.Label(hi_settings,text="Falcon click markers are used to plan clips. A start marker can optionally be included.",wraplength=750).grid(row=9,column=0,columnspan=3,sticky="w",pady=(8,12))
+        ttk.Button(hi_settings,text="Save highlight settings",command=self._save_highlight_settings).grid(row=10,column=1,sticky="w",pady=6)
         hi_settings.columnconfigure(1,weight=1)
 
         ttk.Label(export_settings,text="Combined highlights export settings",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
@@ -434,6 +445,7 @@ class Suite(tk.Tk):
         ttk.Checkbutton(export_settings,text="Enable background music",variable=self.combined_music_enabled).grid(row=5,column=1,sticky="w",pady=4)
         ttk.Checkbutton(export_settings,text="Include original match audio",variable=self.combined_original_audio).grid(row=6,column=1,sticky="w",pady=4)
         ttk.Checkbutton(export_settings,text="Delete individual clips after successful export",variable=self.combined_cleanup).grid(row=7,column=1,sticky="w",pady=4)
+        ttk.Checkbutton(export_settings,text="Try NVIDIA GPU (NVENC) for final video encoding (optional)",variable=self.combined_gpu_encoding).grid(row=8,column=1,sticky="w",pady=4)
         export_numeric=[
             ("Transition type",self.combined_transition,["Cross dissolve","Fade through black","Slide left","Slide right","Zoom in","Wipe","None"]),
             ("Transition duration (seconds)",self.combined_transition_seconds,None),
@@ -442,14 +454,14 @@ class Suite(tk.Tk):
             ("JPG thumbnail capture time (seconds)",self.combined_thumbnail_time,None),
             ("Target H.264 video bitrate (kbps)",self.combined_video_bitrate,None),
         ]
-        for row,(label,var,choices) in enumerate(export_numeric,start=8):
+        for row,(label,var,choices) in enumerate(export_numeric,start=9):
             ttk.Label(export_settings,text=label).grid(row=row,column=0,sticky="w",pady=5)
             if choices:
                 ttk.Combobox(export_settings,textvariable=var,state="readonly",values=choices).grid(row=row,column=1,sticky="w",padx=8)
             else:
                 ttk.Entry(export_settings,textvariable=var,width=14).grid(row=row,column=1,sticky="w",padx=8)
-        ttk.Label(export_settings,text="Default video bitrate is 27,500 kbps (27.5 Mbps), with a 30 Mbps peak limit. Audio is AAC 192 kbps at 44.1 kHz. This is designed to keep 4K output near your previous CapCut file sizes.",wraplength=850).grid(row=14,column=0,columnspan=3,sticky="w",pady=(8,10))
-        ttk.Button(export_settings,text="Save combined export settings",command=self._save_combined_settings).grid(row=15,column=1,sticky="w",pady=6)
+        ttk.Label(export_settings,text="Default video bitrate is 27,500 kbps (27.5 Mbps), with a 30 Mbps peak limit. Audio is AAC 192 kbps at 44.1 kHz. GPU encoding is off by default to preserve the existing libx264 output. Enable it to test NVENC: only final H.264 encoding moves to the GPU; transitions, scaling and audio mixing stay on the CPU. Encoder quality can differ, so compare the result before adopting it.",wraplength=850).grid(row=15,column=0,columnspan=3,sticky="w",pady=(8,10))
+        ttk.Button(export_settings,text="Save combined export settings",command=self._save_combined_settings).grid(row=16,column=1,sticky="w",pady=6)
         export_settings.columnconfigure(1,weight=1)
 
         ttk.Label(full_settings,text="Full Match export settings",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
@@ -574,6 +586,7 @@ class Suite(tk.Tk):
                 "music_fade_out":fade,
                 "thumbnail_time_seconds":thumb,
                 "video_bitrate_kbps":bitrate,
+                "use_gpu_encoding":self.combined_gpu_encoding.get(),
             }
             cfg["video_base_name"]=self.video_base_name.get().strip()
             write_config(cfg)
@@ -588,11 +601,9 @@ class Suite(tk.Tk):
             after=float(self.highlight_after.get())
             merge_gap=float(self.highlight_merge_gap.get())
             track_delta=float(self.highlight_track_delta.get())
-            marker_types=[x.strip() for x in self.highlight_marker_types.get().split(",") if x.strip()]
             if before < 0 or after < 0: raise ValueError("Before/after times cannot be negative.")
             if merge_gap < 0: raise ValueError("Merge gap cannot be negative.")
             if track_delta < 0: raise ValueError("Track matching tolerance cannot be negative.")
-            if not marker_types: raise ValueError("Enter at least one marker type.")
             cfg=read_config()
             hi=dict(cfg.get("highlights",{}))
             hi.update({
@@ -600,7 +611,7 @@ class Suite(tk.Tk):
                 "highlight_merge_gap_seconds":merge_gap,
                 "track_max_match_delta_seconds":track_delta,
                 "output_folder":self.highlight_output_folder.get().strip() or "Highlights Clips",
-                "marker_types":marker_types,
+                "marker_types":["click"],
                 "include_start_marker":self.highlight_include_start.get(),
                 "require_track_file":self.highlight_require_track.get(),
                 "overwrite":self.highlight_overwrite.get(),
@@ -646,8 +657,8 @@ class Suite(tk.Tk):
         write_config(cfg)
         return raw
 
-    def _on_download_complete(self,destination,downloaded_files):
-        """Select the latest successfully downloaded MP4 for Highlight Generation."""
+    def _on_download_complete(self,destination,downloaded_files,errors=0):
+        """Select the latest successfully downloaded MP4 and notify the user."""
         candidates=[]
         for value in downloaded_files or []:
             path=Path(value)
@@ -665,16 +676,33 @@ class Suite(tk.Tk):
             self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
             self.clip_status.set(f"Ready to preview and create highlights from {latest.name}")
             self._log_event("INFO",f"Downloaded recording selected for both Highlight Generation and Full Match: {latest}")
+            names="\n".join(path.name for _,path in sorted(candidates,key=lambda item:item[0],reverse=True)[:5])
+            more=f"\n…and {len(candidates)-5} more" if len(candidates)>5 else ""
+            message=(f"Successfully downloaded {len(candidates)} recording(s).\n\n{names}{more}\n\nDestination:\n{destination}\n\nThe latest recording has been selected in Highlight Generation and Full Match.")
         else:
             self.status.set(f"Download operation finished. Files are in: {destination}")
+            message=(f"No recording files were completed.\n\nDestination:\n{destination}\n\nCheck the Camera Download tab and Logs for details.")
+        if errors:
+            message += f"\n\n{errors} recording(s) reported errors. Check the Camera Download status and Logs."
+            messagebox.showwarning("Download finished with errors",message)
+        elif candidates:
+            messagebox.showinfo("Download complete",message)
+        else:
+            messagebox.showwarning("Download finished",message)
 
     def _on_app_close(self):
         panel=self.downloader_panel
-        if panel is not None and panel.worker and panel.worker.is_alive():
-            if not messagebox.askyesno("Exit", "A camera scan or download is still running. Stop it and close the suite?"):
+        active_camera=bool(panel is not None and panel.worker and panel.worker.is_alive())
+        active_clips=hasattr(self,"clip_cancel") and self.make_btn is not None and str(self.make_btn.cget("state"))=="disabled"
+        active_combined=hasattr(self,"combined_cancel") and self.export_btn is not None and str(self.export_btn.cget("state"))=="disabled"
+        active_full=hasattr(self,"full_cancel") and self.full_export_btn is not None and str(self.full_export_btn.cget("state"))=="disabled"
+        if active_camera or active_clips or active_combined or active_full:
+            if not messagebox.askyesno("Exit", "An operation is still running. Stop active work and close the suite?"):
                 return
-            panel.cancel.set()
-            panel.worker.join(timeout=5)
+            if active_camera: panel.cancel.set()
+            if active_clips: self.clip_cancel.set()
+            if active_combined: self.combined_cancel.set()
+            if active_full: self.full_cancel.set()
         self.destroy()
 
     def _browse_video(self):
@@ -686,7 +714,9 @@ class Suite(tk.Tk):
         p=Path(self.video.get()).expanduser()
         if not p.is_file():
             messagebox.showerror("Select a recording","Choose an existing MP4 recording first."); return
+        self.clip_cancel.clear()
         self.make_btn.configure(state="disabled")
+        self.stop_clip_btn.configure(state="normal")
         self.clip_progress.set(0); self.overall_progress.set(0)
         self._highlight_started_at=time.monotonic()
         self.clip_status.set("Validating Falcon sidecars…"); self.status.set("Creating highlight clips…")
@@ -699,13 +729,26 @@ class Suite(tk.Tk):
             try:
                 mod=load_highlights()
                 code=mod.run(p.resolve(),CONFIG_PATH,None,False,progress_callback=progress,
-                             log_callback=lambda message:self._log_event("INFO",f"Highlight Generation: {message}"))
+                             log_callback=lambda message:self._log_event("INFO",f"Highlight Generation: {message}"),
+                             cancel_event=self.clip_cancel)
                 self._log_event("INFO",f"Highlight generation worker returned code {code}.")
                 self.after(0,lambda:self._finished(code,None))
             except Exception as e:
-                self._log_event("ERROR",f"Highlight generation failed: {e}")
-                self.after(0,lambda err=str(e):self._finished(1,err))
+                if e.__class__.__name__ == "HighlightsCancelled":
+                    self._log_event("INFO", "Individual highlight clip generation cancelled by user.")
+                    self.after(0,lambda:self._finished(-2,None,cancelled=True))
+                else:
+                    self._log_event("ERROR",f"Highlight generation failed: {e}")
+                    self.after(0,lambda err=str(e):self._finished(1,err))
         threading.Thread(target=worker,daemon=True).start()
+
+    def _stop_clip_generation(self):
+        if not self.clip_cancel.is_set():
+            self.clip_cancel.set()
+            self.clip_status.set("Stopping clip generation…")
+            self.status.set("Stopping individual highlight clips…")
+            self.stop_clip_btn.configure(state="disabled")
+            self._log_event("INFO", "Stop requested for individual highlight clip generation.")
 
     def _save_full_settings(self, show_confirmation=True):
         try:
@@ -781,7 +824,8 @@ class Suite(tk.Tk):
             self.full_progressbar.stop()
             self.full_progressbar.configure(mode="determinate")
             self._full_progress_indeterminate=False
-        self.full_export_btn.configure(state="disabled"); self.full_progress.set(0)
+        self.full_cancel.clear()
+        self.full_export_btn.configure(state="disabled"); self.full_stop_btn.configure(state="normal"); self.full_progress.set(0)
         self.full_percent_label.configure(text="0%"); self.full_status.set("Starting Full Match export…")
         self.full_detail.set("The exporter reports progress for each preparation, joining and audio stage."); self.full_elapsed.set("Elapsed: 00:00"); self.full_eta.set("Remaining: estimating…")
         def progress(value,message=None,elapsed=None,remaining=None,detail=None):
@@ -849,12 +893,27 @@ class Suite(tk.Tk):
             try:
                 spec=importlib.util.spec_from_file_location("falcon_full_match_export",ROOT/"falcon_full_match_export.py")
                 mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
-                result=mod.export(source,output,settings,progress=progress,status=lambda m:self.after(0,lambda:self.full_status.set(m)),log=lambda m:self._log_event("DEBUG",m))
+                def full_match_log(message):
+                    level = "WARNING" if (str(message).startswith("WARNING:") or
+                                           "nvenc compatibility diagnosis" in str(message).lower()) else "DEBUG"
+                    self._log_event(level, message)
+                result=mod.export(source,output,settings,progress=progress,status=lambda m:self.after(0,lambda:self.full_status.set(m)),log=full_match_log,cancel_event=self.full_cancel)
                 self.after(0,lambda:self._full_match_finished(result,None))
             except Exception as exc:
-                self._log_event("ERROR", f"Full Match export failed: {exc}")
-                self.after(0,lambda err=str(exc):self._full_match_finished(None,err))
+                if exc.__class__.__name__ == "FullMatchExportCancelled":
+                    self._log_event("INFO", "Full Match generation cancelled by user.")
+                    self.after(0,lambda:self._full_match_finished(None,None,cancelled=True))
+                else:
+                    self._log_event("ERROR", f"Full Match export failed: {exc}")
+                    self.after(0,lambda err=str(exc):self._full_match_finished(None,err))
         threading.Thread(target=worker,daemon=True).start()
+
+    def _stop_full_match(self):
+        if not self.full_cancel.is_set():
+            self.full_cancel.set()
+            self.full_status.set("Stopping Full Match generation…")
+            self.full_stop_btn.configure(state="disabled")
+            self._log_event("INFO", "Stop requested for Full Match generation.")
 
     def _tick_full_elapsed(self):
         if not getattr(self,"_full_timer_running",False):
@@ -868,13 +927,21 @@ class Suite(tk.Tk):
         seconds=max(0,int(seconds)); h,rem=divmod(seconds,3600); m,s=divmod(rem,60)
         return f"{h:02d}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
 
-    def _full_match_finished(self,result,error):
+    def _full_match_finished(self,result,error,cancelled=False):
         self._full_timer_running=False
         if self._full_progress_indeterminate:
             self.full_progressbar.stop()
             self.full_progressbar.configure(mode="determinate")
             self._full_progress_indeterminate=False
         self.full_export_btn.configure(state="normal")
+        self.full_stop_btn.configure(state="disabled")
+        if cancelled:
+            self.full_status.set("Full Match generation stopped.")
+            self.full_eta.set("Stopped")
+            self.full_progress.set(0)
+            self.full_percent_label.configure(text="Stopped")
+            self.status.set("Full Match generation stopped by user.")
+            return
         if error:
             self.full_status.set("Full Match export failed."); self.full_eta.set("Remaining: —"); self._log_event("ERROR", f"Full Match failed: {error}")
             messagebox.showerror("Full Match export failed",error)
@@ -939,27 +1006,139 @@ class Suite(tk.Tk):
             else: subprocess.Popen(["xdg-open",str(path)])
         except Exception as exc: messagebox.showerror("Could not open",str(exc))
 
+    @staticmethod
+    def _parse_marker_time(text):
+        value=str(text).strip()
+        if not value:
+            raise ValueError("Enter a marker time.")
+        if ":" not in value:
+            seconds=float(value)
+        else:
+            parts=value.split(":")
+            if len(parts) != 3:
+                raise ValueError("Use seconds or HH:MM:SS.mmm.")
+            hours=int(parts[0]); minutes=int(parts[1]); seconds=float(parts[2])
+            if hours < 0 or not 0 <= minutes < 60 or not 0 <= seconds < 60:
+                raise ValueError("Marker time must be a valid HH:MM:SS.mmm value.")
+            seconds=hours*3600+minutes*60+seconds
+        if seconds < 0:
+            raise ValueError("Marker time cannot be negative.")
+        return round(seconds,3)
+
+    def _edit_marker_points(self):
+        video=Path(self.video.get()).expanduser()
+        if not video.is_file():
+            messagebox.showerror("Select a recording","Choose the Falcon MP4 first."); return
+        try:
+            mod=load_highlights()
+            cfg,events,side,edits_path=mod.load_marker_events(video,CONFIG_PATH)
+            cfg["marker_types"]=["click"]
+        except Exception as exc:
+            self._log_event("ERROR",f"Could not load marker points for editing: {exc}")
+            messagebox.showerror("Could not load marker points",str(exc)); return
+
+        win=tk.Toplevel(self); win.title("Edit marker points"); win.transient(self); win.geometry("620x470"); win.minsize(520,360)
+        body=ttk.Frame(win,padding=12); body.pack(fill="both",expand=True)
+        ttk.Label(body,text=video.name,font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(body,text="Changes are saved to a separate marker-edit file. The original Falcon .mark file is not changed.",wraplength=570).pack(anchor="w",pady=(0,8))
+        tree=ttk.Treeview(body,columns=("index","time"),show="headings",selectmode="browse")
+        for col,label,width in (("index","Marker",110),("time","Time",220)):
+            tree.heading(col,text=label); tree.column(col,width=width,anchor="center")
+        tree.pack(fill="both",expand=True)
+        state={"events":[dict(x) for x in events]}
+        def fmt(seconds):
+            return mod.format_time(float(seconds))
+        def refresh(select_id=None):
+            for item in tree.get_children(): tree.delete(item)
+            for item in sorted(state["events"],key=lambda x:(x["time_seconds"],x["marker_index"])):
+                tree.insert("","end",iid=str(item["marker_index"]),values=(item["marker_index"],fmt(item["time_seconds"])))
+            if select_id is not None and tree.exists(str(select_id)):
+                tree.selection_set(str(select_id)); tree.see(str(select_id))
+        def selected_event():
+            selected=tree.selection()
+            if not selected: return None
+            try: marker_id=int(selected[0])
+            except ValueError: return None
+            return next((x for x in state["events"] if int(x["marker_index"])==marker_id),None)
+        def edit_selected():
+            event=selected_event()
+            if event is None:
+                messagebox.showinfo("Select a marker","Select a marker point to edit.",parent=win); return
+            marker_time=simpledialog.askstring("Edit marker time","Enter seconds or HH:MM:SS.mmm:",initialvalue=fmt(event["time_seconds"]),parent=win)
+            if marker_time is None: return
+            try: seconds=self._parse_marker_time(marker_time)
+            except ValueError as exc:
+                messagebox.showerror("Invalid marker time",str(exc),parent=win); return
+            event["time_seconds"]=seconds; refresh(event["marker_index"])
+        def add_marker():
+            marker_time=simpledialog.askstring("Add click marker","Enter seconds or HH:MM:SS.mmm:",parent=win)
+            if marker_time is None: return
+            try: seconds=self._parse_marker_time(marker_time)
+            except ValueError as exc:
+                messagebox.showerror("Invalid marker time",str(exc),parent=win); return
+            marker_id=max([int(x["marker_index"]) for x in state["events"]] or [0])+1
+            state["events"].append({"marker_index":marker_id,"type":"click","time_seconds":seconds}); refresh(marker_id)
+        def remove_marker():
+            event=selected_event()
+            if event is None: return
+            state["events"]=[x for x in state["events"] if x is not event]; refresh()
+        def save_markers():
+            if not state["events"]:
+                messagebox.showerror("No marker points","At least one marker point is required. Add a marker or restore the original points before saving.",parent=win)
+                return
+            try:
+                mod.save_marker_events(edits_path,state["events"])
+                self._log_event("INFO",f"Saved {len(state['events'])} edited marker point(s): {edits_path}")
+                preview_ok=self._preview_highlights()
+                if preview_ok:
+                    messagebox.showinfo("Marker points saved",f"Saved {len(state['events'])} edited marker points and refreshed the planned clips ({len(self.preview_jobs)} planned).\n\nThe original Falcon .mark file is unchanged.",parent=win)
+                else:
+                    self.clip_status.set("Marker edits saved, but the planned-clips preview could not be refreshed. Check the error and try Preview planned highlights.")
+            except Exception as exc:
+                messagebox.showerror("Could not save markers",str(exc),parent=win)
+        def restore_original():
+            if not edits_path.exists():
+                messagebox.showinfo("Original markers","No marker override exists; the original Falcon markers are already active.",parent=win); return
+            if not messagebox.askyesno("Restore original markers","Delete the edited marker overlay and use the original Falcon .mark file again?",parent=win): return
+            try:
+                edits_path.unlink(); self._log_event("INFO",f"Removed edited marker overlay: {edits_path}")
+                state["events"]=[dict(x) for x in mod.parse_mark_file(side["mark"],cfg)]; refresh()
+                if self._preview_highlights():
+                    messagebox.showinfo("Original markers restored",f"Original Falcon markers restored and the planned clips have been refreshed ({len(self.preview_jobs)} planned).",parent=win)
+                else:
+                    self.clip_status.set("Original Falcon markers restored, but the preview could not be refreshed. Check the error and try Preview planned highlights.")
+            except Exception as exc:
+                messagebox.showerror("Could not restore markers",str(exc),parent=win)
+        actions=ttk.Frame(body); actions.pack(fill="x",pady=(10,0))
+        ttk.Button(actions,text="Edit time",command=edit_selected).pack(side="left")
+        ttk.Button(actions,text="Add click marker",command=add_marker).pack(side="left",padx=5)
+        ttk.Button(actions,text="Remove",command=remove_marker).pack(side="left")
+        ttk.Button(actions,text="Restore original",command=restore_original).pack(side="left",padx=5)
+        ttk.Button(actions,text="Save marker edits",command=save_markers).pack(side="right")
+        refresh()
+
     def _preview_highlights(self):
         video=Path(self.video.get()).expanduser()
-        if not video.is_file(): messagebox.showerror("Select a recording","Choose the Falcon MP4 first."); return
+        if not video.is_file(): messagebox.showerror("Select a recording","Choose the Falcon MP4 first."); return False
         try:
-            mod=load_highlights(); cfg=mod.load_config(CONFIG_PATH)
-            side=mod.sidecar_paths(video)
-            if not side["mark"].is_file(): raise mod.FalconHighlightsError(f"Marker file not found: {side['mark']}")
-            events=mod.parse_mark_file(side["mark"],cfg)
+            mod=load_highlights(); cfg,events,side,edits_path=mod.load_marker_events(video,CONFIG_PATH)
+            cfg["marker_types"]=["click"]
+            events=[event for event in events if event.get("type")=="click" or (event.get("type")=="start" and cfg.get("include_start_marker",False))]
             if side["track"].is_file():
                 points,_,_=mod.read_track_file(side["track"],cfg); events=mod.match_markers_to_track(events,points,cfg["track_max_match_delta_seconds"])
             elif cfg.get("require_track_file",True): raise mod.FalconHighlightsError(f"Track file not found: {side['track']}")
-            duration=mod.probe_video_duration(video); self.preview_jobs=mod.build_clip_jobs(video,events,duration,cfg)
+            duration=mod.probe_video_duration(video); self.preview_jobs=mod.build_clip_jobs(video,events,duration,cfg,log=lambda m:self._log_event("WARNING",m))
             for item in self.preview_tree.get_children(): self.preview_tree.delete(item)
             for job in self.preview_jobs:
                 self.preview_tree.insert("","end",iid=str(job["clip_number"]),values=(job["clip_number"],mod.format_time(job["clip_start_seconds"]),mod.format_time(job["clip_end_seconds"]),job.get("merged_marker_count",1)))
             self.clip_status.set(f"Preview ready: {len(self.preview_jobs)} planned clips after merging markers.")
             self.status.set(f"Loaded {len(self.preview_jobs)} planned highlight previews.")
             self._log_event("INFO",f"Highlight preview created for {video}: {len(self.preview_jobs)} planned clips.")
+            return True
         except Exception as exc:
             self._log_event("ERROR",f"Could not preview highlights for {video}: {exc}")
             messagebox.showerror("Could not preview highlights",str(exc))
+            return False
 
     def _play_highlight_preview(self):
         selected=self.preview_tree.selection()
@@ -983,7 +1162,8 @@ class Suite(tk.Tk):
             "music_fade_out":5,"original_audio_enabled":True,
             "transition":"Cross dissolve","transition_seconds":0.5,
             "delete_clips_after_export":False,"preset":"veryfast","crf":18,
-            "thumbnail_time_seconds":1.1,"video_bitrate_kbps":27500
+            "thumbnail_time_seconds":1.1,"video_bitrate_kbps":27500,
+            "use_gpu_encoding":False
         }
         saved=cfg.get("combined_highlights",{})
         return {**defaults,**(saved if isinstance(saved,dict) else {})}
@@ -998,7 +1178,7 @@ class Suite(tk.Tk):
         clips_dir=match_root/"Highlights Clips"
         clips=sorted(clips_dir.glob("*.mp4"))
         if not clips:
-            messagebox.showerror("No highlight clips",f"No individual clips found in:\\n{clips_dir}\\n\\nCreate the highlight clips first."); return
+            messagebox.showerror("No highlight clips",f"No individual clips found in:\n{clips_dir}\n\nCreate the highlight clips first."); return
         settings=self._combined_config()
         base_name=self.video_base_name.get().strip()
         if not base_name:
@@ -1008,13 +1188,20 @@ class Suite(tk.Tk):
         cfg=read_config(); cfg["video_base_name"]=base_name; write_config(cfg)
         output=match_root/(f"Highlights - {Path(base_name).stem}.mp4")
         if output.exists() and not messagebox.askyesno("Overwrite combined video",f"{output.name} already exists. Replace it?"): return
+        self.combined_cancel.clear()
+        self._last_combined_logged_pct = -5  # reset progress-log milestones for every export
         self.export_btn.configure(state="disabled")
+        self.stop_export_btn.configure(state="normal")
         self.export_progress.set(0)
         self._combined_started_at=time.monotonic()
         self.export_elapsed.set("Elapsed: 00:00"); self.export_eta.set("Remaining: estimating…")
         self.status.set("Exporting combined highlights…")
         self.export_status.set("Starting export…")
         def progress(value,message=None):
+            pct=max(0,min(100,int(value*100)))
+            if pct >= self._last_combined_logged_pct + 5 or pct == 100:
+                self._last_combined_logged_pct=pct
+                self._log_event("INFO",f"Combined Highlights progress: {pct}%" + (f" — {message}" if message else ""))
             def apply():
                 self.export_progress.set(value*100)
                 elapsed=max(0,time.monotonic()-getattr(self,"_combined_started_at",time.monotonic()))
@@ -1029,21 +1216,40 @@ class Suite(tk.Tk):
                 if message: self.export_status.set(message)
             self.after(0,apply)
         def status(message):
-            self._log_event("INFO",f"Combined Highlights: {message}")
+            level="WARNING" if str(message).lstrip().upper().startswith("WARNING:") else "INFO"
+            self._log_event(level,f"Combined Highlights: {message}")
             self.after(0,lambda m=message:self.export_status.set(m))
         def worker():
             try:
                 spec=importlib.util.spec_from_file_location("falcon_combined_export",ROOT/"falcon_combined_export.py")
                 mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
-                result=mod.export(clips_dir,output,settings,progress=progress,status=status)
+                result=mod.export(clips_dir,output,settings,progress=progress,status=status,cancel_event=self.combined_cancel)
                 self.after(0,lambda:self._combined_finished(result,None))
             except Exception as e:
-                self._log_event("ERROR",f"Combined Highlights export failed: {e}")
-                self.after(0,lambda err=str(e):self._combined_finished(None,err))
+                if e.__class__.__name__ == "ExportCancelled":
+                    self._log_event("INFO", "Combined Highlights export cancelled by user.")
+                    self.after(0,lambda:self._combined_finished(None,None,cancelled=True))
+                else:
+                    self._log_event("ERROR",f"Combined Highlights export failed: {e}")
+                    self.after(0,lambda err=str(e):self._combined_finished(None,err))
         threading.Thread(target=worker,daemon=True).start()
 
-    def _combined_finished(self,result,error):
+    def _stop_combined_export(self):
+        if not self.combined_cancel.is_set():
+            self.combined_cancel.set()
+            self.export_status.set("Stopping combined highlights export…")
+            self.stop_export_btn.configure(state="disabled")
+            self._log_event("INFO", "Stop requested for combined highlights export.")
+
+    def _combined_finished(self,result,error,cancelled=False):
         self.export_btn.configure(state="normal")
+        self.stop_export_btn.configure(state="disabled")
+        if cancelled:
+            self.export_status.set("Export stopped.")
+            self.export_eta.set("Stopped")
+            self.status.set("Combined highlights export stopped by user.")
+            self._log_event("INFO", "Combined highlights export stopped; incomplete output removed.")
+            return
         if error:
             self.export_status.set("Export failed — see error message.")
             self.status.set("Combined highlights export failed.")
@@ -1066,8 +1272,15 @@ class Suite(tk.Tk):
         self.clip_elapsed.set("Elapsed: "+self._format_clock(elapsed))
         self.clip_eta.set("Estimated remaining: "+self._format_clock(remaining) if remaining is not None else "Remaining: estimating…")
 
-    def _finished(self,code,error):
+    def _finished(self,code,error,cancelled=False):
         self.make_btn.configure(state="normal")
+        self.stop_clip_btn.configure(state="disabled")
+        if cancelled:
+            self.clip_status.set("Clip generation stopped. Completed clips were retained; the partial clip was removed.")
+            self.clip_eta.set("Stopped")
+            self.status.set("Individual highlight clip generation stopped by user.")
+            self._log_event("INFO", "Individual clip generation stopped; completed clips retained and partial clip removed.")
+            return
         if error:
             self.status.set("Highlight generation failed."); self.clip_status.set("Highlight generation failed.")
             self.clip_eta.set("Remaining: —")
@@ -1098,7 +1311,7 @@ class Suite(tk.Tk):
             self._log_event("INFO",f"Highlight generation completed: {len(self.preview_jobs) if self.preview_jobs else 'planned'} clips; output={out}{summary}")
             messagebox.showinfo("Highlights complete",f"Highlight clips processed.{summary}\n\nOutput folder:\n{out}")
         else:
-            self.status.set("Highlight generation reported an error. See console output.")
+            self.status.set("Highlight generation reported an error. See the Logs tab.")
 
 if __name__=="__main__":
     Suite().mainloop()

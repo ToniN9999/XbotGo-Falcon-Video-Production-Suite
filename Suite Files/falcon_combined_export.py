@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Single-pass, source-profile-aware FFmpeg exporter for Falcon highlights."""
 from __future__ import annotations
-import json, math, shutil, subprocess
+import json, math, shutil, subprocess, threading, queue, os, time, tempfile
 from fractions import Fraction
 from pathlib import Path
 
@@ -18,11 +18,44 @@ TRANSITIONS = {
 class ExportError(Exception):
     pass
 
+
+class ExportCancelled(ExportError):
+    """Raised when the user stops combined-highlight rendering."""
+    pass
+
+
+_CANCEL_CONTEXT = threading.local()
+
+def _check_cancelled():
+    event = getattr(_CANCEL_CONTEXT, "event", None)
+    if event is not None and event.is_set():
+        raise ExportCancelled("Combined highlights export stopped by user.")
+
 def _run(cmd):
-    p = subprocess.run(cmd, capture_output=True, text=True)
-    if p.returncode:
-        raise ExportError((p.stderr or p.stdout or "FFmpeg failed").strip()[-5000:])
-    return p.stdout.strip()
+    """Run short FFmpeg/FFprobe commands while keeping the Stop button responsive."""
+    _check_cancelled()
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, encoding="utf-8", errors="replace")
+    try:
+        while True:
+            _check_cancelled()
+            try:
+                stdout, stderr = proc.communicate(timeout=0.25)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+    except ExportCancelled:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+        raise
+    if proc.returncode:
+        raise ExportError((stderr or stdout or "FFmpeg failed").strip()[-5000:])
+    return stdout.strip()
 
 def _probe(path):
     ffprobe = shutil.which("ffprobe")
@@ -97,13 +130,39 @@ def _progress(progress, value, message):
         except TypeError: progress(max(0.0, min(1.0, value)))
 
 def _execute(cmd, expected_duration, progress=None, phase="Rendering"):
+    _check_cancelled()
     cmd = list(cmd)
     cmd[1:1] = ["-loglevel", "error"]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             text=True, bufsize=1)
+    lines = queue.Queue()
+    stderr_parts = []
+    def read_stdout():
+        try:
+            for line in proc.stdout:
+                lines.put(line)
+        finally:
+            lines.put(None)
+    def read_stderr():
+        try:
+            stderr_parts.extend(proc.stderr.readlines())
+        except Exception:
+            pass
+    stdout_thread = threading.Thread(target=read_stdout, daemon=True)
+    stderr_thread = threading.Thread(target=read_stderr, daemon=True)
+    stdout_thread.start(); stderr_thread.start()
     last = -1
+    done = False
     try:
-        for line in proc.stdout:
+        while not done or proc.poll() is None:
+            _check_cancelled()
+            try:
+                line = lines.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if line is None:
+                done = True
+                continue
             if line.startswith("out_time_ms="):
                 try:
                     frac = min(0.995, max(0.0, int(line.split("=", 1)[1]) /
@@ -114,12 +173,36 @@ def _execute(cmd, expected_duration, progress=None, phase="Rendering"):
                         last = pct
                 except (ValueError, ZeroDivisionError):
                     pass
-        stderr = proc.stderr.read()
         code = proc.wait()
+    except ExportCancelled:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill(); proc.wait()
+        # FFmpeg writes directly to the final MP4; do not leave a truncated file.
+        try:
+            Path(str(cmd[-1])).unlink()
+        except (OSError, TypeError):
+            pass
+        raise
     finally:
         if proc.poll() is None:
             proc.kill()
+        try: proc.wait(timeout=1)
+        except Exception: pass
+        stdout_thread.join(timeout=1)
+        stderr_thread.join(timeout=1)
+        for stream in (proc.stdout, proc.stderr):
+            try: stream.close()
+            except Exception: pass
+    stderr = "".join(stderr_parts)
     if code:
+        try:
+            Path(str(cmd[-1])).unlink()
+        except OSError:
+            pass
         raise ExportError((stderr or "FFmpeg failed").strip()[-5000:])
 
 def _profile(infos):
@@ -139,8 +222,82 @@ def _video_filter(input_index, label, width, height, fps):
             f"fps={fps.numerator}/{fps.denominator},setsar=1,format=yuv420p,settb=AVTB"
             f"[{label}]")
 
-def export(clips_dir: Path, output: Path, settings: dict, progress=None, status=None):
+
+def _nvenc_smoke_test(source, width, height, fps, video_bitrate, maxrate, bufsize):
+    """Encode one second of a real highlight using the exact NVENC output profile.
+
+    This verifies the installed FFmpeg build, driver and selected quality/rate-control
+    options before the application starts the full combined export.
+    """
+    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    rate = f"{fps.numerator}/{fps.denominator}"
+    vf = (f"scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2,"
+          f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,fps={rate},format=yuv420p")
+    with tempfile.TemporaryDirectory(prefix="falcon_nvenc_test_") as temp_dir:
+        test_output = Path(temp_dir) / "nvenc_smoke_test.mp4"
+        cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+               "-ss", "0", "-i", str(source), "-t", "1.0", "-an",
+               "-vf", vf, "-c:v", "h264_nvenc", "-preset", "slow",
+               "-rc", "vbr", "-cq", "18",
+               "-b:v", f"{video_bitrate}k", "-maxrate", f"{maxrate}k",
+               "-bufsize", f"{bufsize}k", "-profile:v", "high",
+               "-pix_fmt", "yuv420p", "-r", rate, "-movflags", "+faststart",
+               str(test_output)]
+        _run(cmd)
+        if not test_output.is_file() or test_output.stat().st_size < 128:
+            raise ExportError("NVIDIA NVENC smoke test did not produce a valid MP4.")
+
+
+def _select_video_encoder(source, width, height, fps, settings, video_bitrate,
+                          maxrate, bufsize, status=None):
+    """Select NVENC only after a successful real-source encode; otherwise keep x264."""
+    if not settings.get("use_gpu_encoding", False):
+        _report(status, "NVIDIA GPU encoding is disabled in settings; using CPU libx264.")
+        return "libx264"
+    try:
+        _nvenc_smoke_test(source, width, height, fps, video_bitrate, maxrate, bufsize)
+    except ExportCancelled:
+        raise
+    except Exception as exc:
+        detail = str(exc).strip().replace("\n", " ")
+        if len(detail) > 500:
+            detail = detail[-500:]
+        _report(status, f"WARNING: NVIDIA NVENC compatibility test failed ({detail}); using CPU libx264 without changing the existing output settings.")
+        return "libx264"
+    _report(status, "NVIDIA NVENC compatibility test passed; using GPU H.264 encoding at the configured bitrate and output profile.")
+    return "h264_nvenc"
+
+
+def _cpu_fallback_command(cmd, preset):
+    """Convert a previously built NVENC render command to the established x264 path."""
+    cpu_cmd = list(cmd)
+    cpu_cmd[cpu_cmd.index("h264_nvenc")] = "libx264"
+    for option in ("-preset", "-rc", "-cq", "-profile:v"):
+        while option in cpu_cmd:
+            idx = cpu_cmd.index(option)
+            del cpu_cmd[idx:idx + 2]
+    codec_value_index = cpu_cmd.index("libx264")
+    cpu_cmd[codec_value_index + 1:codec_value_index + 1] = ["-preset", preset]
+    return cpu_cmd
+
+
+def _video_encoder_args(encoder, preset, video_bitrate, maxrate, bufsize):
+    """Keep the current CPU encoding arguments; use quality-capped VBR for NVENC."""
+    if encoder == "h264_nvenc":
+        return ["-c:v", "h264_nvenc", "-preset", "slow", "-rc", "vbr", "-cq", "18",
+                "-b:v", f"{video_bitrate}k", "-maxrate", f"{maxrate}k",
+                "-bufsize", f"{bufsize}k", "-profile:v", "high"]
+    return ["-c:v", "libx264", "-preset", preset,
+            "-b:v", f"{video_bitrate}k", "-maxrate", f"{maxrate}k",
+            "-bufsize", f"{bufsize}k"]
+
+def _export_impl(clips_dir: Path, output: Path, settings: dict, progress=None, status=None):
     clips_dir, output = Path(clips_dir), Path(output)
+    working_output = output.with_name(output.stem + ".building" + output.suffix)
+    working_thumbnail = working_output.with_suffix(".jpg")
+    for stale in (working_output, working_thumbnail):
+        try: stale.unlink()
+        except OSError: pass
     clips = sorted(clips_dir.glob("*.mp4"), key=lambda p: p.name.lower())
     if not clips:
         raise ExportError(f"No highlight MP4 clips found in {clips_dir}")
@@ -317,29 +474,50 @@ def export(clips_dir: Path, output: Path, settings: dict, progress=None, status=
         raise ExportError("Target video bitrate must be between 5,000 and 100,000 kbps.")
     maxrate = int(round(video_bitrate * (30000 / 27500)))
     bufsize = video_bitrate * 2
-    cmd += ["-c:v", "libx264", "-preset", preset,
-            "-b:v", f"{video_bitrate}k", "-maxrate", f"{maxrate}k", "-bufsize", f"{bufsize}k",
-            "-pix_fmt", "yuv420p", "-r", f"{fps.numerator}/{fps.denominator}",
-            "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", str(output)]
-
     output.parent.mkdir(parents=True, exist_ok=True)
-    phase(f"Rendering final video: {width}x{height} at {float(fps):g} fps")
-    _execute(cmd, total_duration, progress, "Final render")
+    encoder = _select_video_encoder(clips[0], width, height, fps, settings,
+                                    video_bitrate, maxrate, bufsize, status=phase)
+    cmd += _video_encoder_args(encoder, preset, video_bitrate, maxrate, bufsize)
+    cmd += ["-pix_fmt", "yuv420p", "-r", f"{fps.numerator}/{fps.denominator}",
+            "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", str(working_output)]
+
+    phase(f"Rendering final video: {width}x{height} at {float(fps):g} fps using {encoder}")
+    try:
+        _execute(cmd, total_duration, progress, "Final render")
+    except ExportCancelled:
+        raise
+    except ExportError as exc:
+        # If the preflight passed but the real render still hits a device/session
+        # failure, retry once on the original CPU path. Do not silently alter settings.
+        if encoder != "h264_nvenc":
+            raise
+        phase(f"WARNING: NVIDIA NVENC failed during the final render ({str(exc)[-500:]}); retrying with CPU libx264 at the same configured bitrate/profile.")
+        try:
+            working_output.unlink(missing_ok=True)
+        except OSError:
+            pass
+        cpu_cmd = _cpu_fallback_command(cmd, preset)
+        _execute(cpu_cmd, total_duration, progress, "Final render (CPU fallback)")
     phase("Verifying the finished MP4…")
-    if not output.is_file() or output.stat().st_size == 0:
+    _check_cancelled()
+    if not working_output.is_file() or working_output.stat().st_size == 0:
         raise ExportError("FFmpeg finished but the output file is missing or empty.")
-    final_info = _probe(output)
+    final_info = _probe(working_output)
     if final_info["width"] != width or final_info["height"] != height:
         raise ExportError(f"Output verification failed: expected {width}x{height}, got {final_info['width']}x{final_info['height']}.")
     thumbnail_time = max(0.0, float(settings.get("thumbnail_time_seconds", 1.1)))
     thumbnail_time = min(thumbnail_time, max(0.0, final_info["duration"] - 0.05))
-    thumbnail_path = output.with_suffix(".jpg")
     phase(f"Creating JPG thumbnail at {thumbnail_time:g}s…")
-    thumb_cmd = ["ffmpeg", "-y", "-ss", f"{thumbnail_time:.3f}", "-i", str(output),
-                 "-frames:v", "1", "-q:v", "2", str(thumbnail_path)]
+    thumb_cmd = ["ffmpeg", "-y", "-ss", f"{thumbnail_time:.3f}", "-i", str(working_output),
+                 "-frames:v", "1", "-q:v", "2", str(working_thumbnail)]
     _run(thumb_cmd)
-    if not thumbnail_path.is_file() or thumbnail_path.stat().st_size == 0:
+    _check_cancelled()
+    if not working_thumbnail.is_file() or working_thumbnail.stat().st_size == 0:
         raise ExportError("Combined MP4 was created, but the JPG thumbnail could not be generated.")
+    # Preserve a previous completed export if the new render is cancelled or fails.
+    output.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(working_output, output)
+    os.replace(working_thumbnail, output.with_suffix(".jpg"))
     if settings.get("delete_clips_after_export", True):
         phase("Removing individual highlight clips…")
         for i, clip in enumerate(clips, 1):
@@ -369,3 +547,20 @@ def export(clips_dir: Path, output: Path, settings: dict, progress=None, status=
     _progress(progress, 1.0, "Export complete.")
     phase("Combined highlights export finished.")
     return output
+
+
+def export(clips_dir: Path, output: Path, settings: dict, progress=None, status=None, cancel_event=None):
+    """Public export wrapper with cancellation and atomic output replacement."""
+    output = Path(output)
+    working = output.with_name(output.stem + ".building" + output.suffix)
+    _CANCEL_CONTEXT.event = cancel_event
+    try:
+        _check_cancelled()
+        return _export_impl(clips_dir, output, settings, progress=progress, status=status)
+    except Exception:
+        for path in (working, working.with_suffix(".jpg")):
+            try: path.unlink()
+            except OSError: pass
+        raise
+    finally:
+        _CANCEL_CONTEXT.event = None

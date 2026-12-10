@@ -15,7 +15,7 @@
 | Camera download completion notice | Passed | User confirmed the completion pop-up appeared. |
 | Marker timestamp editor | Passed | User confirmed edited markers behaved as expected; planned clips refreshed on save. |
 | Combined Highlights NVENC preflight | Passed | Log reported `NVIDIA NVENC compatibility test passed`. |
-| Final video encoder | Passed | Log reported `using h264_nvenc`; Task Manager showed GPU Video Encode activity. |
+| Final video encoder | Passed | Log reported `using h264_nvenc`; Task Manager showed Video Encode activity. |
 | MP4 verification and thumbnail | Passed | Export log reported verification and JPG creation. |
 | Cleanup | Passed | Export log reported removal of the generated manifest and empty Highlights Clips folder. |
 | Playback / visual review | User-reviewed | User reported that the video looked good. |
@@ -40,11 +40,11 @@ NVENC reduced elapsed export time by **44.7%** on this test PC (approximately 4 
 
 ## Interpretation
 
-- The GPU's Video Encode engine was observed active during the final render (captured utilisation varied approximately 58–98%). This confirms that `h264_nvenc` was running.
-- Video Decode remained at 0% during Combined Highlights. This is expected: transitions, scaling, frame-rate conversion and audio mixing remain in the CPU filter graph; NVENC accelerates the final H.264 encoding stage only.
+- The GPU's Video Encode engine was observed active during the final render (captured utilisation varied approximately 58–98%). This confirms that the `h264_nvenc` encoder was running.
+- Video Decode remained at 0% during Combined Highlights. This is expected for this implementation: transitions, scaling, frame-rate conversion and audio mixing remain in the CPU filter graph; NVENC accelerates the final H.264 encoding stage only.
 - CPU and GPU work can therefore be high at the same time.
 - NVENC is optional and disabled by default; CPU `libx264` remains available.
 
 ## Conclusion
 
-The v2.4.8 Combined Highlights NVENC path is confirmed working on the target GTX 1050 Ti and delivered a measured 44.7% reduction in elapsed export time for this test. Retain NVENC as an optional setting, preserve the CPU fallback and keep the measured bitrate difference visible when comparing output sizes or quality. These results are specific to this PC, source and export configuration and are not a universal performance guarantee.
+The v2.4.8 Combined Highlights NVENC path is confirmed working on the target GTX 1050 Ti and delivers a measured 44.7% reduction in elapsed export time for this test. Retain NVENC as an optional setting, preserve the CPU fallback and keep the measured bitrate difference visible when comparing output sizes or quality. These results are specific to this PC, source and export configuration and are not a universal performance guarantee.

@@ -10,6 +10,7 @@ import argparse
 import http.client
 import json
 import os
+from pathlib import Path
 import queue
 import shutil
 import subprocess
@@ -179,6 +180,11 @@ class App(ttk.Frame):
 
         bottom = ttk.Frame(self, padding=8)
         bottom.pack(fill="x")
+        ttk.Label(bottom, text="Camera discovery progress").pack(anchor="w")
+        self.discovery_var = tk.StringVar(master=self, value="Not searching")
+        ttk.Label(bottom, textvariable=self.discovery_var).pack(anchor="w")
+        self.bar_discovery = ttk.Progressbar(bottom, maximum=1000)
+        self.bar_discovery.pack(fill="x", pady=(2, 5))
         ttk.Label(bottom, textvariable=self.file_var).pack(fill="x")
         ttk.Label(bottom, text="Current file transfer progress").pack(anchor="w", pady=(3, 0))
         self.bar_file = ttk.Progressbar(bottom, maximum=1000)
@@ -310,6 +316,13 @@ class App(ttk.Frame):
     def _search(self):
         settings = self._settings()
         if settings:
+            # A new search must never inherit completed scan/download bars.
+            self.discovery_var.set("Preparing camera search...")
+            self.bar_discovery["value"] = 0
+            self.file_var.set("")
+            self.bar_file["value"] = 0
+            self.bar_total["value"] = 0
+            self.status_var.set("Starting Falcon camera search...")
             self._start(self._search_worker, *settings, self.rescan_var.get())
 
     def _download(self, only_selected):
@@ -338,7 +351,13 @@ class App(ttk.Frame):
         put(("status", "Starting Falcon camera search..."))
         put(("log", "INFO", f"Camera search started: destination={dest}; days_back={days}; camera_ip={forced_ip or 'automatic discovery'}; rescan={rescan}"))
         state = fs.load_state(dest, log=lambda m: put(("log", "INFO", m)))
-        ip = fs.find_camera(state, forced_ip, log=lambda m: put(("log", "INFO", m)), days=days)
+        ip = fs.find_camera(
+            state, forced_ip,
+            log=lambda m: put(("log", "INFO", m)),
+            days=days,
+            progress=lambda checked, total, complete=False: put(("discovery", checked, total, complete)),
+            cancel=self.cancel,
+        )
         if not ip:
             # Remove any stale cached address so a failed search never pins the next attempt.
             state.pop("ip", None)
@@ -346,13 +365,15 @@ class App(ttk.Frame):
             put(("log", "ERROR", "Falcon discovery failed: no compatible HTTP service was found on the detected local IPv4 networks."))
             put(("status", T("not_found")))
             return
+        if self.cancel.is_set():
+            raise fs.Cancelled()
         self.camera_ip = ip
         put(("log", "INFO", f"Falcon camera identified at {ip}. Beginning recording date-folder discovery."))
         state["ip"] = ip
         fs.save_state(dest, state)
 
         put(("status", T("found_looking_days", ip=ip)))
-        found = fs.find_days(ip, days, log=lambda m: put(("log", "INFO", m)))
+        found = fs.find_days(ip, days, log=lambda m: put(("log", "INFO", m)), cancel=self.cancel)
         if not found:
             put(("videos", []))
             put(("log", "WARNING", f"Falcon responded at {ip}, but no recording date folders were detected in the last {days} calendar day(s). Review the HTTP date-folder responses above; if they are all 404, verify the camera's clock and recording dates."))
@@ -456,7 +477,7 @@ class App(ttk.Frame):
             before += sizes[i]
             put(("overall", min(1.0, before / grand)))
             put(("row", row, T("st_done"), "done"))
-        put(("download_complete", dest, completed_files))
+        put(("download_complete", dest, completed_files, errors))
         if errors:
             put(("status", T("finished_err", ok=ok, dest=dest, err=errors)))
         else:
@@ -489,6 +510,13 @@ class App(ttk.Frame):
                 self.on_log(ev[1], f"Camera Download: {ev[2]}")
         elif kind == "idle":
             self._set_busy(False)
+        elif kind == "discovery":
+            _, checked, total, complete = ev
+            self.bar_discovery["value"] = (1000 if complete else (checked / total * 1000 if total else 0))
+            if complete and checked < total:
+                self.discovery_var.set(f"Falcon found — checked {checked} of {total} addresses; remaining addresses skipped")
+            else:
+                self.discovery_var.set(f"Checking network addresses: {checked} / {total} ({checked / total * 100:.0f}%)" if total else "No network addresses to check")
         elif kind == "scan":
             self.file_var.set(T("scanning_day", day=ev[1]))
             self.bar_file["value"] = 0
@@ -506,7 +534,7 @@ class App(ttk.Frame):
             self.bar_file["value"] = 0
         elif kind == "download_complete":
             if callable(self.on_download_complete):
-                self.on_download_complete(ev[1], ev[2])
+                self.on_download_complete(ev[1], ev[2], errors=(ev[3] if len(ev) > 3 else 0))
         elif kind == "reconnect_prompt":
             self._show_reconnect_prompt(*ev[1:])
         elif kind == "overall":

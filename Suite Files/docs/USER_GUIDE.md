@@ -1,6 +1,6 @@
 # User Guide
 
-This guide covers **Football Match Production Suite v2.4.8**, the current release with a seven-tab layout. Earlier version references are historical change notes: v2.4.4 reorganised the interface and embedded the Falcon downloader, v2.4.5 removed the obsolete per-match scan cache, v2.4.6 improved camera discovery, and v2.4.7 added marker editing, Stop controls and export diagnostics. v2.4.8 adds a download-complete dialog, timestamp-only marker editing with automatic preview refresh, and optional NVENC encoding for Combined Highlights. The v2.3.13 Full Match hardware workflow is a historical implementation reference, not the current application version. See [v2.4.8 Windows test results](TESTED_V2.4.8.md).
+This guide covers **Football Match Production Suite v2.4.8**, the current release with a seven-tab layout. Earlier version references below are historical change notes: v2.4.4 reorganised the interface and embedded the Falcon downloader, v2.4.5 removed the obsolete per-match scan cache, v2.4.6 improved camera discovery, and v2.4.7 added non-destructive marker editing, Stop controls and export diagnostics. v2.4.8 adds a download-complete dialog, timestamp-only marker editing with automatic preview refresh, and optional NVENC encoding for Combined Highlights. The v2.3.13 Full Match hardware workflow is retained as a historical implementation reference; it is not the current application version. Current v2.4.8 Windows benchmark results are documented in [TESTED_V2.4.8.md](TESTED_V2.4.8.md).
 
 ## Before starting
 
@@ -19,7 +19,7 @@ This tab is first in the notebook and provides an at-a-glance description of the
 2. Enter a **New match folder name**. Use a simple folder name such as `U10 vs Example FC`; do not enter a full path or characters Windows does not allow in filenames.
 3. Use the embedded **Search videos** button to discover recordings available on the Falcon. The suite creates the match folder and its `Raw Files` subfolder when the search/download action starts.
 4. Choose **Download missing** to download recordings not already present, or select individual rows and choose **Download selected**.
-5. Allow the download to finish. A **Download complete** pop-up confirms the number of downloaded recordings, lists completed MP4 names and shows the destination folder. Partial completion is identified separately. The newest completed recording is selected in Highlight Generation and Full Match. The downloader can be stopped and rerun; existing files are checked so you do not normally need to download them again.
+5. Allow the download to finish. A **Download complete** pop-up confirms how many recordings were downloaded, lists the completed MP4 names and shows the destination folder. If some recordings failed, the dialog identifies a partial completion. The newest completed recording is automatically selected in Highlight Generation and Full Match. Use **Stop** to cancel discovery, metadata scanning or a transfer. Completed downloads are retained; the downloader can be run again and existing files are checked so you do not normally need to download them again.
 
 The downloader also retrieves the Falcon sidecars used for highlight timing. Keep the MP4 and its sidecars together in the expected date/`.data` layout. Do not rename or delete the `.mark`, `.track` or `.vdata` files before highlight creation.
 
@@ -31,11 +31,12 @@ The Falcon's local-network download interface is not intended to be exposed to t
 
 1. Select the original Falcon MP4 in **Select a downloaded Falcon recording**. Browse to the MP4 inside the match's `Raw Files` folder. A newly downloaded recording is initially selected in both Highlight Generation and Full Match Generation; changing either selection afterwards does not change the other.
 2. Enter the **Match / Video name**. The Highlights name drives the combined Highlights filename. When you edit it, the same value is copied into the Full Match name as a starting value; the Full Match name can then be edited independently.
-3. Optionally choose **Edit marker points** to edit timestamps, add click markers or remove points. Saving edits or restoring the original points automatically refreshes the planned-clips preview. The original Falcon marker sidecar is never modified.
-4. Check the proposed clip windows and settings in **Settings → Highlight Generation**. Typical settings are 10 seconds before a marker, 3 seconds after, `click` marker type, an 8-second merge gap, a 0.15-second track matching tolerance and a required track file.
-5. Click **Create / complete highlight clips**. Existing clips are checked so a run can complete missing clips without automatically overwriting them when overwrite is disabled.
-6. Review the output in the configured **Highlights Clips** folder. A JSON manifest can record marker times, tracking frame matches, clip windows and output filenames.
-7. When individual clips are ready, use **Export combined highlights** on this same tab to create the combined highlights video.
+3. Optionally choose **Edit marker points** to edit timestamps, add click markers or remove points. **Save marker edits** stores a separate per-recording overlay; the planned-clips preview refreshes automatically. **Restore original** discards that overlay, returns to the camera's original `.mark` data and refreshes the preview again. The original Falcon sidecar is never modified.
+4. Click **Preview planned highlights** when first loading a recording or after changing the recording. You do not need to click it again after saving marker edits or restoring the original points.
+5. Check the proposed clip windows and settings in **Settings → Highlight Generation**. Typical settings are 10 seconds before a marker, 3 seconds after, an 8-second merge gap, a 0.15-second track matching tolerance and a required track file. The editor creates Falcon click markers; custom marker-type selection is not offered.
+6. Click **Create / complete highlight clips**. Use **Stop clips** to cancel the current FFmpeg clip; already completed clips remain and the incomplete clip is removed. Existing clips are checked so a run can complete missing clips without automatically overwriting them when overwrite is disabled.
+7. Review the output in the configured **Highlights Clips** folder. A JSON manifest can record marker times, tracking frame matches, clip windows and output filenames.
+8. When individual clips are ready, use **Export combined highlights** on this same tab to create the combined highlights video.
 
 ### How marker validation works
 
@@ -47,10 +48,10 @@ The standalone highlights engine supports `accurate` encoding and `copy` mode. A
 
 1. Make sure individual highlight clips already exist in the match's `Highlights Clips` folder.
 2. Confirm the **Match / Video name** on the Highlight Generation tab.
-3. In **Settings → Combined Highlights**, select intro/outro videos, background music, audio and transition options.
+3. In **Settings → Combined Highlights**, select intro/outro videos, background music, audio and transition options. The optional **Try NVIDIA GPU (NVENC)** setting is off by default; enabling it first runs a one-second compatibility encode. See [Optional NVIDIA encoding](#optional-nvidia-encoding-for-combined-highlights) before using it for production.
 4. Set transition type and duration, background music volume and fade-out, target bitrate and thumbnail time.
 5. Keep **Delete individual clips after successful export** disabled unless you deliberately want the individual source clips removed after a successful combined export.
-6. Click **Export combined highlights**. The combined file is saved in the match folder as `Highlights - <match name>.mp4`, with a JPG thumbnail beside it.
+6. Click **Export combined highlights**. Use **Stop highlights** to cancel the export; the incomplete build file is removed and a previous completed export is preserved. The combined file is saved in the match folder as `Highlights - <match name>.mp4`, with a JPG thumbnail beside it.
 
 ## 4. Full Match Generation
 
@@ -75,7 +76,7 @@ The segments are ordered as intro 1, intro 2, the full Falcon recording, then th
 
 **Original Quality** attempts to preserve the original Falcon video stream by stream copy where compatible. Intro/outro graphics are prepared to match the source codec/profile. The original Falcon video is deliberately not re-encoded in this mode. This is the choice when preserving the camera's original stream is the priority.
 
-**YouTube Optimised** produces H.264 High, 4K/30 fps (when the source is 4K/30), `yuv420p`, Rec.709/BT.709 output at the configured bitrate. The historical v2.3.13 NVIDIA route uses NVDEC for Falcon HEVC decoding and NVENC for H.264 encoding. The final MP4 retains Fast Start (`moov` index at the beginning). This mode re-encodes the video and is lossy, although the tested bitrate/format produced a result the operator judged visually acceptable.
+**YouTube Optimised** produces H.264 High, 4K/30 fps (when the source is 4K/30), `yuv420p`, Rec.709/BT.709 output at the configured bitrate. The stable v2.3.13 NVIDIA route uses NVDEC for Falcon HEVC decoding and NVENC for H.264 encoding. The final MP4 retains Fast Start (`moov` index at the beginning). This mode re-encodes the video and is lossy, although the tested bitrate/format produced a result the operator judged visually acceptable.
 
 ### Audio modes
 
@@ -86,7 +87,7 @@ The segments are ordered as intro 1, intro 2, the full Falcon recording, then th
 ### Export and verify
 
 1. Save the Full Match settings.
-2. Click **Export Full Match**.
+2. Click **Export Full Match**. Use **Stop Full Match** to cancel an active render; an incomplete working output is removed and an earlier completed export is preserved.
 3. Monitor the percentage, current stage, elapsed time, stage progress, FPS and throughput.
 4. In Task Manager, the NVIDIA **Video Decode** and **Video Encode** graphs should both become active during the main Falcon segment when the hardware path is in use.
 5. Wait for the completion dialog. It should confirm the MP4 and JPG thumbnail locations.
@@ -98,12 +99,18 @@ The final export is written to the match folder (the parent of `Raw Files`). Ind
 
 The Thumbnail Frame Picker is independent of the automatic thumbnail generated at the end of a Full Match or combined-highlights export. Select an MP4, enter a frame time in seconds or move the slider, select **Preview selected frame**, then choose **Generate JPG**. The JPG is saved beside the selected MP4. FFmpeg and FFprobe must be available on `PATH` for this tool; FFplay is used for clip preview.
 
+### Optional NVIDIA encoding for Combined Highlights
+
+Open **Settings → Combined Highlights** and enable **Try NVIDIA GPU (NVENC)** to test hardware H.264 encoding for the final combined video. This is optional and disabled by default so existing exports keep using the known CPU `libx264` encoder. When enabled, the suite encodes a one-second sample from a real highlight before the main render. If the installed FFmpeg build or driver cannot complete that test, it logs a warning and continues with CPU encoding. The transitions, scaling, frame-rate conversion and audio mixing still run on the CPU.
+
+The output resolution, frame rate, pixel format, configured average bitrate, peak bitrate, buffer size and audio settings are retained. NVENC and libx264 are different encoders, however, so matching those settings does not guarantee identical visual quality. Compare an NVENC test export with the CPU reference before deciding to leave the option enabled. Turning the option off restores the existing CPU export path.
+
 ## 6. Settings
 
 The Settings tab contains four sub-tabs, named to match the work areas:
 
 - **Camera Download** — days-back search window, optional camera IP, one-off rescan option and downloader language.
-- **Highlight Generation** — pre/post marker duration, merge gap, marker types, track validation tolerance, require track file, overwrite policy and output folder.
+- **Highlight Generation** — pre/post marker duration, merge gap, optional start markers, track validation tolerance, require track file, overwrite policy and output folder. Falcon click markers are the standard event type.
 - **Combined Highlights** — graphics, transition, music, original audio, volume/fade, output name, bitrate, thumbnail time and whether to delete clips after export.
 - **Full Match Generation** — graphics, audio mode, export mode, YouTube bitrate, graphic preset/CRF and thumbnail time.
 
@@ -111,7 +118,7 @@ The suite stores these values in `football_suite_config.json` beside the top-lev
 
 ## 7. Logs
 
-The Logs tab shows camera discovery and download progress, highlight-generation diagnostics, export commands, media profiles, progress stages, throughput and error details. The persistent log is written under `Suite Files/logs/football_suite.log`. Use **Select all** and Ctrl+C to copy the displayed diagnostics, **Clear display** to clear the on-screen view (the log file is retained), or **Open log file** to inspect the complete log.
+The Logs tab shows camera discovery and download progress, individual clip-generation messages, Combined Highlights progress milestones, export commands, media profiles, progress stages, throughput and error details. The persistent log is written under `Suite Files/logs/football_suite.log`. Use **Select all** and Ctrl+C to copy the displayed diagnostics, **Clear display** to clear the on-screen view (the log file is retained), or **Open log file** to inspect the complete log.
 
 When reporting a problem, share the relevant log section and the exact application/FFmpeg versions. Review logs before publishing them: they can include local absolute file paths and match names.
 
@@ -130,4 +137,4 @@ When reporting a problem, share the relevant log section and the exact applicati
 
 ### Camera download support files
 
-Versions up to v2.4.4 wrote a hidden `.falcon_sync.json` state file inside each match’s `Raw Files` folder. It was local to that match folder, so it could not be reused for the next match, and it could retain a DHCP address that might later be assigned to another device. Starting with v2.4.5, the downloader no longer writes this file and removes an older copy the next time that `Raw Files` destination is searched. The current camera IP and date-scan results stay in memory only for the current search. The suite also no longer writes an extra `<match_id>.match.json` copy into the recording folder. The `.mark`, `.track` and `.vdata` recording sidecars remain important for highlight generation.
+Versions up to v2.4.4 wrote a hidden `.falcon_sync.json` state file inside each match’s `Raw Files` folder. It was local to that match folder, so it could not be reused for the next match, and it could retain a DHCP address that might later be assigned to another device. Starting with v2.4.7, the downloader no longer writes this file and removes an older copy the next time that `Raw Files` destination is searched. The current camera IP and date-scan results stay in memory only for the current search. The suite also no longer writes an extra `<match_id>.match.json` copy into the recording folder. The `.mark`, `.track` and `.vdata` recording sidecars remain important for highlight generation. Marker edits are saved in a separate `<video-stem>.mark.edits.json` file; the original Falcon `.mark` sidecar is left unchanged. Use **Edit marker points** to add, edit timestamps, remove, save or restore marker points. The editor adds click markers and no longer exposes a marker-type selector. Saving marker edits or restoring the original markers automatically rebuilds the planned-clips list; you no longer need to click **Preview planned highlights** again.

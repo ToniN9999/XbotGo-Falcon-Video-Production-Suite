@@ -30,7 +30,70 @@ class FalconSignatureTests(unittest.TestCase):
             logs = []
             result = fs.find_camera({}, log=logs.append, days=5)
         self.assertEqual(result, "192.168.1.2")
-        self.assertTrue(any("continuing discovery" in line for line in logs))
+        self.assertTrue(any("stopping discovery" in line for line in logs))
+
+    def test_discovery_reports_progress_and_finishes_on_verified_camera(self):
+        networks = {ipaddress.ip_network("192.168.1.0/30")}
+        updates = []
+        with patch.object(fs, "local_networks", return_value=networks), patch.object(
+            fs, "is_falcon", side_effect=lambda ip, log=None: ip == "192.168.1.2"
+        ):
+            result = fs.find_camera({}, log=lambda _message: None,
+                                    progress=lambda checked, total, complete=False: updates.append((checked, total, complete)))
+        self.assertEqual(result, "192.168.1.2")
+        self.assertTrue(updates)
+        self.assertEqual(updates[-1][2], True)
+        self.assertEqual(updates[-1][1], 2)
+
+    def test_discovery_can_be_cancelled_while_network_probes_are_pending(self):
+        import threading
+        import time
+        networks = {ipaddress.ip_network("192.168.1.0/30")}
+        cancel = threading.Event()
+        timer = threading.Timer(0.05, cancel.set)
+        def slow_probe(ip, log=None):
+            time.sleep(0.3)
+            return False
+        with patch.object(fs, "local_networks", return_value=networks), patch.object(
+            fs, "is_falcon", side_effect=slow_probe
+        ):
+            timer.start()
+            try:
+                with self.assertRaises(fs.Cancelled):
+                    fs.find_camera({}, log=lambda _message: None, cancel=cancel)
+            finally:
+                timer.cancel()
+                timer.join(timeout=1)
+
+    def test_discovery_stops_after_first_verified_falcon(self):
+        import time
+        networks = {ipaddress.ip_network("192.168.1.0/24")}
+        checked = []
+        def probe(ip, log=None):
+            checked.append(ip)
+            if ip.endswith(".1"):
+                return True
+            time.sleep(0.15)
+            return False
+        with patch.object(fs, "local_networks", return_value=networks), patch.object(fs, "is_falcon", side_effect=probe):
+            result = fs.find_camera({}, log=lambda _message: None)
+        self.assertEqual(result, "192.168.1.1")
+        self.assertLess(len(checked), 254)
+
+    def test_date_folder_scan_honours_stop_event(self):
+        import threading
+        cancel = threading.Event()
+        cancel.set()
+        with patch.object(fs, "request", return_value=(404, {}, b"")):
+            with self.assertRaises(fs.Cancelled):
+                fs.find_days("192.168.1.238", 5, log=lambda _message: None, cancel=cancel)
+
+    def test_date_folder_scan_still_accepts_existing_403_folders(self):
+        from datetime import date
+        day = date.today().strftime("%Y%m%d")
+        with patch.object(fs, "request", return_value=(403, {}, b"")):
+            found = fs.find_days("192.168.1.238", 1, log=lambda _message: None)
+        self.assertEqual(found, [day])
 
     def test_legacy_scan_cache_is_removed_and_not_recreated(self):
         import json

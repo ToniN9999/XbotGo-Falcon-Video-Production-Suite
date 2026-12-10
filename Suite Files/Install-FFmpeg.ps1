@@ -1,4 +1,4 @@
-# Installs the FFmpeg build originally validated with v2.3.13 Full Match and retested with v2.4.8 Combined Highlights NVENC.
+# Installs the exact FFmpeg build originally validated with the v2.3.13 Full Match workflow and retested with v2.4.8 Combined Highlights NVENC.
 # Requires Windows PowerShell 5.1 or later and an internet connection.
 
 $ErrorActionPreference = 'Stop'

@@ -1,0 +1,15 @@
+Football Match Production Suite v2.4.7
+
+Highlights and production workflow refinements
+
+- Added an editable marker-points window with add, edit, remove, save and restore-original actions. Edits are stored in a separate per-recording JSON overlay; the original Falcon .mark sidecar is never changed.
+- Corrected the no-clips-found dialog so line breaks render normally.
+- Route individual clip-generation output to the Logs tab and persistent log file when running inside the suite, rather than duplicating it in the console.
+- Record combined-highlights progress milestones in the application log file as well as the Logs tab.
+- Added dedicated Stop controls for individual clip generation, combined-highlight generation and Full Match generation. Camera Stop now also interrupts network discovery, in addition to metadata scans and file transfers.
+- Stop operations terminate active FFmpeg rendering, remove incomplete outputs and retain completed clips/downloads.
+- Prefer the project's installed FFmpeg runtime for Full Match exports and log the selected executable, version, hardware smoke-test results and fallback explanation. Hardware incompatibility and CPU fallback are surfaced as warnings. The tested GTX 1050 Ti NVDEC/NVENC path requires the pinned FFmpeg 8.1.3 build installed by Install-FFmpeg.ps1; a newer system FFmpeg may require an NVENC API unsupported by the installed driver.
+- Make FFmpeg/FFprobe metadata probes, hardware encoder checks and the source-based NVDEC/NVENC smoke test responsive to Stop; cancellation terminates the diagnostic process rather than waiting for its timeout.
+- Added clearer cancellation status and log messages.
+
+Validation: Python compilation and automated unit/process tests run in the build environment. Windows Tkinter interaction, Falcon transfer and GTX 1050 Ti NVDEC/NVENC still require verification on the target PC before this is considered a proven release.

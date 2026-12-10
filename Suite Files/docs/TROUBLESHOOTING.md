@@ -55,6 +55,8 @@ ffmpeg -hide_banner -filters | findstr /i hwdownload
 
 - Inspect the Logs tab for the FFmpeg version, smoke-test result and fallback message.
 - A build can show FFmpeg version output yet lack a compatible NVENC encoder or CUDA hardware support. Replacing FFmpeg may help, but validate it with a short recording first.
+- **Known GTX 1050 Ti mismatch:** if the log says `Required: 13.1 Found: 13.0`, the system FFmpeg is newer than the NVENC API supported by the installed driver. Do not try to force NVENC or update the driver beyond its supported branch. Run `powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"`, restart the suite, and check that Logs identifies `Suite Files\tools\ffmpeg\bin\ffmpeg.exe` as the selected executable.
+- The release keeps a software fallback so an export can still complete when GPU acceleration is unavailable. The Logs tab now marks this fallback as a **WARNING**; it does not mean GPU encoding or decoding was used.
 - During the main Full Match stage, inspect Task Manager → Performance → GPU → Video Decode and Video Encode. A sustained rise in both graphs is the expected signature for the tested NVDEC/NVENC pipeline.
 
 ## `auto_scale` / CUDA format negotiation errors

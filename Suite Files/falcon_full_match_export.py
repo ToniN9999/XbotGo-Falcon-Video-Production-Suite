@@ -7,10 +7,55 @@ from pathlib import Path
 
 class FullMatchExportError(RuntimeError): pass
 
+class FullMatchExportCancelled(FullMatchExportError):
+    """Raised when the user cancels Full Match generation."""
+    pass
+
+_CANCEL_CONTEXT = threading.local()
+
+def _check_cancelled():
+    event = getattr(_CANCEL_CONTEXT, "event", None)
+    if event is not None and event.is_set():
+        raise FullMatchExportCancelled("Full Match generation stopped by user.")
+
+def _capture_cancellable(cmd, timeout=30):
+    """Capture a short FFmpeg diagnostic command while remaining responsive to Stop."""
+    _check_cancelled()
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, encoding="utf-8", errors="replace")
+    deadline = time.monotonic() + timeout if timeout else None
+    try:
+        while True:
+            _check_cancelled()
+            wait_for = 0.25
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    proc.kill()
+                    stdout, stderr = proc.communicate()
+                    return 124, stdout or "", (stderr or "") + "\nCommand timed out."
+                wait_for = min(wait_for, remaining)
+            try:
+                stdout, stderr = proc.communicate(timeout=wait_for)
+                return proc.returncode, stdout or "", stderr or ""
+            except subprocess.TimeoutExpired:
+                continue
+    except FullMatchExportCancelled:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+        raise
+
+
 def _run(cmd):
-    p=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding="utf-8",errors="replace")
-    if p.returncode: raise FullMatchExportError((p.stderr or p.stdout)[-7000:])
-    return p.stdout
+    code, stdout, stderr = _capture_cancellable(cmd, timeout=120)
+    if code:
+        raise FullMatchExportError((stderr or stdout or f"Command exited with code {code}")[-7000:])
+    return stdout
 
 def _tool_path(name):
     """Prefer the bundled, NVENC-compatible FFmpeg tools; fall back to system PATH."""
@@ -22,10 +67,19 @@ def _tool_path(name):
 
 
 def _probe(path):
-    ffprobe=_tool_path("ffprobe")
-    p=subprocess.run([ffprobe,"-v","error","-show_streams","-show_format","-of","json",str(path)],capture_output=True,text=True,encoding="utf-8",errors="replace")
-    if p.returncode: raise FullMatchExportError((p.stderr or "ffprobe failed")[-5000:])
-    d=json.loads(p.stdout); v=next((x for x in d.get("streams",[]) if x.get("codec_type")=="video"),None)
+    """Read media metadata without leaving a non-cancellable FFprobe process behind."""
+    ffprobe = _tool_path("ffprobe")
+    code, stdout, stderr = _capture_cancellable(
+        [ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)],
+        timeout=60,
+    )
+    if code:
+        raise FullMatchExportError((stderr or stdout or f"ffprobe exited with code {code}")[-5000:])
+    try:
+        d = json.loads(stdout)
+    except json.JSONDecodeError as exc:
+        raise FullMatchExportError(f"FFprobe returned invalid metadata for {path}: {exc}") from exc
+    v=next((x for x in d.get("streams",[]) if x.get("codec_type")=="video"),None)
     if not v: raise FullMatchExportError(f"No video stream found: {path}")
     try: fps=float(Fraction(v.get("avg_frame_rate") or v.get("r_frame_rate") or "30/1"))
     except (ValueError,ZeroDivisionError): fps=30.0
@@ -137,8 +191,20 @@ def _run_progress(cmd, duration, progress, label, start_pct, span_pct, log=None)
 
     try:
         while not eof:
+            if getattr(_CANCEL_CONTEXT, "event", None) is not None and _CANCEL_CONTEXT.event.is_set():
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        proc.kill(); proc.wait()
+                try:
+                    Path(str(cmd[-1])).unlink()
+                except OSError:
+                    pass
+                raise FullMatchExportCancelled("Full Match generation stopped by user.")
             try:
-                line=lines.get(timeout=1.0)
+                line=lines.get(timeout=0.25)
             except queue.Empty:
                 line="__HEARTBEAT__"
             now=time.monotonic()
@@ -200,14 +266,21 @@ def _run_progress(cmd, duration, progress, label, start_pct, span_pct, log=None)
     finally:
         if proc.poll() is None:
             proc.kill()
+        try: proc.wait(timeout=1)
+        except Exception: pass
+        stdout_thread.join(timeout=1)
+        stderr_thread.join(timeout=1)
+        for stream in (proc.stdout, proc.stderr):
+            try: stream.close()
+            except Exception: pass
 
 
 def _select_h264_encoder(ffmpeg, log=None):
     """Prefer a hardware H.264 encoder only when a real one-frame smoke test passes."""
     try:
-        listing=subprocess.run([ffmpeg,"-hide_banner","-encoders"],capture_output=True,text=True,
-                               encoding="utf-8",errors="replace",timeout=15)
-        available=listing.stdout+listing.stderr
+        code, listing_stdout, listing_stderr = _capture_cancellable(
+            [ffmpeg,"-hide_banner","-encoders"], timeout=15)
+        available=listing_stdout+listing_stderr
     except Exception as exc:
         if log: log(f"Could not inspect FFmpeg encoders; using libx264: {exc}")
         return "libx264", ["-preset","veryfast"]
@@ -223,18 +296,19 @@ def _select_h264_encoder(ffmpeg, log=None):
               "color=c=black:s=128x128:r=30","-frames:v","2","-an","-c:v",encoder,
               *options,"-f","null","-"]
         try:
-            result=subprocess.run(test,capture_output=True,text=True,encoding="utf-8",
-                                  errors="replace",timeout=15)
-            if result.returncode==0:
+            code, stdout, stderr = _capture_cancellable(test, timeout=15)
+            if code == 0:
                 if log: log(f"Hardware H.264 encoder selected after smoke test: {encoder}")
                 return encoder,options
-            err=(result.stderr or '').strip()
+            err=(stderr or stdout or f"FFmpeg exited with code {code}").strip()
             if log: log(f"Hardware encoder {encoder} failed smoke test; trying fallback: {err[-1200:]}")
             if encoder=="h264_nvenc" and "required nvenc api version" in err.lower():
-                if log: log("NVENC compatibility diagnosis: this FFmpeg build requires a newer NVENC API than the installed NVIDIA driver exposes. For Pascal GPUs such as GTX 1050 Ti, use an FFmpeg build compiled against NVENC API 13.0; do not update the GPU driver beyond its supported branch.")
+                if log: log("WARNING: NVENC compatibility diagnosis: this FFmpeg build requires a newer NVENC API than the installed NVIDIA driver exposes. For Pascal GPUs such as GTX 1050 Ti, install the project-pinned FFmpeg 8.1.3 build compiled against NVENC API 13.0; do not update the GPU driver beyond its supported branch.")
+        except FullMatchExportCancelled:
+            raise
         except Exception as exc:
             if log: log(f"Hardware encoder {encoder} unavailable; trying fallback: {exc}")
-    if log: log("No working hardware H.264 encoder detected; using software libx264 (veryfast).")
+    if log: log("WARNING: No working hardware H.264 encoder passed its smoke test; continuing with software libx264 (veryfast). See the preceding FFmpeg compatibility diagnostics.")
     return "libx264", ["-preset","veryfast"]
 
 
@@ -360,13 +434,13 @@ def _nvdec_nvenc_smoke_test(ffmpeg, source, log=None):
                 "-colorspace", "bt709", "-video_track_timescale", "90000",
                 "-movflags", "+faststart", str(test_output)
             ]
-            result = subprocess.run(
-                cmd, capture_output=True, text=True, encoding="utf-8",
-                errors="replace", timeout=90
-            )
-            if result.returncode != 0:
-                detail = (result.stderr or result.stdout or
-                          f"FFmpeg exited with code {result.returncode}")[-4000:]
+            # Use the same cancellation-aware process runner as production renders.
+            # The source-based CUDA/NVENC probe can take appreciable time on a long
+            # 4K Falcon recording, so Stop must interrupt it rather than wait 90 s.
+            code, stdout, stderr = _capture_cancellable(cmd, timeout=90)
+            if code != 0:
+                detail = (stderr or stdout or
+                          f"FFmpeg exited with code {code}")[-4000:]
                 if log:
                     log("NVDEC/NVENC (hwdownload/NV12) smoke test failed: " + detail)
                 return False
@@ -400,6 +474,8 @@ def _nvdec_nvenc_smoke_test(ffmpeg, source, log=None):
                         f"got {output_meta} .")
                 return False
 
+    except FullMatchExportCancelled:
+        raise
     except Exception as exc:
         if log:
             log(f"NVDEC/NVENC (hwdownload/NV12) smoke test could not run: {exc}")
@@ -423,7 +499,7 @@ def _youtube_optimised_segmented_export(source, output, settings, profile, segme
     audio_mode=str(settings.get("audio_mode","none")).lower()
     encoder,encoder_options=_select_h264_encoder(ffmpeg,log=log)
     if encoder!="h264_nvenc":
-        if log: log("Segmented GPU pipeline requires NVENC; falling back to the single-pass YouTube renderer.")
+        if log: log("WARNING: Segmented GPU pipeline requires NVENC; falling back to the single-pass YouTube renderer.")
         return _youtube_optimised_single_pass_export(
             source,output,settings,profile,segments,total_duration,
             progress=progress,status=status,log=log)
@@ -603,16 +679,18 @@ def _youtube_optimised_export(source, output, settings, profile, segments, total
         return _youtube_optimised_segmented_export(
             source,output,settings,profile,segments,total_duration,
             progress=progress,status=status,log=log)
+    except FullMatchExportCancelled:
+        raise
     except FullMatchExportError as exc:
         if log:
-            log("Segmented NVDEC/NVENC export failed verification or processing; "
+            log("WARNING: Segmented NVDEC/NVENC export failed verification or processing; "
                 f"falling back to the single-pass YouTube renderer: {exc}")
         return _youtube_optimised_single_pass_export(
             source,output,settings,profile,segments,total_duration,
             progress=progress,status=status,log=log)
 
 
-def export(source, output, settings, progress=None, status=None, log=None):
+def _export_impl(source, output, settings, progress=None, status=None, log=None):
     source=Path(source); output=Path(output)
     if not source.is_file(): raise FullMatchExportError(f"Source recording not found: {source}")
     ffmpeg=_tool_path("ffmpeg")
@@ -620,11 +698,19 @@ def export(source, output, settings, progress=None, status=None, log=None):
     if not Path(ffprobe).is_file() and not shutil.which("ffprobe"):
         raise FullMatchExportError("Bundled ffprobe was not found and ffprobe is not available on PATH.")
     if log:
-        version=subprocess.run([ffmpeg,"-hide_banner","-version"],capture_output=True,text=True,
-                               encoding="utf-8",errors="replace")
-        first=(version.stdout or version.stderr).splitlines()
+        version_code, version_stdout, version_stderr = _capture_cancellable(
+            [ffmpeg, "-hide_banner", "-version"], timeout=15
+        )
+        first=(version_stdout or version_stderr).splitlines()
+        if version_code and not first:
+            first=[f"FFmpeg version check exited with code {version_code}"]
+        bundled_ffmpeg = Path(__file__).resolve().parent / "tools" / "ffmpeg" / "bin" / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
         log(f"Full Match FFmpeg executable: {ffmpeg}")
         if first: log(f"Full Match FFmpeg version: {first[0]}")
+        if Path(ffmpeg).resolve() == bundled_ffmpeg.resolve():
+            log("Full Match is using the project-bundled FFmpeg runtime.")
+        else:
+            log("WARNING: Full Match is using FFmpeg from system PATH. For GTX 10-series NVENC, install the tested bundled build using Suite Files\\Install-FFmpeg.ps1; the installed NVIDIA driver may not support newer FFmpeg NVENC APIs.")
     profile=_probe(source); width,height,fps=profile["width"],profile["height"],profile["fps"]
     if log: log(f"Source Falcon video profile: {profile}")
     export_mode=str(settings.get("export_mode","original")).lower()
@@ -775,3 +861,33 @@ def export(source, output, settings, progress=None, status=None, log=None):
         if not thumb.is_file() or thumb.stat().st_size==0: raise FullMatchExportError("MP4 created, but JPG thumbnail generation failed.")
     if progress: progress(1.0,"Full Match MP4 and JPG created.",None,0)
     return output
+
+
+def export(source, output, settings, progress=None, status=None, log=None, cancel_event=None):
+    """Public export wrapper: cancellation never leaves a partial final MP4/JPG."""
+    output = Path(output)
+    working = output.with_name(output.stem + ".building" + output.suffix)
+    working_thumb = working.with_suffix(".jpg")
+    for path in (working, working_thumb, working.with_name(working.stem + ".partial" + working.suffix)):
+        try: path.unlink()
+        except OSError: pass
+    _CANCEL_CONTEXT.event = cancel_event
+    try:
+        _check_cancelled()
+        _export_impl(source, working, settings, progress=progress, status=status, log=log)
+        _check_cancelled()
+        if not working.is_file() or working.stat().st_size <= 0:
+            raise FullMatchExportError("Full Match temporary output is missing or empty.")
+        if not working_thumb.is_file() or working_thumb.stat().st_size <= 0:
+            raise FullMatchExportError("Full Match temporary thumbnail is missing or empty.")
+        os.replace(working, output)
+        os.replace(working_thumb, output.with_suffix(".jpg"))
+        return output
+    except Exception:
+        for path in (working, working_thumb, working.with_name(working.stem + ".partial" + working.suffix),
+                     working.with_name(working.stem + ".partial.jpg")):
+            try: path.unlink()
+            except OSError: pass
+        raise
+    finally:
+        _CANCEL_CONTEXT.event = None
