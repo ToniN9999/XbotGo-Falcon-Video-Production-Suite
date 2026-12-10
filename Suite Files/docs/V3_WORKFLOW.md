@@ -1,6 +1,6 @@
 # V3 Match Workflow
 
-**Version:** v3.0.0-alpha.2  
+**Version:** v3.0.0-alpha.3  
 **Branch:** `v3`  
 **Stable baseline:** v2.4.8 remains on `main` and `backup/v2.4.8`.
 
@@ -8,7 +8,7 @@
 
 Match Workflow is the second tab, directly after Info & Help. It is the main production workspace, but it does not replace the established production tabs. Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs remain independently usable.
 
-The interface uses the existing Tkinter `ttk` look and now presents its main operations in a scrollable 2×2 grid of compact cards. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match are visible in Match Workflow, so the user does not need to jump between tabs while a job is running.
+The interface uses the existing Tkinter `ttk` look and presents its main operations in two vertical columns. Recording & Marker Review sits above Combined Highlights in the left column; Full Match sits above Review Outputs in the right column. Each card sizes to its own content rather than forcing paired cards into equal-height rows. The scrollbar is hidden when all content fits, and mouse-wheel scrolling works when the window is too short. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match remain visible in Match Workflow.
 
 ## Tab order
 
@@ -56,4 +56,6 @@ Status is derived from the selected MP4, sidecars and expected output files; the
 
 Camera search/download remains a manual action on Camera Download. The workflow does not yet run camera discovery/download or automatically export Full Match. Persisted job history, stale-output detection, workflow retry/resume and broader orchestration are future work.
 
-The purpose of alpha.2 is to improve the common marker-to-Combined-Highlights loop while preserving the established manual tools and allowing each stage to be retried independently.
+Camera Download includes a Back to Match Workflow button. The marker editor opens larger and uses two rows of equal-width action buttons. The redundant Active match folder footer is omitted because the relevant folder details are already shown within their cards.
+
+The purpose of alpha.3 is to make the common workflow fit more comfortably on one screen without sacrificing the existing stage information or manual controls.
