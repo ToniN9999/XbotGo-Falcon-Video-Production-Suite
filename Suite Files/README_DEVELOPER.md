@@ -92,7 +92,7 @@ The v3.0.0-alpha.2 build compiled on the target Windows PC and all 39 then-curre
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [V3 alpha.5 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.4.txt)
+- [V3 alpha.5 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.5.txt)
 - [Stable v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
