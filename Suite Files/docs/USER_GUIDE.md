@@ -1,6 +1,6 @@
 # User Guide
 
-This guide covers the **V3 development preview (v3.0.0-alpha.3)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
+This guide covers the **V3 development preview (v3.0.0-alpha.4)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
 
 ## Before starting
 
@@ -15,16 +15,22 @@ This tab is first in the notebook and provides an at-a-glance description of the
 
 ## 2. Match Workflow
 
-Match Workflow is the main production workspace and opens by default. The active recording and Match / Video name are remembered between launches in `football_suite_config.json`. The workspace uses two vertical columns: Recording & Marker Review above Combined Highlights on the left; Full Match above Review Outputs on the right. The Active match recording and Match name share a compact row. The scrollbar is hidden when everything fits, and mouse-wheel scrolling works if the window is too short. The existing manual tabs remain available.
+Match Workflow is the main production workspace and opens by default. The active recording and Match / Video name are remembered between launches in `football_suite_config.json`. The workspace uses two vertical columns: Recording & Marker Review above Combined Highlights on the left; Full Match above Review Outputs on the right. The Active match recording and Match name share a compact row. The scrollbar appears when content exceeds the available height; mouse-wheel scrolling works only within the main Workflow window, not in the marker editor. The existing manual tabs remain available.
 
-1. Choose the active Falcon MP4 in **Active match**, or use **Open Camera Download** to open the existing downloader and fetch a recording. The Camera Download tab has a **Back to Match Workflow** button.
+1. Choose the active Falcon MP4 in **Active match**, or use **Open Camera Download** to open the existing downloader and fetch a recording. The Camera Download tab has a compact destination/match row and a **Back to Match Workflow** button fixed at the bottom.
 2. Enter the **Match / Video name**. The expected Combined Highlights and Full Match filenames are shown below it.
 3. Open **Review markers**. Select a marker and click **Play clip** to preview the segment using the saved **before** and **after** durations from Settings → Highlight Generation. Adjust the marker time and play it again until the event is framed correctly. **Save marker edits** keeps the editor open; **Save and close** saves the separate edit overlay, refreshes the planned clip list and closes the editor. The editor opens in a larger window with a vertical scrollbar for the marker list and consistently sized action buttons. The original Falcon `.mark` file is never changed.
 4. Click **Create Combined Highlights**. The workflow generates the individual clips from the reviewed marker overlay and saved pre/post settings, then automatically starts the Combined Highlights export. You do not need to run a separate Generate clips action first.
 5. If clips already exist and the saved overwrite preference is off, the workflow asks before replacing matching clip files. That confirmation applies only to this run and does not change the saved setting. The workflow then exports Combined Highlights using the saved graphics, transition and audio options. Obsolete clips recorded in the same source's previous manifest are removed after the new clip run succeeds, preventing old clips from being carried into the combined export. If one cannot be removed, the workflow stops before the combined export so it cannot silently include stale clips.
 6. Individual clip progress, Combined Highlights progress and their Stop controls stay visible in the Match Workflow tab. You do not need to switch to Highlight Generation to monitor the job.
-7. **Full Match** is separate and optional. Choose **Export Full Match** in its card; its progress, current stage, elapsed time and Stop control also remain visible in Match Workflow. The redundant Active match folder footer has been removed; the folder details remain alongside their relevant workflow stages.
+7. **Full Match** remains available as a separate action in its card. When Workflow Settings is set to automatically continue, it starts after Combined Highlights succeeds; otherwise use **Export Full Match** manually. Its progress, current stage, elapsed time and Stop control remain visible in Match Workflow.
 8. Use **Review outputs** to open the match folder when processing is complete.
+
+Open the **Workflow Settings** sub-tab inside Tab 2 to choose the follow-on behaviour:
+- **Combined Highlights only** (default): generate individual clips, export Combined Highlights, then stop.
+- **Combined Highlights, then automatically export Full Match**: after the Combined Highlights export succeeds, start Full Match using the active recording/name and saved Full Match settings. If clip generation or Combined Highlights is stopped or fails, Full Match does not start.
+
+This setting affects only the **Create Combined Highlights** action in Match Workflow. Camera download and marker/clip review remain manual. Exports launched from the separate Highlight Generation tab do not trigger the automatic Full Match step.
 
 The recording, marker, clip and export status labels are based on the selected MP4, sidecars and files found on disk. **Output found** means a file with the expected name exists; it does not yet prove that it reflects the latest marker edits/settings. Inspect the completed video. Camera search/download remains a manual operation in Camera Download.
 
