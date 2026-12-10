@@ -1,14 +1,14 @@
 # V3 Match Workflow
 
 **Version:** v3.0.0-alpha.2  
-**Branch:** \`v3\`  
-**Stable baseline:** v2.4.8 remains on \`main\` and \`backup/v2.4.8\`.
+**Branch:** `v3`  
+**Stable baseline:** v2.4.8 remains on `main` and `backup/v2.4.8`.
 
 ## Design decision
 
 Match Workflow is the second tab, directly after Info & Help. It is the main production workspace, but it does not replace the established production tabs. Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs remain independently usable.
 
-The interface uses the existing Tkinter \`ttk\` look and now presents its main operations in a scrollable 2×2 grid of compact cards. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match are visible in Match Workflow, so the user does not need to jump between tabs while a job is running.
+The interface uses the existing Tkinter `ttk` look and now presents its main operations in a scrollable 2×2 grid of compact cards. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match are visible in Match Workflow, so the user does not need to jump between tabs while a job is running.
 
 ## Tab order
 
@@ -21,7 +21,7 @@ The interface uses the existing Tkinter \`ttk\` look and now presents its main o
 7. Settings
 8. Logs
 
-Match Workflow is selected at startup. The active recording path and Match / Video name are saved under the existing \`workflow\` section in \`football_suite_config.json\`; established settings are retained.
+Match Workflow is selected at startup. The active recording path and Match / Video name are saved under the existing `workflow` section in `football_suite_config.json`; established settings are retained.
 
 ## Alpha.2 behaviour
 
@@ -52,7 +52,7 @@ Status is derived from the selected MP4, sidecars and expected output files; the
 - Marker status reads the marker/track sidecars and counts loaded marker points. A missing track sidecar may still be usable when the saved settings do not require it.
 - Clip status counts MP4 files in the configured highlights output folder.
 - Combined Highlights and Full Match stages look for expected output filenames.
-- \`Output found\` means a file with the expected name exists. It does not prove the output reflects the latest marker edits or settings. A later increment should add input/output fingerprints and stale-output detection.
+- `Output found` means a file with the expected name exists. It does not prove the output reflects the latest marker edits or settings. A later increment should add input/output fingerprints and stale-output detection.
 
 Camera search/download remains a manual action on Camera Download. The workflow does not yet run camera discovery/download or automatically export Full Match. Persisted job history, stale-output detection, workflow retry/resume and broader orchestration are future work.
 
