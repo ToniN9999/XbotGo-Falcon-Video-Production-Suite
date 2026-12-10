@@ -1,6 +1,6 @@
 # User Guide
 
-This guide covers the v2.4.5 seven-tab layout. The video-processing baseline remains v2.3.13; v2.4.4 reorganises the interface and embeds the Falcon downloader, while v2.4.5 aligns Combined Highlights progress/timing with Full Match and removes the obsolete per-match scan cache.
+This guide covers **Football Match Production Suite v2.4.8**, the current release with a seven-tab layout. Earlier version references are historical change notes: v2.4.4 reorganised the interface and embedded the Falcon downloader, v2.4.5 removed the obsolete per-match scan cache, v2.4.6 improved camera discovery, and v2.4.7 added marker editing, Stop controls and export diagnostics. v2.4.8 adds a download-complete dialog, timestamp-only marker editing with automatic preview refresh, and optional NVENC encoding for Combined Highlights. The v2.3.13 Full Match hardware workflow is a historical implementation reference, not the current application version. See [v2.4.8 Windows test results](TESTED_V2.4.8.md).
 
 ## Before starting
 
@@ -19,7 +19,7 @@ This tab is first in the notebook and provides an at-a-glance description of the
 2. Enter a **New match folder name**. Use a simple folder name such as `U10 vs Example FC`; do not enter a full path or characters Windows does not allow in filenames.
 3. Use the embedded **Search videos** button to discover recordings available on the Falcon. The suite creates the match folder and its `Raw Files` subfolder when the search/download action starts.
 4. Choose **Download missing** to download recordings not already present, or select individual rows and choose **Download selected**.
-5. Allow the download to finish. The downloader can be stopped and rerun; existing files are checked so you do not normally need to download them again.
+5. Allow the download to finish. A **Download complete** pop-up confirms the number of downloaded recordings, lists completed MP4 names and shows the destination folder. Partial completion is identified separately. The newest completed recording is selected in Highlight Generation and Full Match. The downloader can be stopped and rerun; existing files are checked so you do not normally need to download them again.
 
 The downloader also retrieves the Falcon sidecars used for highlight timing. Keep the MP4 and its sidecars together in the expected date/`.data` layout. Do not rename or delete the `.mark`, `.track` or `.vdata` files before highlight creation.
 
@@ -31,7 +31,7 @@ The Falcon's local-network download interface is not intended to be exposed to t
 
 1. Select the original Falcon MP4 in **Select a downloaded Falcon recording**. Browse to the MP4 inside the match's `Raw Files` folder. A newly downloaded recording is initially selected in both Highlight Generation and Full Match Generation; changing either selection afterwards does not change the other.
 2. Enter the **Match / Video name**. The Highlights name drives the combined Highlights filename. When you edit it, the same value is copied into the Full Match name as a starting value; the Full Match name can then be edited independently.
-3. Click **Preview planned highlights** first. The application reads the marker sidecar and checks event times against tracking data.
+3. Optionally choose **Edit marker points** to edit timestamps, add click markers or remove points. Saving edits or restoring the original points automatically refreshes the planned-clips preview. The original Falcon marker sidecar is never modified.
 4. Check the proposed clip windows and settings in **Settings → Highlight Generation**. Typical settings are 10 seconds before a marker, 3 seconds after, `click` marker type, an 8-second merge gap, a 0.15-second track matching tolerance and a required track file.
 5. Click **Create / complete highlight clips**. Existing clips are checked so a run can complete missing clips without automatically overwriting them when overwrite is disabled.
 6. Review the output in the configured **Highlights Clips** folder. A JSON manifest can record marker times, tracking frame matches, clip windows and output filenames.
@@ -75,7 +75,7 @@ The segments are ordered as intro 1, intro 2, the full Falcon recording, then th
 
 **Original Quality** attempts to preserve the original Falcon video stream by stream copy where compatible. Intro/outro graphics are prepared to match the source codec/profile. The original Falcon video is deliberately not re-encoded in this mode. This is the choice when preserving the camera's original stream is the priority.
 
-**YouTube Optimised** produces H.264 High, 4K/30 fps (when the source is 4K/30), `yuv420p`, Rec.709/BT.709 output at the configured bitrate. The stable v2.3.13 NVIDIA route uses NVDEC for Falcon HEVC decoding and NVENC for H.264 encoding. The final MP4 retains Fast Start (`moov` index at the beginning). This mode re-encodes the video and is lossy, although the tested bitrate/format produced a result the operator judged visually acceptable.
+**YouTube Optimised** produces H.264 High, 4K/30 fps (when the source is 4K/30), `yuv420p`, Rec.709/BT.709 output at the configured bitrate. The historical v2.3.13 NVIDIA route uses NVDEC for Falcon HEVC decoding and NVENC for H.264 encoding. The final MP4 retains Fast Start (`moov` index at the beginning). This mode re-encodes the video and is lossy, although the tested bitrate/format produced a result the operator judged visually acceptable.
 
 ### Audio modes
 
