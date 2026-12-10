@@ -31,7 +31,7 @@ The main folder contains the launcher and quick-start README. Application module
 
 The v2.4.7 release established non-destructive marker overlays, independent Stop controls and clearer export diagnostics. See `Changelogs/CHANGELOG_v2.4.7.txt` for the full historical list.
 
-## v2.4.8 release validation
+## Stable v2.4.8 release validation (inherited by V3)
 
 The Camera Download completion event now passes its successful recording list and error count to the parent GUI. The suite displays a modal completion or partial-completion notice with filenames, count and destination, and continues to select the newest completed MP4 for both source selectors.
 
