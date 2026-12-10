@@ -1,0 +1,23 @@
+Football Match Production Suite v3.0.0-alpha.6
+Release date: 10 December 2026
+Development branch: v3
+
+Startup fix:
+- Removed recursive idle-layout behaviour from Match Workflow scrollbar callbacks.
+- Coalesce scrollbar checks so no more than one is pending.
+- Do not invoke update_idletasks() from inside the scrollbar idle callback.
+- Measure the actual canvas content bounding box against the current viewport.
+- Schedule further checks only after genuine configure/layout changes.
+- This addresses the likely cause of the reported Windows startup state: both Python processes remained active with no window handle while CPU usage rose.
+
+Configuration:
+- No config schema change. The existing workflow object is valid without the optional after_combined key.
+- Missing after_combined defaults to combined_only.
+- No manual config edit is required to launch the app.
+
+Validation:
+- Alpha.5 passed 46 tests on the target Windows PC.
+- Alpha.6 should be checked with python -m compileall . and python -m unittest discover -s tests -v.
+- Verify the main window appears promptly, the scrollbar appears only when required, wheel input is isolated from the marker editor, and the Workflow Settings options remain available.
+
+Stable v2.4.8 remains unchanged on main and backup/v2.4.8.
