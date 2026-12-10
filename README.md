@@ -51,7 +51,7 @@ The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NV
 - [v2.4.8 Windows test results](Suite%20Files/docs/TESTED_V2.4.8.md)
 - [Historical v2.3.13 Full Match baseline](Suite%20Files/docs/TESTED_BASELINE.md)
 - [Technical notes](Suite%20Files/docs/TECHNICAL_NOTES.md)
-- [V3 alpha.5 release notes](Suite%20Files/Changelogs/CHANGELOG_v3.0.0-alpha.4.txt)
+- [V3 alpha.5 release notes](Suite%20Files/Changelogs/CHANGELOG_v3.0.0-alpha.5.txt)
 - [Stable v2.4.8 release notes](Suite%20Files/Changelogs/CHANGELOG_v2.4.8.txt)
 - [Third-party notices](Suite%20Files/THIRD_PARTY_NOTICES.md)
 - [MIT licence](Suite%20Files/LICENSE)
