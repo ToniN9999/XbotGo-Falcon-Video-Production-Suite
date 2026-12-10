@@ -1,8 +1,10 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from football_suite import workflow_output_paths, workflow_marker_clip_window
+from falcon_highlights import previous_manifest_clip_paths
 
 
 class WorkflowOutputPathTests(unittest.TestCase):
@@ -61,6 +63,39 @@ class WorkflowOutputPathTests(unittest.TestCase):
     def test_marker_clip_window_rejects_negative_padding(self):
         with self.assertRaises(ValueError):
             workflow_marker_clip_window(120, -1, 3, 600)
+
+    def test_previous_manifest_clip_paths_are_limited_to_same_source_and_folder(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "Raw Files" / "recording.mp4"
+            source.parent.mkdir()
+            source.write_bytes(b"video")
+            output_dir = root / "Highlights Clips"
+            output_dir.mkdir()
+            stale = output_dir / "recording_highlight_004_00h01m30s.mp4"
+            stale.write_bytes(b"old clip")
+            unrelated = output_dir / "unrelated.mp4"
+            unrelated.write_bytes(b"other video")
+            outside_dir = root / "Other Clips"
+            outside_dir.mkdir()
+            outside = outside_dir / "recording_highlight_005_00h02m00s.mp4"
+            outside.write_bytes(b"external clip")
+            manifest = output_dir / "recording_highlights_manifest.json"
+            manifest.write_text(json.dumps({
+                "source_video": str(source.resolve()),
+                "clips": [
+                    {"output_path": str(stale.resolve())},
+                    {"output_path": str(unrelated.resolve())},
+                    {"output_path": str(outside.resolve())},
+                ],
+            }), encoding="utf-8")
+
+            owned = previous_manifest_clip_paths(manifest, source, output_dir)
+            self.assertEqual(owned, {stale})
+
+            other_source = root / "different-recording.mp4"
+            other_source.write_bytes(b"other")
+            self.assertEqual(previous_manifest_clip_paths(manifest, other_source, output_dir), set())
 
 
 if __name__ == "__main__":
