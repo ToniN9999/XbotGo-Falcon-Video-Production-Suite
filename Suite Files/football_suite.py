@@ -280,33 +280,45 @@ class Suite(tk.Tk):
             refresh_scroll_region()
 
         def on_mousewheel(event):
+            # The embedded content frame and its child widgets receive pointer
+            # events instead of the canvas itself. Check root coordinates so the
+            # wheel works anywhere over the workflow, not only at its border.
+            if str(self.main_notebook.select()) != str(self.workflow_page):
+                return None
+            px=self.winfo_pointerx()
+            py=self.winfo_pointery()
+            left=canvas.winfo_rootx()
+            top=canvas.winfo_rooty()
+            if not (left <= px < left+canvas.winfo_width() and top <= py < top+canvas.winfo_height()):
+                return None
             units=workflow_mousewheel_units(getattr(event,"delta",0))
             if units:
                 canvas.yview_scroll(units,"units")
+                return "break"
+            return None
+
+        def on_linux_mousewheel(event):
+            if str(self.main_notebook.select()) != str(self.workflow_page):
+                return None
+            px=self.winfo_pointerx()
+            py=self.winfo_pointery()
+            left=canvas.winfo_rootx()
+            top=canvas.winfo_rooty()
+            if not (left <= px < left+canvas.winfo_width() and top <= py < top+canvas.winfo_height()):
+                return None
+            if getattr(event,"num",None)==4:
+                canvas.yview_scroll(-1,"units")
+            elif getattr(event,"num",None)==5:
+                canvas.yview_scroll(1,"units")
             return "break"
-
-        def on_linux_wheel_up(_event):
-            canvas.yview_scroll(-1,"units")
-            return "break"
-
-        def on_linux_wheel_down(_event):
-            canvas.yview_scroll(1,"units")
-            return "break"
-
-        def enable_mousewheel(_event=None):
-            canvas.bind_all("<MouseWheel>",on_mousewheel)
-            canvas.bind_all("<Button-4>",on_linux_wheel_up)
-            canvas.bind_all("<Button-5>",on_linux_wheel_down)
-
-        def disable_mousewheel(_event=None):
-            canvas.unbind_all("<MouseWheel>")
-            canvas.unbind_all("<Button-4>")
-            canvas.unbind_all("<Button-5>")
 
         content.bind("<Configure>",refresh_scroll_region)
         canvas.bind("<Configure>",resize_content)
-        canvas.bind("<Enter>",enable_mousewheel)
-        canvas.bind("<Leave>",disable_mousewheel)
+        # Bind globally but only handle wheel events when the pointer is actually
+        # over this canvas and Match Workflow is the selected notebook tab.
+        canvas.bind_all("<MouseWheel>",on_mousewheel)
+        canvas.bind_all("<Button-4>",on_linux_mousewheel)
+        canvas.bind_all("<Button-5>",on_linux_mousewheel)
 
         self._add_page_heading(
             content,
@@ -532,7 +544,6 @@ class Suite(tk.Tk):
             "Finished output(s): "+", ".join(outputs) if outputs else
             "Finished exports and thumbnails will appear in the match folder."
         )
-        self.workflow_summary.set(f"Active match folder: {context['match_root']}" if context else "Select or download a match recording to begin.")
         self.workflow_filename_preview.set(
             f"Highlights - {context['name']}.mp4  |  Full Match - {context['name']}.mp4" if context else
             "Highlights - [video name].mp4  |  Full Match - [video name].mp4"
