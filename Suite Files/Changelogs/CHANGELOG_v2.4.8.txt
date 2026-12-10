@@ -1,0 +1,12 @@
+Football Match Production Suite v2.4.8
+Release date: 10 December 2026
+
+- Added a clear download-complete pop-up, including completed recordings and destination details; partial download completion is clearly identified.
+- Simplified the marker editor to timestamp editing for click markers. Saving edits or restoring original marker points automatically refreshes the planned clips. Original Falcon .mark sidecars remain unchanged.
+- Added optional NVIDIA NVENC for the final H.264 encoding stage of Combined Highlights. CPU filter processing remains unchanged; CPU libx264 remains available as the default/reference and fallback.
+- Confirmed download completion notification and marker editor behaviour on the target Windows PC.
+- Confirmed Combined Highlights NVENC on an NVIDIA GeForce GTX 1050 Ti: 4K/30 fps, 7:35 output completed in 5:53 versus 10:38 for the v2.4.7 CPU reference (44.7% lower elapsed export time).
+- The NVENC output measured 29,417 kbps video / 29,611 kbps total and 1,648,770 KB; the CPU reference measured 27,219 kbps video / 27,413 kbps total and 1,523,088 KB. Since the measured bitrates differ, this is a practical timing comparison, not an equal-bitrate visual-quality test.
+- Retained explicit NVENC preflight diagnostics, output verification, thumbnail creation and safe cleanup.
+
+See docs/TESTED_V2.4.8.md for the complete Windows test record.
