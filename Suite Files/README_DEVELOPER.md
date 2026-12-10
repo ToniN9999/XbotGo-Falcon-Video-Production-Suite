@@ -100,23 +100,9 @@ The v2.4.8 source compiles with `python -m compileall` and passes all 30 automat
 The application source in this repository is provided under the MIT License; see [`LICENSE`](LICENSE). FFmpeg is a required, separate third-party runtime dependency. `Install-FFmpeg.ps1` downloads the pinned Windows build directly from FFmpeg-Builds, validates its checksum and preserves the vendor-supplied licence notice. FFmpeg's own licence and the build provider's terms apply to that component; see [`tools/README.md`](tools/README.md) and https://ffmpeg.org/legal.html.
 
 
-## v2.4.4 camera discovery
+## Current release behaviour (v2.4.8)
 
-Falcon identity is validated against the root-level SD-card metadata lock resource at `/.data/match/.lock`. The response must be a real non-HTML nginx resource; generic single-page HTML fallback responses are rejected. Network discovery no longer stops at the first nginx responder. Date folders remain at the SD-card root (`/YYYYMMDD/`), and per-recording sidecars are stored under each date folder's `.data` directory. The root-level `.data/match` directory stores match metadata.
-
-
-## v2.4.4 download recovery and workflow polish
-
-The integrated Camera Download UI now separates current-file transfer progress from overall MP4 progress, prompts the operator to check camera power/network after a connection interruption, and resumes from the retained `.part` file after the user retries. Highlight-generation messages are routed to the Suite Logs file. Combined export cleanup removes the generated manifest and empty Highlights Clips directory when clip deletion is enabled.
-
-
-## v2.4.5 follow-up
-
-- Combined Highlights elapsed/remaining labels now sit below the progress bar, matching Full Match Generation.
-- Combined Highlights UI label/status no longer says YouTube; the export itself and its format are unchanged.
-- The per-match `.falcon_sync.json` scan/IP cache has been removed. Search state is transient and fresh for each search because Raw Files is match-specific and the Falcon DHCP address may change.
-- Older `.falcon_sync.json` files are removed the next time that Raw Files destination is searched.
-- User documentation and installation guidance have been updated for these behaviors.
+Falcon identity is validated against the root-level SD-card metadata lock resource at `/.data/match/.lock`; generic HTML fallback pages are rejected. The integrated Camera Download UI separates current-file transfer progress from overall MP4 progress, supports retry/resume after connection interruptions, and presents a clear completion or partial-completion notice. The downloader performs fresh camera discovery and holds current IP/date scan state in memory only; it does not retain a per-match discovery cache. Combined export cleanup removes generated manifests and empty clip folders when the corresponding cleanup option is enabled.
 
 ## v2.4.6 camera discovery
 
