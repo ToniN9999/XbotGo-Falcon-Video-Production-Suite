@@ -1,0 +1,28 @@
+Football Match Production Suite v3.0.0-alpha.4
+Release date: 10 December 2026
+Development branch: v3
+
+Workflow Settings:
+- Added a nested Workflow Settings sub-tab inside Match Workflow.
+- Added two saved follow-on modes: Combined Highlights only (default), or Combined Highlights followed automatically by Full Match.
+- The setting is stored in the existing football_suite_config.json workflow section as after_combined.
+- The automatic Full Match continuation is armed only by Create Combined Highlights in Match Workflow; manual Combined Highlights exports from Highlight Generation are unaffected.
+- Full Match starts only after both individual clip generation and the Combined Highlights export complete successfully. Stop or failure at either earlier stage prevents Full Match from starting.
+- Existing Full Match overwrite confirmation and saved Full Match settings are retained.
+
+Scrolling and navigation:
+- Restricted mouse-wheel scrolling to the main application's active Match Workflow view. Marker editor Toplevel scrolling no longer scrolls Tab 2.
+- The workflow scrollbar is shown when content exceeds the viewport; wheel scrolling is only handled when scrolling is needed.
+- Added a nested Workflow Settings tab, saved selection and regression tests for workflow mode and scrollbar threshold.
+- Moved the Camera Download Back to Match Workflow button to a fixed bottom footer.
+- Compacted the Camera Download destination/match controls into one row.
+- Made Tkinter label-frame headings bolder across the application.
+
+Validation:
+- Alpha.4 has not yet been run on the target Windows PC.
+- Expected test count: 46, including the alpha.3 workflow tests and four new alpha.4 helper tests.
+- Run python -m compileall . and python -m unittest discover -s tests -v, then verify both Workflow Settings modes, auto Full Match after successful Combined Highlights, stop/failure behaviour, scrollbar visibility and marker-editor wheel isolation.
+- The broader visual styling redesign remains deferred until this functionality is verified.
+
+Stable v2.4.8 remains on main and backup/v2.4.8.
+See docs/V3_WORKFLOW.md for current design and behaviour.
