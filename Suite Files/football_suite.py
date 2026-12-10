@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0-alpha.1."""
+"""Football Match Production Suite v3.0.0-alpha.2."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -525,7 +525,8 @@ class Suite(tk.Tk):
         if not self._workflow_set_active_recording() or self._workflow_pipeline_active:
             return
         context=self._workflow_context()
-        if context and context["clips"]:
+        saved_overwrite=bool(read_config().get("highlights",{}).get("overwrite",False))
+        if context and context["clips"] and not saved_overwrite:
             regenerate=messagebox.askyesno(
                 "Regenerate highlight clips",
                 f"{len(context['clips'])} existing clip(s) were found.\n\n"
@@ -542,6 +543,7 @@ class Suite(tk.Tk):
         self._workflow_pipeline_active=True
         self._log_event("INFO","Match Workflow: starting clip generation followed by Combined Highlights export.")
         self._make_highlights()
+
     def _workflow_export_full(self):
         if not self._workflow_set_active_recording():
             return
