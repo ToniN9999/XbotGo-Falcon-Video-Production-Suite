@@ -1760,18 +1760,21 @@ class Suite(tk.Tk):
             self.export_status.set("Export stopped.")
             self.export_eta.set("Stopped")
             self.status.set("Combined highlights export stopped by user.")
-            self._log_event("INFO", "Combined highlights export stopped; incomplete output removed.")
+            self._log_event("INFO","Combined Highlights export stopped; incomplete output removed.")
+            self._workflow_refresh()
             return
         if error:
             self.export_status.set("Export failed — see error message.")
             self.status.set("Combined highlights export failed.")
             messagebox.showerror("Combined export failed",error)
+            self._workflow_refresh()
         else:
-            self.export_progress.set(100); self.export_status.set("Finished successfully."); self.export_eta.set("Completed")
+            self.export_progress.set(100)
+            self.export_status.set("Finished successfully.")
+            self.export_eta.set("Completed")
             self.status.set(f"Combined highlights created: {result}")
             self._show_export_complete("Combined highlights completed",Path(result),Path(result).with_suffix(".jpg"))
             self._workflow_refresh()
-
     def _progress(self,index,count,fraction,completed):
         elapsed=max(0,time.monotonic()-(self._highlight_started_at or time.monotonic()))
         done=max(0,min(count,completed+fraction))
