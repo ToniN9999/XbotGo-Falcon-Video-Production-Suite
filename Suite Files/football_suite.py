@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0-alpha.2."""
+"""Football Match Production Suite v3.0.0-alpha.3."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0-alpha.2"
+APP_VERSION = "3.0.0-alpha.3"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -67,6 +67,18 @@ def workflow_marker_clip_window(marker_seconds, before_seconds, after_seconds, d
     if end <= start:
         raise ValueError("The selected marker is outside the usable video duration.")
     return start,end-start
+
+
+def workflow_mousewheel_units(delta):
+    """Convert a Windows/macOS wheel delta to Tk canvas scroll units."""
+    try:
+        value=float(delta)
+    except (TypeError,ValueError):
+        return 0
+    if value == 0:
+        return 0
+    steps=max(1,int(round(abs(value)/120.0)))
+    return -steps if value > 0 else steps
 
 
 class Suite(tk.Tk):
@@ -232,20 +244,69 @@ class Suite(tk.Tk):
             ttk.Label(info,text=body,wraplength=1120,justify="left").pack(anchor="w",pady=(0,4))
 
     def _build_workflow_tab(self, page):
-        """Build a compact, scrollable 2x2 production workspace."""
+        """Build the compact two-column workflow workspace with optional scrolling."""
         page.rowconfigure(0,weight=1)
         page.columnconfigure(0,weight=1)
+
         canvas=tk.Canvas(page,highlightthickness=0)
         scrollbar=ttk.Scrollbar(page,orient="vertical",command=canvas.yview)
         canvas.configure(yscrollcommand=scrollbar.set)
         canvas.grid(row=0,column=0,sticky="nsew")
         scrollbar.grid(row=0,column=1,sticky="ns")
-        content=ttk.Frame(canvas,padding=(0,0,10,10))
+        scrollbar.grid_remove()
+
+        content=ttk.Frame(canvas,padding=(0,0,8,8))
         window_id=canvas.create_window((0,0),window=content,anchor="nw")
-        content.bind("<Configure>",lambda _event:canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>",lambda event:canvas.itemconfigure(window_id,width=event.width))
         self.workflow_canvas=canvas
         self.workflow_content=content
+        self.workflow_scrollbar=scrollbar
+
+        def refresh_scroll_region(_event=None):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            canvas.after_idle(update_scrollbar)
+
+        def update_scrollbar():
+            bounds=canvas.bbox("all")
+            viewport=max(1,canvas.winfo_height())
+            required=bool(bounds and bounds[3]-bounds[1] > viewport+3)
+            if required:
+                if not scrollbar.winfo_ismapped():
+                    scrollbar.grid()
+            elif scrollbar.winfo_ismapped():
+                scrollbar.grid_remove()
+
+        def resize_content(event):
+            canvas.itemconfigure(window_id,width=event.width)
+            refresh_scroll_region()
+
+        def on_mousewheel(event):
+            units=workflow_mousewheel_units(getattr(event,"delta",0))
+            if units:
+                canvas.yview_scroll(units,"units")
+            return "break"
+
+        def on_linux_wheel_up(_event):
+            canvas.yview_scroll(-1,"units")
+            return "break"
+
+        def on_linux_wheel_down(_event):
+            canvas.yview_scroll(1,"units")
+            return "break"
+
+        def enable_mousewheel(_event=None):
+            canvas.bind_all("<MouseWheel>",on_mousewheel)
+            canvas.bind_all("<Button-4>",on_linux_wheel_up)
+            canvas.bind_all("<Button-5>",on_linux_wheel_down)
+
+        def disable_mousewheel(_event=None):
+            canvas.unbind_all("<MouseWheel>")
+            canvas.unbind_all("<Button-4>")
+            canvas.unbind_all("<Button-5>")
+
+        content.bind("<Configure>",refresh_scroll_region)
+        canvas.bind("<Configure>",resize_content)
+        canvas.bind("<Enter>",enable_mousewheel)
+        canvas.bind("<Leave>",disable_mousewheel)
 
         self._add_page_heading(
             content,
@@ -253,126 +314,136 @@ class Suite(tk.Tk):
             "Review the match, create Combined Highlights and optionally export the Full Match. "
             "The individual production tabs remain available for manual control."
         )
-        match_box=ttk.LabelFrame(content,text="Active match",padding=10)
-        match_box.pack(fill="x",pady=(0,10))
+
+        match_box=ttk.LabelFrame(content,text="Active match",padding=(8,6))
+        match_box.pack(fill="x",pady=(0,7))
         ttk.Label(match_box,text="Falcon recording (.mp4)",font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w")
         source_row=ttk.Frame(match_box)
-        source_row.grid(row=1,column=0,columnspan=3,sticky="ew",pady=(4,8))
+        source_row.grid(row=1,column=0,columnspan=3,sticky="ew",pady=(3,5))
         ttk.Entry(source_row,textvariable=self.video).pack(side="left",fill="x",expand=True)
-        ttk.Button(source_row,text="Browse…",command=self._browse_workflow_video).pack(side="left",padx=(8,0))
+        ttk.Button(source_row,text="Browse…",command=self._browse_workflow_video).pack(side="left",padx=(7,0))
         ttk.Label(match_box,text="Match / Video name").grid(row=2,column=0,sticky="w")
-        ttk.Entry(match_box,textvariable=self.video_base_name).grid(row=3,column=0,columnspan=3,sticky="ew",pady=(4,2))
+        ttk.Entry(match_box,textvariable=self.video_base_name).grid(row=3,column=0,columnspan=3,sticky="ew",pady=(3,1))
         self.workflow_filename_preview=tk.StringVar(value="Highlights - [video name].mp4  |  Full Match - [video name].mp4")
-        ttk.Label(match_box,textvariable=self.workflow_filename_preview,foreground="#555").grid(row=4,column=0,columnspan=3,sticky="w",pady=(2,0))
+        ttk.Label(match_box,textvariable=self.workflow_filename_preview,foreground="#555").grid(row=4,column=0,columnspan=3,sticky="w")
         match_box.columnconfigure(0,weight=1)
 
         section=ttk.Frame(content)
-        section.pack(fill="x",pady=(0,5))
+        section.pack(fill="x",pady=(0,4))
         ttk.Label(section,text="Production workspace",font=("Segoe UI",11,"bold")).pack(side="left")
         ttk.Button(section,text="Refresh status",command=self._workflow_refresh).pack(side="right")
 
         self.workflow_stage_status={}
         self.workflow_stage_detail={}
         self.workflow_stage_buttons={}
-        cards=ttk.Frame(content)
-        cards.pack(fill="both",expand=True)
-        cards.columnconfigure(0,weight=1,uniform="workflow")
-        cards.columnconfigure(1,weight=1,uniform="workflow")
-        cards.rowconfigure(0,weight=1)
-        cards.rowconfigure(1,weight=1)
 
-        recording=ttk.LabelFrame(cards,text="1. Recording & marker review",padding=10)
-        recording.grid(row=0,column=0,sticky="nsew",padx=(0,6),pady=(0,6))
-        for key,label in (("download","Recording"),("markers","Markers")):
-            line=ttk.Frame(recording)
-            line.pack(fill="x",pady=(0,2))
-            ttk.Label(line,text=label,font=("Segoe UI",9,"bold")).pack(side="left")
-            self.workflow_stage_status[key]=tk.StringVar(value="Not checked")
-            ttk.Label(line,textvariable=self.workflow_stage_status[key],font=("Segoe UI",9,"bold")).pack(side="right")
-            self.workflow_stage_detail[key]=tk.StringVar(value="")
-            ttk.Label(recording,textvariable=self.workflow_stage_detail[key],wraplength=560,foreground="#555").pack(anchor="w",pady=(0,4))
+        columns=ttk.Frame(content)
+        columns.pack(fill="both",expand=True)
+        columns.columnconfigure(0,weight=1,uniform="workflow-columns")
+        columns.columnconfigure(1,weight=1,uniform="workflow-columns")
+
+        left=ttk.Frame(columns)
+        left.grid(row=0,column=0,sticky="nsew",padx=(0,5))
+        right=ttk.Frame(columns)
+        right.grid(row=0,column=1,sticky="nsew",padx=(5,0))
+
+        recording=ttk.LabelFrame(left,text="1. Recording & marker review",padding=(9,7))
+        recording.pack(fill="x",pady=(0,6))
+        row=ttk.Frame(recording)
+        row.pack(fill="x")
+        ttk.Label(row,text="Recording",font=("Segoe UI",9,"bold")).pack(side="left")
+        self.workflow_stage_status["download"]=tk.StringVar(value="Not checked")
+        ttk.Label(row,textvariable=self.workflow_stage_status["download"],font=("Segoe UI",9,"bold")).pack(side="right")
+        self.workflow_stage_detail["download"]=tk.StringVar(value="")
+        ttk.Label(recording,textvariable=self.workflow_stage_detail["download"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
+        row=ttk.Frame(recording)
+        row.pack(fill="x")
+        ttk.Label(row,text="Markers",font=("Segoe UI",9,"bold")).pack(side="left")
+        self.workflow_stage_status["markers"]=tk.StringVar(value="Not checked")
+        ttk.Label(row,textvariable=self.workflow_stage_status["markers"],font=("Segoe UI",9,"bold")).pack(side="right")
+        self.workflow_stage_detail["markers"]=tk.StringVar(value="")
+        ttk.Label(recording,textvariable=self.workflow_stage_detail["markers"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
         actions=ttk.Frame(recording)
-        actions.pack(fill="x",pady=(4,0))
+        actions.pack(fill="x",pady=(2,0))
         self.workflow_stage_buttons["download"]=ttk.Button(actions,text="Open Camera Download",command=self._workflow_open_camera)
         self.workflow_stage_buttons["download"].pack(side="left")
         self.workflow_stage_buttons["markers"]=ttk.Button(actions,text="Review markers",command=self._workflow_review_markers)
-        self.workflow_stage_buttons["markers"].pack(side="left",padx=(8,0))
+        self.workflow_stage_buttons["markers"].pack(side="left",padx=(7,0))
 
-        combined=ttk.LabelFrame(cards,text="2. Combined Highlights",padding=10)
-        combined.grid(row=0,column=1,sticky="nsew",padx=(6,0),pady=(0,6))
-        line=ttk.Frame(combined)
-        line.pack(fill="x")
-        ttk.Label(line,text="Individual clips",font=("Segoe UI",9,"bold")).pack(side="left")
+        combined=ttk.LabelFrame(left,text="2. Combined Highlights",padding=(9,7))
+        combined.pack(fill="both",expand=True,pady=(6,0))
+        row=ttk.Frame(combined)
+        row.pack(fill="x")
+        ttk.Label(row,text="Individual clips",font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["clips"]=tk.StringVar(value="Not checked")
-        ttk.Label(line,textvariable=self.workflow_stage_status["clips"],font=("Segoe UI",9,"bold")).pack(side="right")
+        ttk.Label(row,textvariable=self.workflow_stage_status["clips"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["clips"]=tk.StringVar(value="")
-        ttk.Label(combined,textvariable=self.workflow_stage_detail["clips"],wraplength=560,foreground="#555").pack(anchor="w",pady=(2,4))
-        line=ttk.Frame(combined)
-        line.pack(fill="x")
-        ttk.Label(line,text="Combined video",font=("Segoe UI",9,"bold")).pack(side="left")
+        ttk.Label(combined,textvariable=self.workflow_stage_detail["clips"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,3))
+        row=ttk.Frame(combined)
+        row.pack(fill="x")
+        ttk.Label(row,text="Combined video",font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["combined"]=tk.StringVar(value="Not checked")
-        ttk.Label(line,textvariable=self.workflow_stage_status["combined"],font=("Segoe UI",9,"bold")).pack(side="right")
+        ttk.Label(row,textvariable=self.workflow_stage_status["combined"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["combined"]=tk.StringVar(value="")
-        ttk.Label(combined,textvariable=self.workflow_stage_detail["combined"],wraplength=560,foreground="#555").pack(anchor="w",pady=(2,5))
+        ttk.Label(combined,textvariable=self.workflow_stage_detail["combined"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
         self.workflow_create_combined_btn=ttk.Button(combined,text="Create Combined Highlights",command=self._workflow_export_combined)
-        self.workflow_create_combined_btn.pack(anchor="w",pady=(0,5))
+        self.workflow_create_combined_btn.pack(anchor="w",pady=(0,4))
+
         ttk.Label(combined,text="Individual clip generation").pack(anchor="w")
-        ttk.Progressbar(combined,maximum=100,variable=self.overall_progress).pack(fill="x",pady=(2,2))
+        ttk.Progressbar(combined,maximum=100,variable=self.overall_progress,length=430).pack(anchor="w",pady=(2,1))
         timing=ttk.Frame(combined)
         timing.pack(fill="x")
         ttk.Label(timing,textvariable=self.clip_elapsed).pack(side="left")
         ttk.Label(timing,textvariable=self.clip_eta).pack(side="right")
-        ttk.Label(combined,textvariable=self.clip_status,wraplength=560).pack(anchor="w",pady=(2,3))
+        ttk.Label(combined,textvariable=self.clip_status,wraplength=700).pack(anchor="w",pady=(1,2))
         self.workflow_stop_clips_btn=ttk.Button(combined,text="Stop clip generation",command=self._stop_clip_generation,state="disabled")
-        self.workflow_stop_clips_btn.pack(anchor="w",pady=(0,5))
+        self.workflow_stop_clips_btn.pack(anchor="w",pady=(0,4))
+
         ttk.Label(combined,text="Combined export").pack(anchor="w")
-        ttk.Progressbar(combined,maximum=100,variable=self.export_progress).pack(fill="x",pady=(2,2))
+        ttk.Progressbar(combined,maximum=100,variable=self.export_progress,length=430).pack(anchor="w",pady=(2,1))
         timing=ttk.Frame(combined)
         timing.pack(fill="x")
         ttk.Label(timing,textvariable=self.export_elapsed).pack(side="left")
         ttk.Label(timing,textvariable=self.export_eta).pack(side="right")
-        ttk.Label(combined,textvariable=self.export_status,wraplength=560).pack(anchor="w",pady=(2,3))
+        ttk.Label(combined,textvariable=self.export_status,wraplength=700).pack(anchor="w",pady=(1,2))
         self.workflow_stop_export_btn=ttk.Button(combined,text="Stop combined export",command=self._stop_combined_export,state="disabled")
         self.workflow_stop_export_btn.pack(anchor="w")
 
-        full=ttk.LabelFrame(cards,text="3. Full Match",padding=10)
-        full.grid(row=1,column=0,sticky="nsew",padx=(0,6),pady=(6,0))
-        line=ttk.Frame(full)
-        line.pack(fill="x")
-        ttk.Label(line,text="Full Match export",font=("Segoe UI",9,"bold")).pack(side="left")
+        full=ttk.LabelFrame(right,text="3. Full Match",padding=(9,7))
+        full.pack(fill="x",pady=(0,6))
+        row=ttk.Frame(full)
+        row.pack(fill="x")
+        ttk.Label(row,text="Full Match export",font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["full"]=tk.StringVar(value="Not checked")
-        ttk.Label(line,textvariable=self.workflow_stage_status["full"],font=("Segoe UI",9,"bold")).pack(side="right")
+        ttk.Label(row,textvariable=self.workflow_stage_status["full"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["full"]=tk.StringVar(value="")
-        ttk.Label(full,textvariable=self.workflow_stage_detail["full"],wraplength=560,foreground="#555").pack(anchor="w",pady=(2,5))
+        ttk.Label(full,textvariable=self.workflow_stage_detail["full"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
         self.workflow_full_export_btn=ttk.Button(full,text="Export Full Match",command=self._workflow_export_full)
-        self.workflow_full_export_btn.pack(anchor="w",pady=(0,5))
-        ttk.Progressbar(full,maximum=100,variable=self.full_progress).pack(fill="x",pady=(2,2))
+        self.workflow_full_export_btn.pack(anchor="w",pady=(0,4))
+        ttk.Progressbar(full,maximum=100,variable=self.full_progress,length=430).pack(anchor="w",pady=(2,1))
         full_timing=ttk.Frame(full)
         full_timing.pack(fill="x")
         ttk.Label(full_timing,textvariable=self.full_elapsed).pack(side="left")
         ttk.Label(full_timing,textvariable=self.full_eta).pack(side="right")
         self.workflow_full_percent=tk.StringVar(value="0%")
         ttk.Label(full,textvariable=self.workflow_full_percent,font=("Segoe UI",9,"bold")).pack(anchor="e")
-        ttk.Label(full,textvariable=self.full_status,wraplength=560).pack(anchor="w",pady=(2,3))
-        ttk.Label(full,textvariable=self.full_detail,wraplength=560,foreground="#555").pack(anchor="w",pady=(0,4))
+        ttk.Label(full,textvariable=self.full_status,wraplength=700).pack(anchor="w",pady=(1,2))
+        ttk.Label(full,textvariable=self.full_detail,wraplength=700,foreground="#555").pack(anchor="w",pady=(0,3))
         self.workflow_stop_full_btn=ttk.Button(full,text="Stop Full Match",command=self._stop_full_match,state="disabled")
         self.workflow_stop_full_btn.pack(anchor="w")
 
-        review=ttk.LabelFrame(cards,text="4. Review outputs",padding=10)
-        review.grid(row=1,column=1,sticky="nsew",padx=(6,0),pady=(6,0))
-        line=ttk.Frame(review)
-        line.pack(fill="x")
-        ttk.Label(line,text="Match folder",font=("Segoe UI",9,"bold")).pack(side="left")
+        review=ttk.LabelFrame(right,text="4. Review outputs",padding=(9,7))
+        review.pack(fill="both",expand=True,pady=(6,0))
+        row=ttk.Frame(review)
+        row.pack(fill="x")
+        ttk.Label(row,text="Match folder",font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["review"]=tk.StringVar(value="Not checked")
-        ttk.Label(line,textvariable=self.workflow_stage_status["review"],font=("Segoe UI",9,"bold")).pack(side="right")
+        ttk.Label(row,textvariable=self.workflow_stage_status["review"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["review"]=tk.StringVar(value="")
-        ttk.Label(review,textvariable=self.workflow_stage_detail["review"],wraplength=560,foreground="#555").pack(anchor="w",pady=(3,8))
-        ttk.Label(review,text="Open the match folder to inspect the generated clips, Combined Highlights, Full Match and thumbnail files.",wraplength=560).pack(anchor="w",pady=(0,8))
+        ttk.Label(review,textvariable=self.workflow_stage_detail["review"],wraplength=700,foreground="#555").pack(anchor="w",pady=(2,5))
+        ttk.Label(review,text="Open the match folder to inspect the generated clips, Combined Highlights, Full Match and thumbnail files.",wraplength=700).pack(anchor="w",pady=(0,6))
         self.workflow_stage_buttons["review"]=ttk.Button(review,text="Open match folder",command=self._workflow_open_match_folder)
         self.workflow_stage_buttons["review"].pack(anchor="w")
-
-        self.workflow_summary=tk.StringVar(value="Select or download a match recording to begin.")
-        ttk.Label(content,textvariable=self.workflow_summary,wraplength=1100).pack(anchor="w",pady=(8,0))
     def _workflow_selection_changed(self,*_):
         """Persist the last active match and refresh the workflow stage indicators."""
         try:
@@ -556,7 +627,18 @@ class Suite(tk.Tk):
         self._open_path(context["match_root"])
 
     def _build_camera_tab(self, cam):
-        self._add_page_heading(cam, "Camera Download", "Connect to your XbotGo Falcon, find recordings and download them to your match folder.")
+        heading=ttk.Frame(cam)
+        heading.pack(fill="x")
+        ttk.Label(heading,text="Camera Download",font=("Segoe UI",14,"bold")).pack(side="left",anchor="w")
+        ttk.Button(
+            heading,text="← Back to Match Workflow",
+            command=lambda:self.main_notebook.select(self.workflow_page)
+        ).pack(side="right",anchor="e")
+        ttk.Label(
+            cam,
+            text="Connect to your XbotGo Falcon, find recordings and download them to your match folder.",
+            wraplength=1120,foreground="#444"
+        ).pack(anchor="w",pady=(5,10))
         controls=ttk.Frame(cam)
         controls.pack(fill="x")
         ttk.Label(controls,text="Recording destination (top-level folder)",font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w")
@@ -1476,12 +1558,12 @@ class Suite(tk.Tk):
         win=tk.Toplevel(self)
         win.title("Edit marker points")
         win.transient(self)
-        win.geometry("700x500")
-        win.minsize(560,380)
+        win.geometry("900x620")
+        win.minsize(780,520)
         body=ttk.Frame(win,padding=12)
         body.pack(fill="both",expand=True)
         ttk.Label(body,text=video.name,font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,8))
-        ttk.Label(body,text="Changes are saved to a separate marker-edit file. The original Falcon .mark file is not changed.",wraplength=650).pack(anchor="w",pady=(0,5))
+        ttk.Label(body,text="Changes are saved to a separate marker-edit file. The original Falcon .mark file is not changed.",wraplength=840).pack(anchor="w",pady=(0,5))
         tree=ttk.Treeview(body,columns=("index","time"),show="headings",selectmode="browse")
         for col,label,width in (("index","Marker",110),("time","Time",220)):
             tree.heading(col,text=label)
@@ -1611,14 +1693,22 @@ class Suite(tk.Tk):
 
         ttk.Label(body,text="Play clip uses the saved pre/post clip lengths from Settings → Highlight Generation.",foreground="#555").pack(anchor="w",pady=(6,0))
         actions=ttk.Frame(body)
-        actions.pack(fill="x",pady=(10,0))
-        ttk.Button(actions,text="Play clip",command=play_selected_clip).pack(side="left")
-        ttk.Button(actions,text="Edit time",command=edit_selected).pack(side="left",padx=5)
-        ttk.Button(actions,text="Add click marker",command=add_marker).pack(side="left")
-        ttk.Button(actions,text="Remove",command=remove_marker).pack(side="left",padx=5)
-        ttk.Button(actions,text="Restore original",command=restore_original).pack(side="left")
-        ttk.Button(actions,text="Save marker edits",command=lambda:save_markers(False)).pack(side="right")
-        ttk.Button(actions,text="Save and close",command=lambda:save_markers(True)).pack(side="right",padx=(0,6))
+        actions.pack(fill="x",pady=(9,0))
+        for column in range(4):
+            actions.columnconfigure(column,weight=1,uniform="marker-actions")
+        action_specs=[
+            ("Play clip",play_selected_clip,0,0),
+            ("Edit time",edit_selected,0,1),
+            ("Add click marker",add_marker,0,2),
+            ("Remove",remove_marker,0,3),
+            ("Restore original",restore_original,1,0),
+            ("Save marker edits",lambda:save_markers(False),1,1),
+            ("Save and close",lambda:save_markers(True),1,2),
+        ]
+        for label,command,row_index,column in action_specs:
+            ttk.Button(actions,text=label,command=command,width=18).grid(
+                row=row_index,column=column,sticky="ew",padx=3,pady=3
+            )
         refresh()
     def _preview_highlights(self):
         video=Path(self.video.get()).expanduser()
