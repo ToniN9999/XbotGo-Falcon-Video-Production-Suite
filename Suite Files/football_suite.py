@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0-alpha.3."""
+"""Football Match Production Suite v3.0.0-alpha.4."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0-alpha.3"
+APP_VERSION = "3.0.0-alpha.4"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -67,6 +67,22 @@ def workflow_marker_clip_window(marker_seconds, before_seconds, after_seconds, d
     if end <= start:
         raise ValueError("The selected marker is outside the usable video duration.")
     return start,end-start
+
+
+def workflow_auto_full_match_enabled(mode):
+    """Return whether a successful workflow Combined Highlights export should chain to Full Match."""
+    return str(mode or "").strip().casefold() == "combined_then_full"
+
+
+def workflow_scrollbar_needed(content_height, viewport_height, tolerance=3):
+    """Return whether a vertical scrollbar is needed for the current content height."""
+    try:
+        content=max(0,int(content_height))
+        viewport=max(1,int(viewport_height))
+        margin=max(0,int(tolerance))
+    except (TypeError,ValueError):
+        return False
+    return content > viewport + margin
 
 
 def workflow_mousewheel_units(delta):
@@ -148,6 +164,11 @@ class Suite(tk.Tk):
         self.video_base_name=tk.StringVar(value=str(cfg.get("video_base_name","")))
         self.match_folder=None
         workflow_cfg=cfg.get("workflow",{}) if isinstance(cfg.get("workflow",{}),dict) else {}
+        after_combined=str(workflow_cfg.get("after_combined","combined_only"))
+        if after_combined not in ("combined_only","combined_then_full"):
+            after_combined="combined_only"
+        self.workflow_after_combined=tk.StringVar(value=after_combined)
+        self._workflow_auto_full_match_pending=False
         self.video=tk.StringVar(value=str(workflow_cfg.get("source_video",cfg.get("video",""))))
         self.status=tk.StringVar(value="Ready")
         self.clip_status=tk.StringVar(value="Ready to preview and generate highlight clips.")
@@ -186,6 +207,8 @@ class Suite(tk.Tk):
         ttk.Label(head,text="Football Match Production Suite",font=("Segoe UI",18,"bold")).pack(anchor="w")
         ttk.Label(head,text="XbotGo Falcon • Download, prepare and produce match videos").pack(anchor="w",pady=(3,0))
 
+        style=ttk.Style(self)
+        style.configure("TLabelframe.Label",font=("Segoe UI",10,"bold"))
         nb=ttk.Notebook(self); nb.pack(fill="both",expand=True,padx=12,pady=8)
         self.main_notebook=nb
         # Info & Help remains first; Match Workflow is the main production workspace.
@@ -244,12 +267,22 @@ class Suite(tk.Tk):
             ttk.Label(info,text=body,wraplength=1120,justify="left").pack(anchor="w",pady=(0,4))
 
     def _build_workflow_tab(self, page):
-        """Build the compact two-column workflow workspace with optional scrolling."""
+        """Build Match Workflow and its dedicated Workflow Settings sub-tab."""
         page.rowconfigure(0,weight=1)
         page.columnconfigure(0,weight=1)
+        self.workflow_notebook=ttk.Notebook(page)
+        self.workflow_notebook.pack(fill="both",expand=True)
+        self.workflow_main_page=ttk.Frame(self.workflow_notebook,padding=8)
+        self.workflow_settings_page=ttk.Frame(self.workflow_notebook,padding=16)
+        self.workflow_notebook.add(self.workflow_main_page,text="Match Workflow")
+        self.workflow_notebook.add(self.workflow_settings_page,text="Workflow Settings")
 
-        canvas=tk.Canvas(page,highlightthickness=0)
-        scrollbar=ttk.Scrollbar(page,orient="vertical",command=canvas.yview)
+        canvas_parent=self.workflow_main_page
+        canvas_parent.rowconfigure(0,weight=1)
+        canvas_parent.columnconfigure(0,weight=1)
+
+        canvas=tk.Canvas(canvas_parent,highlightthickness=0)
+        scrollbar=ttk.Scrollbar(canvas_parent,orient="vertical",command=canvas.yview)
         canvas.configure(yscrollcommand=scrollbar.set)
         canvas.grid(row=0,column=0,sticky="nsew")
         scrollbar.grid(row=0,column=1,sticky="ns")
@@ -261,35 +294,50 @@ class Suite(tk.Tk):
         self.workflow_content=content
         self.workflow_scrollbar=scrollbar
 
-        def refresh_scroll_region(_event=None):
-            canvas.configure(scrollregion=canvas.bbox("all"))
-            canvas.after_idle(update_scrollbar)
-
         def update_scrollbar():
-            bounds=canvas.bbox("all")
-            viewport=max(1,canvas.winfo_height())
-            required=bool(bounds and bounds[3]-bounds[1] > viewport+3)
+            canvas.update_idletasks()
+            required=workflow_scrollbar_needed(content.winfo_reqheight(),canvas.winfo_height())
             if required:
                 if not scrollbar.winfo_ismapped():
                     scrollbar.grid()
+                    canvas.after_idle(refresh_scroll_region)
             elif scrollbar.winfo_ismapped():
                 scrollbar.grid_remove()
+                canvas.yview_moveto(0)
+                canvas.after_idle(refresh_scroll_region)
+
+        def refresh_scroll_region(_event=None):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            canvas.after_idle(update_scrollbar)
 
         def resize_content(event):
             canvas.itemconfigure(window_id,width=event.width)
             refresh_scroll_region()
 
-        def on_mousewheel(event):
-            # The embedded content frame and its child widgets receive pointer
-            # events instead of the canvas itself. Check root coordinates so the
-            # wheel works anywhere over the workflow, not only at its border.
+        def pointer_is_in_workflow(event):
+            try:
+                if event.widget.winfo_toplevel() is not self:
+                    return False
+            except (AttributeError,tk.TclError):
+                return False
+            if not canvas.winfo_ismapped():
+                return False
             if str(self.main_notebook.select()) != str(self.workflow_page):
-                return None
+                return False
+            if str(self.workflow_notebook.select()) != str(self.workflow_main_page):
+                return False
+            if not scrollbar.winfo_ismapped():
+                return False
             px=self.winfo_pointerx()
             py=self.winfo_pointery()
             left=canvas.winfo_rootx()
             top=canvas.winfo_rooty()
-            if not (left <= px < left+canvas.winfo_width() and top <= py < top+canvas.winfo_height()):
+            return left <= px < left+canvas.winfo_width() and top <= py < top+canvas.winfo_height()
+
+        def on_mousewheel(event):
+            # Only wheel events inside this app's Match Workflow window count.
+            # Events from the marker editor's separate Toplevel are ignored.
+            if not pointer_is_in_workflow(event):
                 return None
             units=workflow_mousewheel_units(getattr(event,"delta",0))
             if units:
@@ -298,24 +346,17 @@ class Suite(tk.Tk):
             return None
 
         def on_linux_mousewheel(event):
-            if str(self.main_notebook.select()) != str(self.workflow_page):
+            if not pointer_is_in_workflow(event):
                 return None
-            px=self.winfo_pointerx()
-            py=self.winfo_pointery()
-            left=canvas.winfo_rootx()
-            top=canvas.winfo_rooty()
-            if not (left <= px < left+canvas.winfo_width() and top <= py < top+canvas.winfo_height()):
-                return None
-            if getattr(event,"num",None)==4:
+            number=getattr(event,"num",None)
+            if number==4:
                 canvas.yview_scroll(-1,"units")
-            elif getattr(event,"num",None)==5:
+            elif number==5:
                 canvas.yview_scroll(1,"units")
             return "break"
 
         content.bind("<Configure>",refresh_scroll_region)
         canvas.bind("<Configure>",resize_content)
-        # Bind globally but only handle wheel events when the pointer is actually
-        # over this canvas and Match Workflow is the selected notebook tab.
         canvas.bind_all("<MouseWheel>",on_mousewheel)
         canvas.bind_all("<Button-4>",on_linux_mousewheel)
         canvas.bind_all("<Button-5>",on_linux_mousewheel)
@@ -465,6 +506,78 @@ class Suite(tk.Tk):
         ttk.Label(review,text="Open the match folder to inspect the generated clips, Combined Highlights, Full Match and thumbnail files.",wraplength=700).pack(anchor="w",pady=(0,6))
         self.workflow_stage_buttons["review"]=ttk.Button(review,text="Open match folder",command=self._workflow_open_match_folder)
         self.workflow_stage_buttons["review"].pack(anchor="w")
+
+        self._build_workflow_settings_tab(self.workflow_settings_page)
+    def _build_workflow_settings_tab(self,parent):
+        self._add_page_heading(
+            parent,
+            "Workflow Settings",
+            "Choose what happens automatically after you start Combined Highlights from Match Workflow."
+        )
+        follow_on=ttk.LabelFrame(parent,text="After Combined Highlights",padding=12)
+        follow_on.pack(fill="x",anchor="n",pady=(4,10))
+        ttk.Radiobutton(
+            follow_on,
+            text="Combined Highlights only",
+            value="combined_only",
+            variable=self.workflow_after_combined,
+            command=self._save_workflow_settings
+        ).pack(anchor="w",pady=(2,5))
+        ttk.Label(
+            follow_on,
+            text="Generate the individual clips, export the Combined Highlights video, then stop. "
+                 "Full Match remains available as a separate manual action.",
+            wraplength=1050,foreground="#555"
+        ).pack(anchor="w",padx=(24,0),pady=(0,9))
+        ttk.Radiobutton(
+            follow_on,
+            text="Combined Highlights, then automatically export Full Match",
+            value="combined_then_full",
+            variable=self.workflow_after_combined,
+            command=self._save_workflow_settings
+        ).pack(anchor="w",pady=(2,5))
+        ttk.Label(
+            follow_on,
+            text="After the Combined Highlights export completes successfully, start the Full Match "
+                 "export using the active recording, match name and saved Full Match settings. "
+                 "If either earlier stage is stopped or fails, Full Match will not start.",
+            wraplength=1050,foreground="#555"
+        ).pack(anchor="w",padx=(24,0),pady=(0,5))
+        ttk.Label(
+            parent,
+            text="Camera downloads and marker/clip review remain manual. This setting only controls "
+                 "the automatic follow-on after you press Create Combined Highlights.",
+            wraplength=1100,foreground="#555"
+        ).pack(anchor="w",pady=(5,0))
+
+    def _save_workflow_settings(self):
+        mode=self.workflow_after_combined.get()
+        if mode not in ("combined_only","combined_then_full"):
+            mode="combined_only"
+            self.workflow_after_combined.set(mode)
+        try:
+            cfg=read_config()
+            workflow=dict(cfg.get("workflow",{})) if isinstance(cfg.get("workflow",{}),dict) else {}
+            workflow["source_video"]=self.video.get().strip()
+            workflow["match_name"]=self.video_base_name.get().strip()
+            workflow["after_combined"]=mode
+            cfg["workflow"]=workflow
+            write_config(cfg)
+            self._log_event("INFO",f"Workflow setting saved: after Combined Highlights = {mode}.")
+            self.status.set("Workflow settings saved.")
+        except OSError as exc:
+            self._log_event("ERROR",f"Could not save Workflow Settings: {exc}")
+            messagebox.showerror("Could not save Workflow Settings",str(exc),parent=self)
+
+    def _workflow_start_full_match_after_combined(self):
+        if not self._workflow_set_active_recording():
+            self._workflow_auto_full_match_pending=False
+            return
+        self.status.set("Combined Highlights complete. Starting Full Match export…")
+        self.full_status.set("Starting automatically after Combined Highlights…")
+        self._log_event("INFO","Workflow setting requests automatic Full Match after successful Combined Highlights; starting Full Match export.")
+        self._export_full_match()
+
     def _workflow_selection_changed(self,*_):
         """Persist the last active match and refresh the workflow stage indicators."""
         try:
@@ -472,6 +585,7 @@ class Suite(tk.Tk):
             workflow=dict(cfg.get("workflow",{})) if isinstance(cfg.get("workflow",{}),dict) else {}
             workflow["source_video"]=self.video.get().strip()
             workflow["match_name"]=self.video_base_name.get().strip()
+            workflow["after_combined"]=self.workflow_after_combined.get()
             cfg["workflow"]=workflow
             write_config(cfg)
         except OSError as exc:
@@ -632,7 +746,12 @@ class Suite(tk.Tk):
         else:
             self._workflow_force_clip_overwrite=False
         self._workflow_pipeline_active=True
-        self._log_event("INFO","Match Workflow: starting clip generation followed by Combined Highlights export.")
+        self._workflow_auto_full_match_pending=workflow_auto_full_match_enabled(self.workflow_after_combined.get())
+        self._log_event(
+            "INFO",
+            "Match Workflow: starting clip generation followed by Combined Highlights export; "
+            f"auto Full Match={self._workflow_auto_full_match_pending}."
+        )
         self._make_highlights()
 
     def _workflow_export_full(self):
@@ -647,28 +766,39 @@ class Suite(tk.Tk):
         self._open_path(context["match_root"])
 
     def _build_camera_tab(self, cam):
+        """Build the downloader tab with a compact destination row and bottom return button."""
+        footer=ttk.Frame(cam)
+        footer.pack(side="bottom",fill="x",pady=(6,0))
+        ttk.Separator(footer).pack(fill="x",pady=(0,5))
+        ttk.Button(
+            footer,text="← Back to Match Workflow",
+            command=lambda:self.main_notebook.select(self.workflow_page)
+        ).pack(side="right")
+
         heading=ttk.Frame(cam)
         heading.pack(fill="x")
         ttk.Label(heading,text="Camera Download",font=("Segoe UI",14,"bold")).pack(side="left",anchor="w")
-        ttk.Button(
-            heading,text="← Back to Match Workflow",
-            command=lambda:self.main_notebook.select(self.workflow_page)
-        ).pack(side="right",anchor="e")
         ttk.Label(
             cam,
             text="Connect to your XbotGo Falcon, find recordings and download them to your match folder.",
             wraplength=1120,foreground="#444"
-        ).pack(anchor="w",pady=(5,10))
-        controls=ttk.Frame(cam)
+        ).pack(anchor="w",pady=(4,6))
+
+        controls=ttk.LabelFrame(cam,text="Recording destination",padding=(8,5))
         controls.pack(fill="x")
-        ttk.Label(controls,text="Recording destination (top-level folder)",font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w")
-        ttk.Entry(controls,textvariable=self.dest).grid(row=1,column=0,sticky="ew",pady=5)
-        ttk.Button(controls,text="Browse…",command=self._browse_dest).grid(row=1,column=1,padx=8)
-        ttk.Label(controls,text="New match folder name",font=("Segoe UI",10,"bold")).grid(row=2,column=0,sticky="w",pady=(8,0))
-        ttk.Entry(controls,textvariable=self.match_name).grid(row=3,column=0,sticky="ew",pady=5)
-        self.folder_label=ttk.Label(controls,text="Choose a match name; recordings are saved in its Raw Files folder.",foreground="#666")
-        self.folder_label.grid(row=4,column=0,columnspan=2,sticky="w",pady=(0,4))
-        controls.columnconfigure(0,weight=1)
+        controls.columnconfigure(1,weight=3)
+        controls.columnconfigure(4,weight=2)
+        ttk.Label(controls,text="Save under").grid(row=0,column=0,sticky="w",padx=(2,5),pady=3)
+        ttk.Entry(controls,textvariable=self.dest).grid(row=0,column=1,sticky="ew",pady=3)
+        ttk.Button(controls,text="Browse…",command=self._browse_dest).grid(row=0,column=2,padx=(5,12),pady=3)
+        ttk.Label(controls,text="Match folder").grid(row=0,column=3,sticky="w",padx=(2,5),pady=3)
+        ttk.Entry(controls,textvariable=self.match_name).grid(row=0,column=4,sticky="ew",pady=3)
+        self.folder_label=ttk.Label(
+            controls,
+            text="Recordings are saved in the match folder's Raw Files subfolder.",
+            foreground="#666"
+        )
+        self.folder_label.grid(row=1,column=0,columnspan=5,sticky="w",padx=2,pady=(1,2))
 
         import falcon_gui
         self.downloader_panel=falcon_gui.App(
@@ -678,11 +808,10 @@ class Suite(tk.Tk):
             on_download_complete=self._on_download_complete,
             on_log=self._log_event,
         )
-        self.downloader_panel.pack(fill="both",expand=True,pady=(6,0))
+        self.downloader_panel.pack(fill="both",expand=True,pady=(5,0))
         self.dest.trace_add("write",self._update_download_destination_display)
         self.match_name.trace_add("write",self._update_download_destination_display)
         self._update_download_destination_display()
-
     def _update_download_destination_display(self,*_):
         if self.downloader_panel is None:
             return
@@ -1789,6 +1918,7 @@ class Suite(tk.Tk):
     def _export_combined(self):
         video=Path(self.video.get()).expanduser()
         if not video.is_file():
+            self._workflow_auto_full_match_pending=False
             messagebox.showerror("Select a recording","Choose the match MP4 first."); return
         # Use the same configured destination as individual clip generation.
         # This keeps the workflow and Combined Highlights aligned for both
@@ -1799,16 +1929,21 @@ class Suite(tk.Tk):
         clips_dir=configured if configured.is_absolute() else (video.parent/configured).resolve()
         clips=sorted(clips_dir.glob("*.mp4"))
         if not clips:
+            self._workflow_auto_full_match_pending=False
             messagebox.showerror("No highlight clips",f"No individual clips found in:\n{clips_dir}\n\nCreate the highlight clips first."); return
         settings=self._combined_config()
         base_name=self.video_base_name.get().strip()
         if not base_name:
+            self._workflow_auto_full_match_pending=False
             messagebox.showerror("Video name","Enter the Match / Video name on the Highlight Generation tab first."); return
         if base_name in (".","..") or any(c in base_name for c in '<>:"/\\|?*'):
+            self._workflow_auto_full_match_pending=False
             messagebox.showerror("Invalid video name","Enter a filename only, without folder paths or invalid characters."); return
         cfg=read_config(); cfg["video_base_name"]=base_name; write_config(cfg)
         output=match_root/(f"Highlights - {Path(base_name).stem}.mp4")
-        if output.exists() and not messagebox.askyesno("Overwrite combined video",f"{output.name} already exists. Replace it?"): return
+        if output.exists() and not messagebox.askyesno("Overwrite combined video",f"{output.name} already exists. Replace it?"):
+            self._workflow_auto_full_match_pending=False
+            return
         self.combined_cancel.clear()
         self._last_combined_logged_pct = -5  # reset progress-log milestones for every export
         self.export_btn.configure(state="disabled")
@@ -1874,6 +2009,7 @@ class Suite(tk.Tk):
         if hasattr(self,"workflow_stop_export_btn"):
             self.workflow_stop_export_btn.configure(state="disabled")
         if cancelled:
+            self._workflow_auto_full_match_pending=False
             self.export_status.set("Export stopped.")
             self.export_eta.set("Stopped")
             self.status.set("Combined highlights export stopped by user.")
@@ -1881,17 +2017,25 @@ class Suite(tk.Tk):
             self._workflow_refresh()
             return
         if error:
+            self._workflow_auto_full_match_pending=False
             self.export_status.set("Export failed — see error message.")
             self.status.set("Combined highlights export failed.")
             messagebox.showerror("Combined export failed",error)
             self._workflow_refresh()
         else:
+            auto_full_match=bool(self._workflow_auto_full_match_pending)
+            self._workflow_auto_full_match_pending=False
             self.export_progress.set(100)
             self.export_status.set("Finished successfully.")
             self.export_eta.set("Completed")
             self.status.set(f"Combined highlights created: {result}")
-            self._show_export_complete("Combined highlights completed",Path(result),Path(result).with_suffix(".jpg"))
             self._workflow_refresh()
+            if auto_full_match:
+                self.export_status.set("Combined Highlights complete. Starting Full Match export…")
+                self._log_event("INFO","Combined Highlights succeeded; automatically continuing to Full Match as configured.")
+                self.after(250,self._workflow_start_full_match_after_combined)
+            else:
+                self._show_export_complete("Combined highlights completed",Path(result),Path(result).with_suffix(".jpg"))
     def _progress(self,index,count,fraction,completed):
         elapsed=max(0,time.monotonic()-(self._highlight_started_at or time.monotonic()))
         done=max(0,min(count,completed+fraction))
@@ -1913,6 +2057,7 @@ class Suite(tk.Tk):
         pipeline_active=bool(getattr(self,"_workflow_pipeline_active",False))
         if cancelled:
             self._workflow_pipeline_active=False
+            self._workflow_auto_full_match_pending=False
             self._workflow_force_clip_overwrite=False
             self.clip_status.set("Clip generation stopped. Completed clips were retained; the partial clip was removed.")
             self.clip_eta.set("Stopped")
@@ -1922,6 +2067,7 @@ class Suite(tk.Tk):
             return
         if error:
             self._workflow_pipeline_active=False
+            self._workflow_auto_full_match_pending=False
             self._workflow_force_clip_overwrite=False
             self.status.set("Highlight generation failed.")
             self.clip_status.set("Highlight generation failed.")
@@ -1966,6 +2112,7 @@ class Suite(tk.Tk):
                 messagebox.showinfo("Highlights complete",f"Highlight clips processed.{summary}\n\nOutput folder:\n{out}")
         else:
             self._workflow_pipeline_active=False
+            self._workflow_auto_full_match_pending=False
             self._workflow_force_clip_overwrite=False
             self.status.set("Highlight generation reported an error. See the Logs tab.")
             self._workflow_refresh()
