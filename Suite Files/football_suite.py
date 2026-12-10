@@ -1123,7 +1123,7 @@ class Suite(tk.Tk):
                     run_data["highlights"]=hi
                     with tempfile.NamedTemporaryFile(
                         mode="w",encoding="utf-8",suffix=".json",
-                        prefix="football-workflow-",dir=str(PROJECT_ROOT),delete=False
+                        prefix="football-workflow-",delete=False
                     ) as handle:
                         json.dump(run_data,handle,indent=2)
                         temporary_config=Path(handle.name)
@@ -1813,6 +1813,7 @@ class Suite(tk.Tk):
             self.clip_eta.set("Remaining: —")
             self._log_event("ERROR",f"Highlight generation failed: {error}")
             messagebox.showerror("Highlight generation failed",error)
+            self._workflow_refresh()
         elif code==0:
             self.clip_progress.set(100)
             self.overall_progress.set(100)
