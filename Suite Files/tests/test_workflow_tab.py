@@ -91,7 +91,11 @@ class WorkflowOutputPathTests(unittest.TestCase):
             }), encoding="utf-8")
 
             owned = previous_manifest_clip_paths(manifest, source, output_dir)
-            self.assertEqual(owned, {stale})
+            self.assertEqual(len(owned), 1)
+            # Windows may resolve the same temporary directory through its long
+            # user-profile name or its 8.3 alias. Compare filesystem identity,
+            # not the case/spelling of the returned Path string.
+            self.assertTrue(next(iter(owned)).samefile(stale))
 
             other_source = root / "different-recording.mp4"
             other_source.write_bytes(b"other")
