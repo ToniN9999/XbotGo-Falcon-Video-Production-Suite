@@ -729,7 +729,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         emit(f"\nManifest written: {manifest_path}")
         current_outputs={(output_dir / job["output_name"]).resolve() for job in jobs}
-        for stale_path in sorted(previous_outputs-current_outputs):
+        for stale_path in sorted(previous_outputs-current_outputs,key=lambda item:str(item).casefold()):
             if stale_path.is_file():
                 try:
                     stale_path.unlink()
