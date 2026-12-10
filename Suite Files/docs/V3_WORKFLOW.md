@@ -1,6 +1,6 @@
 # V3 Match Workflow
 
-**Version:** v3.0.0-alpha.4  
+**Version:** v3.0.0-alpha.5  
 **Branch:** `v3`  
 **Stable baseline:** v2.4.8 remains on `main` and `backup/v2.4.8`.
 
@@ -8,7 +8,7 @@
 
 Match Workflow is the second tab, directly after Info & Help. It is the main production workspace, but it does not replace the established production tabs. Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs remain independently usable.
 
-The interface uses the existing Tkinter `ttk` look and presents its main operations in two vertical columns. Recording & Marker Review sits above Combined Highlights in the left column; Full Match sits above Review Outputs in the right column. Active Match is a compact single row with the MP4 path, match name and Browse control. Workflow card headings use a bolder label-frame font. The vertical scrollbar is shown whenever the content exceeds the viewport. Mouse-wheel events are handled only when the event comes from the main application window, Tab 2 is selected, the nested Match Workflow sub-tab is active and scrolling is actually required. Events from the marker editor's separate Toplevel are ignored. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match remain visible in Match Workflow. The redundant active-folder footer is omitted.
+The interface uses the existing Tkinter `ttk` look and presents its main operations in two vertical columns. Recording & Marker Review sits above Combined Highlights in the left column; Full Match sits above Review Outputs in the right column. Active Match is a compact single row with the MP4 path, match name and Browse control. Workflow card headings use a bolder label-frame font. The vertical scrollbar is shown whenever the content exceeds the viewport. A zero-height viewport during early Tk layout is treated as not yet measurable so it does not create a premature scrollbar. Mouse-wheel events are handled only when the event comes from the main application window, Tab 2 is selected, the nested Match Workflow sub-tab is active and scrolling is actually required. Events from the marker editor's separate Toplevel are ignored. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match remain visible in Match Workflow. The redundant active-folder footer is omitted.
 
 ## Tab order
 
