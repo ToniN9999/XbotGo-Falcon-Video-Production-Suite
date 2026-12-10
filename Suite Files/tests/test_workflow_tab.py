@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from football_suite import workflow_output_paths, workflow_marker_clip_window
+from football_suite import workflow_output_paths, workflow_marker_clip_window, workflow_mousewheel_units
 from falcon_highlights import previous_manifest_clip_paths
 
 
@@ -100,6 +100,19 @@ class WorkflowOutputPathTests(unittest.TestCase):
             other_source = root / "different-recording.mp4"
             other_source.write_bytes(b"other")
             self.assertEqual(previous_manifest_clip_paths(manifest, other_source, output_dir), set())
+
+    def test_mousewheel_positive_delta_scrolls_up(self):
+        self.assertEqual(workflow_mousewheel_units(120), -1)
+        self.assertEqual(workflow_mousewheel_units(240), -2)
+
+    def test_mousewheel_negative_and_small_delta_scroll_down_or_up(self):
+        self.assertEqual(workflow_mousewheel_units(-120), 1)
+        self.assertEqual(workflow_mousewheel_units(1), -1)
+        self.assertEqual(workflow_mousewheel_units(-1), 1)
+
+    def test_mousewheel_zero_or_invalid_delta_does_not_scroll(self):
+        self.assertEqual(workflow_mousewheel_units(0), 0)
+        self.assertEqual(workflow_mousewheel_units(None), 0)
 
 
 if __name__ == "__main__":
