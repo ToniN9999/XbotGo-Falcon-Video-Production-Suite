@@ -925,9 +925,9 @@ class Suite(tk.Tk):
             messagebox.showwarning("Download finished with errors",message)
         elif candidates:
             messagebox.showinfo("Download complete",message)
-        self._workflow_refresh()
         else:
             messagebox.showwarning("Download finished",message)
+        self._workflow_refresh()
 
     def _on_app_close(self):
         panel=self.downloader_panel
