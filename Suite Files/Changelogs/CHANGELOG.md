@@ -14,7 +14,7 @@
 - Make label-frame headings bolder across the application.
 - Add tests for follow-on mode selection and scrollbar visibility.
 
-## v3.0.0-alpha.4 — Layout and navigation polish
+## v3.0.0-alpha.3 — Layout and navigation polish
 
 - Reorganised Match Workflow into two vertical columns: steps 1 and 2 stacked on the left; steps 3 and 4 stacked on the right.
 - Made the scrollbar conditional so it is hidden when the full workflow fits, and added mouse-wheel scrolling when it is needed.
