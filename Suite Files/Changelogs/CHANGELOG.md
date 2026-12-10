@@ -1,6 +1,12 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.4** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.5** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+
+## v3.0.0-alpha.5 — Scrollbar zero-height hotfix
+
+- Fixed `workflow_scrollbar_needed` so a viewport height of zero is treated as unavailable/not yet measurable, rather than coerced to one pixel.
+- Resolves the single failing assertion reported by the alpha.4 Windows test run.
+- No workflow setting or production export behaviour changed.
 
 ## v3.0.0-alpha.4 — Workflow settings and scroll isolation
 
