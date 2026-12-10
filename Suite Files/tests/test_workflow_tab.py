@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from football_suite import workflow_output_paths
+from football_suite import workflow_output_paths, workflow_marker_clip_window
 
 
 class WorkflowOutputPathTests(unittest.TestCase):
@@ -44,6 +44,23 @@ class WorkflowOutputPathTests(unittest.TestCase):
             paths = workflow_output_paths(video, "  ", {})
             self.assertEqual(paths["name"], "my-recording")
             self.assertEqual(paths["combined"].name, "Highlights - my-recording.mp4")
+
+    def test_marker_clip_window_uses_saved_pre_and_post_lengths(self):
+        start, length = workflow_marker_clip_window(120, 10, 3, 600)
+        self.assertEqual(start, 110)
+        self.assertEqual(length, 13)
+
+    def test_marker_clip_window_clamps_to_start_and_end_of_video(self):
+        self.assertEqual(workflow_marker_clip_window(4, 10, 3, 600), (0, 7))
+        self.assertEqual(workflow_marker_clip_window(598, 10, 5, 600), (588, 12))
+
+    def test_marker_clip_window_rejects_marker_outside_video(self):
+        with self.assertRaises(ValueError):
+            workflow_marker_clip_window(650, 10, 3, 600)
+
+    def test_marker_clip_window_rejects_negative_padding(self):
+        with self.assertRaises(ValueError):
+            workflow_marker_clip_window(120, -1, 3, 600)
 
 
 if __name__ == "__main__":
