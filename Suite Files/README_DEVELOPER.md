@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**Current release: Football Match Production Suite v2.4.8**  
+**V3 development preview: Football Match Production Suite v3.0.0-alpha.1** (branch `v3`). The stable v2.4.8 release remains on `main`.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
