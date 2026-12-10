@@ -1,6 +1,6 @@
 # User Guide
 
-This guide covers the **V3 development preview (v3.0.0-alpha.6)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
+This guide covers the **V3 development preview (v3.0.0-alpha.7)**. V3 adds a Match Workflow tab immediately after Info & Help and keeps all existing production tabs independently available. Workflow Settings is under **7 Settings → Workflow**. The stable v2.4.8 release and its Windows benchmark remain documented on `main`; this branch is for V3 development and early testing. The new workflow tab is described in [V3_WORKFLOW.md](V3_WORKFLOW.md).
 
 ## Before starting
 
@@ -15,7 +15,7 @@ This tab is first in the notebook and provides an at-a-glance description of the
 
 ## 2. Match Workflow
 
-Match Workflow is the main production workspace and opens by default. The active recording and Match / Video name are remembered between launches in `football_suite_config.json`. The workspace uses two vertical columns: Recording & Marker Review above Combined Highlights on the left; Full Match above Review Outputs on the right. The Active match recording and Match name share a compact row. The scrollbar appears when content exceeds the available height; mouse-wheel scrolling works only within the main Workflow window, not in the marker editor. The existing manual tabs remain available.
+Match Workflow is the main production workspace and opens by default. The active recording and Match / Video name are remembered between launches in `football_suite_config.json`. The workspace uses two vertical columns: Recording & Marker Review above Combined Highlights on the left; Full Match above Review Outputs on the right. The Active match recording and Match name share a compact row. Workflow Settings now lives under **7 Settings → Workflow**, removing the extra nested tab strip from Tab 2. The scrollbar appears only if the remaining content exceeds the available height; mouse-wheel scrolling is isolated from the marker editor. The existing manual tabs remain available.
 
 1. Choose the active Falcon MP4 in **Active match**, or use **Open Camera Download** to open the existing downloader and fetch a recording. The Camera Download tab has a compact destination/match row and a **Back to Match Workflow** button fixed at the bottom.
 2. Enter the **Match / Video name**. The expected Combined Highlights and Full Match filenames are shown below it.
@@ -26,7 +26,7 @@ Match Workflow is the main production workspace and opens by default. The active
 7. **Full Match** remains available as a separate action in its card. When Workflow Settings is set to automatically continue, it starts after Combined Highlights succeeds; otherwise use **Export Full Match** manually. Its progress, current stage, elapsed time and Stop control remain visible in Match Workflow.
 8. Use **Review outputs** to open the match folder when processing is complete.
 
-Open the **Workflow Settings** sub-tab inside Tab 2 to choose the follow-on behaviour:
+Open **7 Settings → Workflow** to choose the follow-on behaviour. Select an option and press **Save Workflow settings**; changes are not committed until Save is pressed:
 - **Combined Highlights only** (default): generate individual clips, export Combined Highlights, then stop.
 - **Combined Highlights, then automatically export Full Match**: after the Combined Highlights export succeeds, start Full Match using the active recording/name and saved Full Match settings. If clip generation or Combined Highlights is stopped or fails, Full Match does not start.
 
