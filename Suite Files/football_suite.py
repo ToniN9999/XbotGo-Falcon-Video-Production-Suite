@@ -120,7 +120,8 @@ class Suite(tk.Tk):
         self.match_name=tk.StringVar(value=str(cfg.get("camera_match_name","")))
         self.video_base_name=tk.StringVar(value=str(cfg.get("video_base_name","")))
         self.match_folder=None
-        self.video=tk.StringVar()
+        workflow_cfg=cfg.get("workflow",{}) if isinstance(cfg.get("workflow",{}),dict) else {}
+        self.video=tk.StringVar(value=str(workflow_cfg.get("source_video",cfg.get("video",""))))
         self.status=tk.StringVar(value="Ready")
         self.clip_status=tk.StringVar(value="Ready to preview and generate highlight clips.")
         self.clip_elapsed=tk.StringVar(value="Elapsed: 00:00")
@@ -267,6 +268,16 @@ class Suite(tk.Tk):
         ttk.Label(page,textvariable=self.workflow_summary,wraplength=1100).pack(anchor="w",pady=(6,0))
 
     def _workflow_selection_changed(self,*_):
+        """Persist the last active match and refresh the workflow stage indicators."""
+        try:
+            cfg=read_config()
+            workflow=dict(cfg.get("workflow",{})) if isinstance(cfg.get("workflow",{}),dict) else {}
+            workflow["source_video"]=self.video.get().strip()
+            workflow["match_name"]=self.video_base_name.get().strip()
+            cfg["workflow"]=workflow
+            write_config(cfg)
+        except OSError as exc:
+            self._log_event("ERROR",f"Could not save active Match Workflow selection: {exc}")
         if hasattr(self,"workflow_stage_status"):
             self._workflow_refresh()
 
