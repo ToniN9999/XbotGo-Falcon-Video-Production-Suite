@@ -15,7 +15,7 @@ This tab is first in the notebook and provides an at-a-glance description of the
 
 ## 2. Match Workflow
 
-Match Workflow is the main production workspace and opens by default after the application starts. Info & Help remains tab 1. The existing manual tabs remain available and can be used at any point.
+Match Workflow is the main production workspace and opens by default after the application starts. Info & Help remains tab 1. The active recording and Match / Video name are remembered between launches in `football_suite_config.json`. The existing manual tabs remain available and can be used at any point.
 
 1. Choose the active Falcon MP4 in the **Active match** section, or use **Open Camera Download** to go to the existing downloader and select/search/download a recording there.
 2. Enter the **Match / Video name**. The workflow uses it to preview the expected Combined Highlights and Full Match filenames.
