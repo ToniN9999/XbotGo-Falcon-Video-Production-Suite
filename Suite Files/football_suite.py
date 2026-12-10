@@ -35,6 +35,25 @@ def load_highlights():
     spec=importlib.util.spec_from_file_location("falcon_highlights", ROOT/"falcon_highlights.py")
     mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); return mod
 
+def workflow_output_paths(source_video, match_name, highlights_settings=None):
+    """Return canonical output paths for a match selected in Match Workflow."""
+    video=Path(source_video).expanduser()
+    match_root=video.parent.parent if video.parent.name.casefold()=="raw files" else video.parent
+    settings=highlights_settings if isinstance(highlights_settings,dict) else {}
+    configured=Path(str(settings.get("output_folder","Highlights Clips"))).expanduser()
+    clips_dir=configured if configured.is_absolute() else (video.parent/configured).resolve()
+    raw_name=str(match_name or "").strip()
+    safe_name=Path(raw_name).stem if raw_name else video.stem
+    return {
+        "video":video,
+        "match_root":match_root,
+        "clips_dir":clips_dir,
+        "combined":match_root/f"Highlights - {safe_name}.mp4",
+        "full":match_root/f"Full Match - {safe_name}.mp4",
+        "name":safe_name,
+    }
+
+
 class Suite(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -255,22 +274,11 @@ class Suite(tk.Tk):
         value=self.video.get().strip()
         if not value:
             return None
-        video=Path(value).expanduser()
-        match_root=video.parent.parent if video.parent.name.casefold()=="raw files" else video.parent
         cfg=read_config()
         hi_cfg=cfg.get("highlights",{}) if isinstance(cfg.get("highlights",{}),dict) else {}
-        configured=Path(str(hi_cfg.get("output_folder","Highlights Clips"))).expanduser()
-        clips_dir=configured if configured.is_absolute() else (video.parent/configured).resolve()
-        name=Path(self.video_base_name.get().strip()).stem if self.video_base_name.get().strip() else video.stem
-        return {
-            "video":video,
-            "match_root":match_root,
-            "clips_dir":clips_dir,
-            "clips":sorted(clips_dir.glob("*.mp4")) if clips_dir.is_dir() else [],
-            "combined":match_root/f"Highlights - {name}.mp4",
-            "full":match_root/f"Full Match - {name}.mp4",
-            "name":name,
-        }
+        paths=workflow_output_paths(value,self.video_base_name.get(),hi_cfg)
+        paths["clips"]=sorted(paths["clips_dir"].glob("*.mp4")) if paths["clips_dir"].is_dir() else []
+        return paths
 
     def _workflow_refresh(self):
         """Derive stage status from the selected recording and actual output files."""
