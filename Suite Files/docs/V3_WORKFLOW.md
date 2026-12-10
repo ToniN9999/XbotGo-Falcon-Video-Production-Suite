@@ -69,4 +69,4 @@ Camera search/download and marker/clip review remain manual. The workflow does n
 
 Camera Download includes a Back to Match Workflow button. The marker editor opens larger, its marker list has a dedicated vertical scrollbar, and its actions use two rows of equal-width buttons.
 
-The purpose of alpha.3 is to make the common workflow fit more comfortably on one screen without sacrificing the existing stage information or manual controls.
+The purpose of alpha.4 is to add optional Full Match continuation and isolate workflow scrolling while preserving the existing production tools.
