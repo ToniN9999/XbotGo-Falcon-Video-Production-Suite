@@ -13,7 +13,24 @@ This guide covers the **V3 development preview (v3.0.0-alpha.1)**. V3 adds a Mat
 
 This tab is first in the notebook and provides an at-a-glance description of the tabs, output folders and Full Match quality modes. It is also a quick reference when using the suite for the first time.
 
-## 2. Camera Download
+## 2. Match Workflow
+
+Match Workflow is the main production workspace and opens by default after the application starts. Info & Help remains tab 1. The existing manual tabs remain available and can be used at any point.
+
+1. Choose the active Falcon MP4 in the **Active match** section, or use **Open Camera Download** to go to the existing downloader and select/search/download a recording there.
+2. Enter the **Match / Video name**. The workflow uses it to preview the expected Combined Highlights and Full Match filenames.
+3. Work through the six stages as required:
+   - **Recording and sidecars** opens Camera Download.
+   - **Review markers** opens the existing non-destructive marker editor.
+   - **Generate individual clips** runs the existing marker-based clip generator.
+   - **Combined Highlights** runs the existing Combined Highlights exporter using the saved settings.
+   - **Full Match** synchronises the active recording/name to Full Match Generation and runs the existing exporter.
+   - **Review outputs** opens the match folder for checking videos and thumbnails.
+4. You can run a stage again, or switch to Camera Download, Highlight Generation or Full Match Generation and work manually. The other tabs are not locked by the workflow.
+
+The status labels are based on the currently selected MP4, marker/tracking sidecars and output files found on disk. **Output found** only means the expected file exists; it does not yet certify that it is up to date with the latest marker edits or settings. Review the final video before treating it as complete. Camera search/download remains a manual action in the Camera Download tab in this first V3 alpha.
+
+## 3. Camera Download
 
 1. Enter a **Recording destination** (the parent folder in which match folders will live).
 2. Enter a **New match folder name**. Use a simple folder name such as `U10 vs Example FC`; do not enter a full path or characters Windows does not allow in filenames.
@@ -27,7 +44,7 @@ The downloader also retrieves the Falcon sidecars used for highlight timing. Kee
 
 The Falcon's local-network download interface is not intended to be exposed to the public internet. The existing downloader manual records that videos may be downloadable by other devices on the same Wi-Fi while the camera is connected. Use a trusted private network, avoid public Wi-Fi, and do not port-forward the camera. This is an independent reverse-engineered downloader, not an official XbotGo service.
 
-## 3. Highlight Generation
+## 4. Highlight Generation
 
 1. Select the original Falcon MP4 in **Select a downloaded Falcon recording**. Browse to the MP4 inside the match's `Raw Files` folder. A newly downloaded recording is initially selected in both Highlight Generation and Full Match Generation; changing either selection afterwards does not change the other.
 2. Enter the **Match / Video name**. The Highlights name drives the combined Highlights filename. When you edit it, the same value is copied into the Full Match name as a starting value; the Full Match name can then be edited independently.
@@ -53,7 +70,7 @@ The standalone highlights engine supports `accurate` encoding and `copy` mode. A
 5. Keep **Delete individual clips after successful export** disabled unless you deliberately want the individual source clips removed after a successful combined export.
 6. Click **Export combined highlights**. Use **Stop highlights** to cancel the export; the incomplete build file is removed and a previous completed export is preserved. The combined file is saved in the match folder as `Highlights - <match name>.mp4`, with a JPG thumbnail beside it.
 
-## 4. Full Match Generation
+## 5. Full Match Generation
 
 The Full Match Generation tab is a standalone workflow. It has its own Falcon recording field and Match / Video name, and both are saved independently in the `full_match` configuration section. When a new recording is downloaded, the suite initially places that MP4 in both recording fields. After that, selecting or changing a recording on either tab does not change the other tab. Editing the Highlight Generation name copies it into the Full Match name as a starting value; you can then change the Full Match name independently. Individual clip generation and combined highlights export remain on Highlight Generation.
 
@@ -95,7 +112,7 @@ The segments are ordered as intro 1, intro 2, the full Falcon recording, then th
 
 The final export is written to the match folder (the parent of `Raw Files`). Individual temporary segments are created in a temporary work folder and should be cleaned up by the exporter after completion.
 
-## 5. Thumbnail Frame Picker
+## 6. Thumbnail Frame Picker
 
 The Thumbnail Frame Picker is independent of the automatic thumbnail generated at the end of a Full Match or combined-highlights export. Select an MP4, enter a frame time in seconds or move the slider, select **Preview selected frame**, then choose **Generate JPG**. The JPG is saved beside the selected MP4. FFmpeg and FFprobe must be available on `PATH` for this tool; FFplay is used for clip preview.
 
@@ -105,7 +122,7 @@ Open **Settings → Combined Highlights** and enable **Try NVIDIA GPU (NVENC)** 
 
 The output resolution, frame rate, pixel format, configured average bitrate, peak bitrate, buffer size and audio settings are retained. NVENC and libx264 are different encoders, however, so matching those settings does not guarantee identical visual quality. Compare an NVENC test export with the CPU reference before deciding to leave the option enabled. Turning the option off restores the existing CPU export path.
 
-## 6. Settings
+## 7. Settings
 
 The Settings tab contains four sub-tabs, named to match the work areas:
 
@@ -116,7 +133,7 @@ The Settings tab contains four sub-tabs, named to match the work areas:
 
 The suite stores these values in `football_suite_config.json` beside the top-level launcher. See [Configuration Reference](CONFIGURATION.md).
 
-## 7. Logs
+## 8. Logs
 
 The Logs tab shows camera discovery and download progress, individual clip-generation messages, Combined Highlights progress milestones, export commands, media profiles, progress stages, throughput and error details. The persistent log is written under `Suite Files/logs/football_suite.log`. Use **Select all** and Ctrl+C to copy the displayed diagnostics, **Clear display** to clear the on-screen view (the log file is retained), or **Open log file** to inspect the complete log.
 
