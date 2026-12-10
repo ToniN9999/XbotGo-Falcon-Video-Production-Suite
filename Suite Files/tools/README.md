@@ -6,7 +6,7 @@
 - `ffprobe.exe` for media metadata and validation;
 - `ffplay.exe` for the in-app clip preview.
 
-From the main application folder, open PowerShell and run `powershell -NoProfile -ExecutionPolicy Bypass -File '.\Suite Files\Install-FFmpeg.ps1'`. It downloads the exact Windows build validated with v2.3.13 from the upstream FFmpeg-Builds release, verifies its SHA-256 checksum, and installs the complete `bin` contents into:
+From the main application folder, open PowerShell and run `powershell -NoProfile -ExecutionPolicy Bypass -File '.\Suite Files\Install-FFmpeg.ps1'`. It downloads the exact Windows build originally validated with the v2.3.13 Full Match workflow and subsequently tested with v2.4.8 Combined Highlights NVENC from the upstream FFmpeg-Builds release, verifies its SHA-256 checksum, and installs the complete `bin` contents into:
 
 ```text
 tools/ffmpeg/bin/
