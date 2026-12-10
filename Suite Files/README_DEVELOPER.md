@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3 development preview: Football Match Production Suite v3.0.0-alpha.3** (branch `v3`). The stable v2.4.8 release remains on `main`.  
+**V3 development preview: Football Match Production Suite v3.0.0-alpha.4** (branch `v3`). The stable v2.4.8 release remains on `main`.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -24,7 +24,7 @@ See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [instal
 
 ## V3 alpha interface
 
-The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. The V3 alpha.3 GUI has eight tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow opens by default and uses a scrollable 2×2 card layout. It keeps clip-generation, Combined Highlights and Full Match progress/Stop controls visible without switching tabs. Its Combined Highlights action runs clip generation from the reviewed marker overlay and then starts the combined exporter. The marker editor can preview the selected marker with the configured pre/post durations and includes Save and close. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name remain independently stored under `full_match.source_video` and `full_match.video_base_name`.
+The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. V3 alpha.4 has eight main tabs, with Match Workflow containing nested Match Workflow and Workflow Settings tabs. The workflow keeps its two-column stage layout. Its scrollbar appears when content exceeds the viewport; mouse-wheel scrolling is scoped to the main application window and does not respond to marker-editor scrolling. Camera Download has a compact destination/match row and a fixed bottom Back to Match Workflow button. Workflow group headings use a bolder font; the broader visual redesign remains deferred. Workflow Settings lets the user stop after Combined Highlights (default) or automatically continue to Full Match after a successful Combined Highlights export. Camera download and marker/clip review remain manual. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name remain independently stored under `full_match.source_video` and `full_match.video_base_name.
 
 
 ## v2.4.7 marker, cancellation and export diagnostics
@@ -73,7 +73,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 ## Build validation
 
-The v3.0.0-alpha.2 build compiled on the target Windows PC and all 39 then-current unit tests passed. Alpha.3 adds three mouse-wheel conversion tests and updates the workflow layout, Active Match row, marker list and navigation. The alpha.3 Windows compile/test and GUI checks are still pending. Run `python -m compileall .` and `python -m unittest discover -s tests -v`, then verify the layout, wheel scrolling, camera return button and marker editor. The native ttk styling pass is deliberately deferred until these functional checks pass.
+The v3.0.0-alpha.2 build compiled on the target Windows PC and all 39 then-current unit tests passed. Alpha.3/alpha.4 add workflow layout, navigation, scrolling isolation and automatic Full Match continuation. Alpha.4 adds four pure-function tests; the expected full suite count is 46. Target-Windows compile, tests and GUI verification are still required. Verify both Workflow Settings modes, successful auto-continuation, failure/Stop behaviour, scrollbar visibility, wheel isolation and the bottom Camera Download return button. The broader visual styling redesign remains deferred.
 
 ## Important data and privacy rules
 
@@ -92,7 +92,7 @@ The v3.0.0-alpha.2 build compiled on the target Windows PC and all 39 then-curre
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [V3 alpha.3 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.3.txt)
+- [V3 alpha.4 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.4.txt)
 - [Stable v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
