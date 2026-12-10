@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**Current release: v2.4.8** — the current Windows-tested release of the seven-tab Football Match Production Suite.
+**V3 development preview: v3.0.0-alpha.1** — available on the `v3` branch. The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
 
 Camera discovery validates the root-level Falcon SD-card metadata resource (`/.data/match/.lock`) rather than accepting any nginx HTTP 200 responder. Generic HTML fallback pages are rejected, and discovery continues through candidate hosts so a router cannot mask the Falcon. Keep the PC and Falcon on the same local network; disconnect a work VPN during discovery if it changes local routing.
 
