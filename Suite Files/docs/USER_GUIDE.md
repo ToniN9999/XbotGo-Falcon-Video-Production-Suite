@@ -15,11 +15,11 @@ This tab is first in the notebook and provides an at-a-glance description of the
 
 ## 2. Match Workflow
 
-Match Workflow is the main production workspace and opens by default. The active recording and Match / Video name are remembered between launches in \`football_suite_config.json\`. Its scrollable 2×2 layout keeps the main controls together, while the existing manual tabs remain available.
+Match Workflow is the main production workspace and opens by default. The active recording and Match / Video name are remembered between launches in `football_suite_config.json`. Its scrollable 2×2 layout keeps the main controls together, while the existing manual tabs remain available.
 
 1. Choose the active Falcon MP4 in **Active match**, or use **Open Camera Download** to open the existing downloader and fetch a recording.
 2. Enter the **Match / Video name**. The expected Combined Highlights and Full Match filenames are shown below it.
-3. Open **Review markers**. Select a marker and click **Play clip** to preview the segment using the saved **before** and **after** durations from Settings → Highlight Generation. Adjust the marker time and play it again until the event is framed correctly. **Save marker edits** keeps the editor open; **Save and close** saves the separate edit overlay, refreshes the planned clip list and closes the editor. The original Falcon \`.mark\` file is never changed.
+3. Open **Review markers**. Select a marker and click **Play clip** to preview the segment using the saved **before** and **after** durations from Settings → Highlight Generation. Adjust the marker time and play it again until the event is framed correctly. **Save marker edits** keeps the editor open; **Save and close** saves the separate edit overlay, refreshes the planned clip list and closes the editor. The original Falcon `.mark` file is never changed.
 4. Click **Create Combined Highlights**. The workflow generates the individual clips from the reviewed marker overlay and saved pre/post settings, then automatically starts the Combined Highlights export. You do not need to run a separate Generate clips action first.
 5. If clips already exist and the saved overwrite preference is off, the workflow asks before replacing matching clip files. That confirmation applies only to this run and does not change the saved setting. The workflow then exports Combined Highlights using the saved graphics, transition and audio options.
 6. Individual clip progress, Combined Highlights progress and their Stop controls stay visible in the Match Workflow tab. You do not need to switch to Highlight Generation to monitor the job.
