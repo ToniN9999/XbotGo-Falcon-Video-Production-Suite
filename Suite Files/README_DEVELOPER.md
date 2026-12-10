@@ -100,7 +100,7 @@ The v2.4.8 source compiles with `python -m compileall` and passes all 30 automat
 The application source in this repository is provided under the MIT License; see [`LICENSE`](LICENSE). FFmpeg is a required, separate third-party runtime dependency. `Install-FFmpeg.ps1` downloads the pinned Windows build directly from FFmpeg-Builds, validates its checksum and preserves the vendor-supplied licence notice. FFmpeg's own licence and the build provider's terms apply to that component; see [`tools/README.md`](tools/README.md) and https://ffmpeg.org/legal.html.
 
 
-## Current release behaviour (v2.4.8)
+## Stable v2.4.8 behaviour (historical baseline)
 
 Falcon identity is validated against the root-level SD-card metadata lock resource at `/.data/match/.lock`; generic HTML fallback pages are rejected. The integrated Camera Download UI separates current-file transfer progress from overall MP4 progress, supports retry/resume after connection interruptions, and presents a clear completion or partial-completion notice. The downloader performs fresh camera discovery and holds current IP/date scan state in memory only; it does not retain a per-match discovery cache. Combined export cleanup removes generated manifests and empty clip folders when the corresponding cleanup option is enabled.
 
