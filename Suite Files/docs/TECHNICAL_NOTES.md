@@ -1,4 +1,4 @@
-> V3 development preview: **v3.0.0-alpha.6** on branch `v3`. Stable v2.4.8 remains on `main`. References to v2.3.13 and v2.4.8 below describe validated historical hardware behaviour. See [V3_WORKFLOW.md](V3_WORKFLOW.md) for the Match Workflow design and [v2.4.8 Windows validation](TESTED_V2.4.8.md) for the stable benchmark.
+> V3 development preview: **v3.0.0-alpha.7** on branch `v3`. Stable v2.4.8 remains on `main`. References to v2.3.13 and v2.4.8 below describe validated historical hardware behaviour. See [V3_WORKFLOW.md](V3_WORKFLOW.md) for the Match Workflow design and [v2.4.8 Windows validation](TESTED_V2.4.8.md) for the stable benchmark.
 
 # Technical Notes and Architecture
 
