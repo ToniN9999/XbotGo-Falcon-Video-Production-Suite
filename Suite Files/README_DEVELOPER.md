@@ -73,7 +73,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 ## Build validation
 
-The v3.0.0-alpha.2 build compiled on the target Windows PC and all 39 then-current unit tests passed. Alpha.3 adds mouse-wheel conversion tests and changes to the workflow layout/navigation. Re-run `python -m compileall .` and `python -m unittest discover -s tests -v` on Windows, then verify the layout, wheel scrolling, camera return button and marker editor. Alpha.3 has not yet been validated on the target Windows PC.
+The v3.0.0-alpha.2 build compiled on the target Windows PC and all 39 then-current unit tests passed. Alpha.3 adds three mouse-wheel conversion tests and updates the workflow layout, Active Match row, marker list and navigation. The alpha.3 Windows compile/test and GUI checks are still pending. Run `python -m compileall .` and `python -m unittest discover -s tests -v`, then verify the layout, wheel scrolling, camera return button and marker editor. The native ttk styling pass is deliberately deferred until these functional checks pass.
 
 ## Important data and privacy rules
 
