@@ -29,6 +29,15 @@ class WorkflowOutputPathTests(unittest.TestCase):
             paths = workflow_output_paths(video, "Example Match", {"output_folder": str(clips)})
             self.assertEqual(paths["clips_dir"], clips)
 
+    def test_parent_relative_clip_folder_matches_combined_export_location(self):
+        with tempfile.TemporaryDirectory() as td:
+            match_root = Path(td) / "Example Match"
+            video = match_root / "Raw Files" / "recording.mp4"
+            paths = workflow_output_paths(video, "Example Match", {
+                "output_folder": "../Highlights Clips"
+            })
+            self.assertEqual(paths["clips_dir"], match_root / "Highlights Clips")
+
     def test_empty_match_name_defaults_to_recording_stem(self):
         with tempfile.TemporaryDirectory() as td:
             video = Path(td) / "my-recording.mp4"
