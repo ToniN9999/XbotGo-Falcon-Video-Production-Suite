@@ -1,6 +1,8 @@
 # Configuration Reference
 
-The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from Git. The application creates or updates it when settings are saved from the interface.
+**Current application release: v2.4.8.**
+
+The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from the public GitHub repository. The application creates or updates it when settings are saved from the interface. Version references below (v2.3.8, v2.3.13 and v2.4.5) identify historical config defaults or implementation milestones, not the current application version.
 
 ## Safe handling
 
