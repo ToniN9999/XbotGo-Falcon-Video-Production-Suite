@@ -1,6 +1,16 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.5** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.6** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+
+## v3.0.0-alpha.6 — Workflow startup idle-loop fix
+
+- Removed recursive idle-layout behaviour from Match Workflow scrollbar updates.
+- Coalesce scrollbar recalculations so only one check is pending at a time.
+- Do not call `update_idletasks()` inside the scrollbar idle callback.
+- Measure the actual canvas content bounding box against the viewport.
+- Schedule further checks only in response to genuine canvas/content configure events.
+- Addresses the likely cause of the Windows report where Python remained CPU-active but the main window never appeared.
+- No JSON configuration schema change; missing `after_combined` still defaults to `combined_only`.
 
 ## v3.0.0-alpha.5 — Scrollbar zero-height hotfix
 
