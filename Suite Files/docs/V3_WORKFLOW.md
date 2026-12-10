@@ -1,6 +1,6 @@
 # V3 Match Workflow
 
-**Version:** v3.0.0-alpha.3  
+**Version:** v3.0.0-alpha.4  
 **Branch:** `v3`  
 **Stable baseline:** v2.4.8 remains on `main` and `backup/v2.4.8`.
 
@@ -8,7 +8,7 @@
 
 Match Workflow is the second tab, directly after Info & Help. It is the main production workspace, but it does not replace the established production tabs. Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs remain independently usable.
 
-The interface uses the existing Tkinter `ttk` look and presents its main operations in two vertical columns. Recording & Marker Review sits above Combined Highlights in the left column; Full Match sits above Review Outputs in the right column. Each column sizes to its own content rather than forcing paired cards into equal-height rows. Active Match is a compact single row with the MP4 path, match name and Browse control. The workflow scrollbar is hidden when all content fits; mouse-wheel scrolling works when the window is too short, even when the pointer is over child controls. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match remain visible in Match Workflow. The redundant active-folder footer is omitted.
+The interface uses the existing Tkinter `ttk` look and presents its main operations in two vertical columns. Recording & Marker Review sits above Combined Highlights in the left column; Full Match sits above Review Outputs in the right column. Active Match is a compact single row with the MP4 path, match name and Browse control. Workflow card headings use a bolder label-frame font. The vertical scrollbar is shown whenever the content exceeds the viewport. Mouse-wheel events are handled only when the event comes from the main application window, Tab 2 is selected, the nested Match Workflow sub-tab is active and scrolling is actually required. Events from the marker editor's separate Toplevel are ignored. Progress bars and Stop controls for clip generation, Combined Highlights and Full Match remain visible in Match Workflow. The redundant active-folder footer is omitted.
 
 ## Tab order
 
@@ -34,6 +34,17 @@ The workflow is organised into four cards:
 
 If individual clips already exist and the saved overwrite setting is disabled, the workflow asks before replacing matching clips. A one-run temporary config enables overwrite for that job only; the user's saved preference is left unchanged. If the saved overwrite setting is already enabled, the normal setting is used. The established manual Highlight Generation tab can still generate clips or export a combined video independently. After a successful clip run, the clip engine removes obsolete output files listed in the previous manifest for the same source recording; unrelated MP4s and clips for other recordings are not touched. If cleanup fails, the clip run reports an error and the Combined Highlights stage is not started. The new manifest is written only after cleanup succeeds.
 
+## Workflow Settings
+
+Tab 2 contains a nested **Workflow Settings** sub-tab with two saved choices under the existing `workflow` section in `football_suite_config.json`:
+
+- `after_combined = "combined_only"` (default): generate the individual clips and export Combined Highlights, then stop.
+- `after_combined = "combined_then_full"`: after the Combined Highlights export reports success, synchronise the active recording and match name to the Full Match selector and start the existing Full Match exporter using its saved settings.
+
+The setting is saved immediately when selected. Automatic Full Match continuation is enabled only for **Create Combined Highlights** in Match Workflow. Manual Combined Highlights exports launched from Highlight Generation are unaffected. If clip generation or Combined Highlights is cancelled or fails, Full Match is not started. An existing Full Match output still uses its normal overwrite confirmation.
+
+Camera download and marker/clip review remain manual operations; the setting does not chain camera download or automatically approve clip timing.
+
 ## Marker editor
 
 The marker editor remains non-destructive and writes a separate marker-edit overlay. A selected marker can be previewed with FFplay using the saved pre/post durations from Settings → Highlight Generation. The preview window is clamped to the video boundaries. The user can adjust a marker and play it again, then choose **Save marker edits** to keep editing or **Save and close** to save, refresh the planned-clip list and close the editor. Restore original continues to discard the overlay and reload the original Falcon marker sidecar.
@@ -42,7 +53,7 @@ The marker editor remains non-destructive and writes a separate marker-edit over
 
 The Workflow card progress bars reuse the same Tkinter variables and worker engines as their corresponding manual tabs. This avoids duplicate processing paths: progress updates and Stop requests are shared between the two views. A user can still move to the manual tabs to inspect their detailed controls during or after a workflow run.
 
-The Combined Highlights button starts clip generation first and only proceeds to the combined export after successful completion. Cancellation or failure during clip generation prevents the combined export from starting. The Full Match export is never auto-started as part of the Combined Highlights action.
+The Combined Highlights button starts clip generation first and only proceeds to the combined export after successful completion. Cancellation or failure during clip generation prevents the combined export from starting. Full Match remains separate by default. Workflow Settings can opt into automatically starting Full Match after Combined Highlights completes successfully. This automatic continuation is armed only by the Match Workflow button; a Combined Highlights export launched from the manual Highlight Generation tab does not trigger it. Cancellation/failure at either the clip-generation or Combined Highlights stage prevents the automatic Full Match stage from starting.
 
 ## Status detection and limitations
 
@@ -54,7 +65,7 @@ Status is derived from the selected MP4, sidecars and expected output files; the
 - Combined Highlights and Full Match stages look for expected output filenames.
 - `Output found` means a file with the expected name exists. It does not prove the output reflects the latest marker edits or settings. A later increment should add input/output fingerprints and stale-output detection.
 
-Camera search/download remains a manual action on Camera Download. The workflow does not yet run camera discovery/download or automatically export Full Match. Persisted job history, stale-output detection, workflow retry/resume and broader orchestration are future work.
+Camera search/download and marker/clip review remain manual. The workflow does not run camera discovery/download. Persisted job history, stale-output detection, workflow retry/resume and broader orchestration are future work.
 
 Camera Download includes a Back to Match Workflow button. The marker editor opens larger, its marker list has a dedicated vertical scrollbar, and its actions use two rows of equal-width buttons.
 
