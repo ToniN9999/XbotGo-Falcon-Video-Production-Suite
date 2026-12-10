@@ -6,8 +6,11 @@
 
 - Reorganised Match Workflow into two vertical columns: steps 1 and 2 stacked on the left; steps 3 and 4 stacked on the right.
 - Made the scrollbar conditional so it is hidden when the full workflow fits, and added mouse-wheel scrolling when it is needed.
+- Reorganised Match Workflow into two independently stacked columns to keep the agreed step order and avoid equal-height empty card space.
+- Compactly arranged the recording path, match name and Browse control in one Active Match row.
+- Hide the workflow scrollbar when the page fits; support mouse-wheel scrolling over the workflow when it does not.
 - Added a Back to Match Workflow button on Camera Download.
-- Enlarged the marker editor and arranged its actions in two rows of equal-width buttons.
+- Enlarged the marker editor, added a marker-list scrollbar and arranged its actions in two rows of equal-width buttons.
 - Removed the redundant Active match folder footer.
 - Added unit tests for mouse-wheel delta conversion.
 
