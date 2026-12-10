@@ -1,6 +1,6 @@
 # Installation on Windows
 
-This guide installs the v2.4.5 UI test build on Windows 10/11. The export-processing baseline remains v2.3.13 until the reorganised GUI has been tested. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
+This guide installs **Football Match Production Suite v2.4.8**, the current Windows release. References to v2.3.13 describe the historical Full Match NVDEC/NVENC implementation and original validation of the pinned FFmpeg build; they do not identify the current application version. Combined Highlights NVENC was subsequently tested successfully on the target GTX 1050 Ti with v2.4.8. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
 
 ## 1. Download the project
 
@@ -53,7 +53,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpe
 3. Confirm the installer reports `FFmpeg installed successfully`.
 4. Close and reopen the application.
 
-The installer downloads the 188 MiB Windows static build tested with v2.3.13 from the upstream FFmpeg-Builds release. It verifies the SHA-256 checksum before extraction, installs the complete `bin` contents and copies the vendor-supplied `LICENSE.txt` beside the installed binaries. It does not require administrator rights when the project is in a writable folder. An existing local FFmpeg folder is backed up before replacement.
+The installer downloads the 188 MiB Windows static build originally validated with the v2.3.13 Full Match hardware workflow and subsequently used for the v2.4.8 Combined Highlights NVENC test on the GTX 1050 Ti. It verifies the SHA-256 checksum before extraction, installs the complete `bin` contents and copies the vendor-supplied `LICENSE.txt` beside the installed binaries. It does not require administrator rights when the project is in a writable folder. An existing local FFmpeg folder is backed up before replacement.
 
 Pinned build:
 
@@ -83,7 +83,7 @@ XbotGo-Falcon-Video-Production-Suite\
 
 Do not copy only the `.exe` files from a shared build; keep any DLLs that the build ships beside them. Retain the `LICENSE.txt` supplied in the archive. FFmpeg is a separate third-party project; see [`tools/README.md`](../tools/README.md), [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), and [FFmpeg's licensing page](https://ffmpeg.org/legal.html).
 
-The v2.3.13 hardware test used the pinned build above, which loaded NVENC API 13.0. A different FFmpeg build may work, but it must be checked on the target PC before relying on GPU acceleration.
+The original v2.3.13 Full Match hardware test used the pinned build above, which loaded NVENC API 13.0. The same pinned build was successfully used for the v2.4.8 Combined Highlights NVENC test. A different FFmpeg build may work, but it must be checked on the target PC before relying on GPU acceleration.
 
 ### Verify FFmpeg
 
@@ -137,7 +137,7 @@ The project repository and source package deliberately do not contain a real use
 
 ## 6. NVIDIA hardware acceleration setup
 
-The tested v2.3.13 production-baseline Full Match YouTube Optimised workflow used:
+The historical v2.3.13 Full Match YouTube Optimised workflow used the following hardware. The current v2.4.8 Combined Highlights NVENC test used the same target PC and pinned FFmpeg build:
 
 - NVIDIA GeForce GTX 1050 Ti;
 - NVIDIA driver shown as `32.0.15.8157` on the test PC;
