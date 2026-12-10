@@ -3,7 +3,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from football_suite import workflow_output_paths, workflow_marker_clip_window, workflow_mousewheel_units
+from football_suite import (
+    workflow_output_paths,
+    workflow_marker_clip_window,
+    workflow_mousewheel_units,
+    workflow_auto_full_match_enabled,
+    workflow_scrollbar_needed,
+)
 from falcon_highlights import previous_manifest_clip_paths
 
 
@@ -113,6 +119,25 @@ class WorkflowOutputPathTests(unittest.TestCase):
     def test_mousewheel_zero_or_invalid_delta_does_not_scroll(self):
         self.assertEqual(workflow_mousewheel_units(0), 0)
         self.assertEqual(workflow_mousewheel_units(None), 0)
+
+    def test_workflow_auto_full_match_is_disabled_by_default_and_for_combined_only(self):
+        self.assertFalse(workflow_auto_full_match_enabled(None))
+        self.assertFalse(workflow_auto_full_match_enabled("combined_only"))
+        self.assertFalse(workflow_auto_full_match_enabled(""))
+
+    def test_workflow_auto_full_match_is_enabled_only_for_explicit_mode(self):
+        self.assertTrue(workflow_auto_full_match_enabled("combined_then_full"))
+        self.assertTrue(workflow_auto_full_match_enabled(" Combined_Then_Full "))
+
+    def test_workflow_scrollbar_is_hidden_when_content_fits_within_tolerance(self):
+        self.assertFalse(workflow_scrollbar_needed(600, 600))
+        self.assertFalse(workflow_scrollbar_needed(603, 600))
+        self.assertTrue(workflow_scrollbar_needed(604, 600))
+
+    def test_workflow_scrollbar_is_required_for_taller_content(self):
+        self.assertTrue(workflow_scrollbar_needed(900, 600))
+        self.assertFalse(workflow_scrollbar_needed(0, 600))
+        self.assertFalse(workflow_scrollbar_needed(900, 0))
 
 
 if __name__ == "__main__":
