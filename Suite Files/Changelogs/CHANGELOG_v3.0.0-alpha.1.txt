@@ -5,7 +5,7 @@ Development branch: v3
 - Added a new Match Workflow tab immediately after Info & Help.
 - Match Workflow is selected by default when the application opens.
 - Retained all existing manual production tabs and actions.
-- Added a shared active Falcon recording and Match / Video name in the workflow workspace.
+- Added a shared active Falcon recording and Match / Video name in the workflow workspace; the selection is remembered between launches in the existing config file.
 - Added six independently actionable stages: Recording and sidecars, Review markers, Generate individual clips, Combined Highlights, Full Match and Review outputs.
 - Workflow stage status is derived from the selected MP4, marker/tracking sidecars, current clips folder and expected export files.
 - Workflow buttons call the existing camera, marker, clip and export tools rather than duplicating their processing logic.
