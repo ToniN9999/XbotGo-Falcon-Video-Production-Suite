@@ -1,6 +1,12 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.7** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3 development preview: v3.0.0-alpha.8** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+
+## v3.0.0-alpha.8 — Settings tab order and label
+
+- Moved the Match Workflow settings sub-tab to the first position inside **7 Settings**, ahead of Camera Download.
+- Renamed the sub-tab from **Workflow** to **Match Workflow**.
+- Kept the existing radio choices, explicit Save button and saved `workflow.after_combined` configuration behaviour unchanged.
 
 ## v3.0.0-alpha.7 — Move Workflow Settings to Tab 7
 
