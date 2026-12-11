@@ -1,6 +1,6 @@
 # V3 Match Workflow
 
-**Version:** v3.0.0-alpha.7  
+**Version:** v3.0.0-alpha.8  
 **Branch:** `v3`  
 **Stable baseline:** v2.4.8 remains on `main` and `backup/v2.4.8`.
 
@@ -36,7 +36,7 @@ If individual clips already exist and the saved overwrite setting is disabled, t
 
 ## Workflow Settings
 
-Workflow Settings is now a sub-tab under the main **7 Settings** tab. It contains two choices under the existing `workflow` section in `football_suite_config.json`.
+The **Match Workflow** sub-tab is first under the main **7 Settings** tab, before Camera Download. It contains two choices under the existing `workflow` section in `football_suite_config.json`.
 
 - `after_combined = "combined_only"` (default): generate the individual clips and export Combined Highlights, then stop.
 - `after_combined = "combined_then_full"`: after the Combined Highlights export reports success, synchronise the active recording and match name to the Full Match selector and start the existing Full Match exporter using its saved settings.
