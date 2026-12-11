@@ -1,6 +1,87 @@
 # Release history
 
-**Current release: v2.4.8**. Earlier entries are historical release notes.
+**V3.0.0 is the current release on `main`.** The `v3` branch is retained for ongoing numbered V3 revisions; v2.4.8 is now the historical baseline.
+
+## v3.0.0 — Match Workflow settings navigation
+
+- Moved the Match Workflow settings sub-tab to the first position inside **7 Settings**, ahead of Camera Download.
+- Renamed the sub-tab from **Workflow** to **Match Workflow**.
+- Kept the existing radio choices, explicit Save button and saved `workflow.after_combined` configuration behaviour unchanged.
+
+## v3.0.0-alpha.7 — Move Workflow Settings to Tab 7
+
+- Removed the nested Match Workflow / Workflow Settings notebook from Tab 2.
+- Match Workflow now uses the full Tab 2 content area directly, recovering the nested tab strip and inner-frame padding.
+- Moved Workflow Settings into the existing **7 Settings** notebook as a **Workflow** sub-tab.
+- Added an explicit **Save Workflow settings** button.
+- Radio-button selection changes are now pending until the Save button is pressed.
+- Active-recording and match-name persistence preserves the previously saved follow-on mode, so it cannot accidentally commit an unsaved radio selection.
+- Added config-merge tests to verify existing user settings and unrelated sections are preserved.
+
+## v3.0.0-alpha.6 — Workflow startup idle-loop fix
+
+- Removed recursive idle-layout behaviour from Match Workflow scrollbar updates.
+- Coalesce scrollbar recalculations so only one check is pending at a time.
+- Do not call `update_idletasks()` inside the scrollbar idle callback.
+- Measure the actual canvas content bounding box against the viewport.
+- Schedule further checks only in response to genuine canvas/content configure events.
+- Addresses the likely cause of the Windows report where Python remained CPU-active but the main window never appeared.
+- No JSON configuration schema change; missing `after_combined` still defaults to `combined_only`.
+
+## v3.0.0-alpha.5 — Scrollbar zero-height hotfix
+
+- Fixed `workflow_scrollbar_needed` so a viewport height of zero is treated as unavailable/not yet measurable, rather than coerced to one pixel.
+- Resolves the single failing assertion reported by the alpha.4 Windows test run.
+- No workflow setting or production export behaviour changed.
+
+## v3.0.0-alpha.4 — Workflow settings and scroll isolation
+
+- Added a nested Workflow Settings sub-tab with Combined Highlights only (default) and Combined Highlights followed by automatic Full Match options.
+- Persisted the follow-on setting in the existing `workflow` configuration section.
+- Automatically start Full Match only after a successful Combined Highlights export initiated from Match Workflow; manual Highlight Generation exports are unaffected.
+- Prevent the automatic Full Match stage from running if clip generation or Combined Highlights is stopped or fails.
+- Scope mouse-wheel events to the main application window and active Match Workflow sub-tab so scrolling the marker editor no longer scrolls Tab 2.
+- Show the workflow scrollbar whenever content exceeds the viewport, and allow wheel scrolling only when that scrollbar is needed.
+- Move the Camera Download return button to a fixed bottom footer and compact the destination/match controls into one row.
+- Make label-frame headings bolder across the application.
+- Add tests for follow-on mode selection and scrollbar visibility.
+
+## v3.0.0-alpha.3 — Layout and navigation polish
+
+- Reorganised Match Workflow into two vertical columns: steps 1 and 2 stacked on the left; steps 3 and 4 stacked on the right.
+- Made the scrollbar conditional so it is hidden when the full workflow fits, and added mouse-wheel scrolling when it is needed.
+- Reorganised Match Workflow into two independently stacked columns to keep the agreed step order and avoid equal-height empty card space.
+- Compactly arranged the recording path, match name and Browse control in one Active Match row.
+- Hide the workflow scrollbar when the page fits; support mouse-wheel scrolling over the workflow when it does not.
+- Added a Back to Match Workflow button on Camera Download.
+- Enlarged the marker editor, added a marker-list scrollbar and arranged its actions in two rows of equal-width buttons.
+- Removed the redundant Active match folder footer.
+- Added unit tests for mouse-wheel delta conversion.
+
+## v3.0.0-alpha.2 — Workflow usability and marker preview
+
+- Reworked Match Workflow into a scrollable 2×2 card layout.
+- Kept clip-generation, Combined Highlights and Full Match progress, elapsed/remaining indicators and Stop controls visible in Match Workflow.
+- Changed Create Combined Highlights to generate individual clips from the reviewed marker overlay and then automatically start the combined exporter.
+- Added a safe one-run overwrite confirmation when clips already exist and the saved overwrite preference is disabled; the persistent setting is not changed.
+- Added Play clip to the marker editor, using the saved pre/post durations and clamping playback to the video boundaries.
+- Added Save and close to the marker editor while retaining Save marker edits for continued editing.
+- Added unit tests for marker-preview window calculation.
+- Remove obsolete generated clip files listed in the same recording's previous manifest after a successful rerun, so stale clips are not included in the next Combined Highlights export. Stop the pipeline if cleanup fails.
+
+## v3.0.0-alpha.1 — Match Workflow foundation
+
+- Added Match Workflow as the first tab after Info & Help and selected it by default at startup.
+- Retained all seven existing v2 tabs as independent manual tools.
+- Added an active match recording/name section and six independently actionable production stages.
+- Reused the established downloader, marker editor, clip generator and export functions rather than duplicating processing logic.
+- Added file/sidecar/output-derived status indicators and automatic refresh after successful stage completions and marker edits.
+- Added workflow output-path tests and documentation.
+- This alpha does not automatically perform camera search/download or run every stage in sequence. Output status is file-based and does not yet detect stale results after marker/settings changes.
+
+## Historical v2.4.8 release baseline
+
+Earlier v2 entries below describe the stable v2 development history.
 
 ## v2.4.8 — Download feedback, simpler marker editor and guarded NVENC
 
@@ -65,6 +146,7 @@
 
 # Changelog index
 
+- `CHANGELOG_v3.0.0.txt` — first numbered V3 release, including Match Workflow and settings navigation.
 - `CHANGELOG_v2.4.0.txt` — major UI and application-folder reorganisation.
 - `CHANGELOG_v2.4.1.txt` — camera discovery diagnostics, Windows adapter enumeration and consistent page headings.
 - `CHANGELOG_v2.3.13.txt` and earlier — previous version history.

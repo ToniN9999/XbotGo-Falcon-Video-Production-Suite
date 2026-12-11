@@ -1,0 +1,21 @@
+Football Match Production Suite v3.0.0-alpha.1
+Release date: 10 December 2026
+Development branch: v3
+
+- Added a new Match Workflow tab immediately after Info & Help.
+- Match Workflow is selected by default when the application opens.
+- Retained all existing manual production tabs and actions.
+- Added a shared active Falcon recording and Match / Video name in the workflow workspace; the selection is remembered between launches in the existing config file.
+- Added six independently actionable stages: Recording and sidecars, Review markers, Generate individual clips, Combined Highlights, Full Match and Review outputs.
+- Workflow stage status is derived from the selected MP4, marker/tracking sidecars, current clips folder and expected export files.
+- Workflow buttons call the existing camera, marker, clip and export tools rather than duplicating their processing logic.
+- Added tests for workflow output path resolution.
+
+Alpha limitations:
+- Camera Download opens the existing downloader tab; camera search/download remains a user action there.
+- Stage status is file-based and does not yet verify whether outputs are stale relative to changed markers/settings.
+- The workflow does not automatically run all stages in sequence. Each stage can be retried or run independently by design.
+- The V3 GUI and workflow tests require a target-Windows compile/test pass before this alpha is treated as production-ready.
+
+Stable v2.4.8 remains on main and backup/v2.4.8.
+See docs/V3_WORKFLOW.md for the design and next increments.

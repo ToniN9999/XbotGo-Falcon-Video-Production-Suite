@@ -1,0 +1,27 @@
+Football Match Production Suite v3.0.0-alpha.7
+Release date: 10 December 2026
+Development branch: v3
+
+Workflow layout:
+- Removed the nested Match Workflow / Workflow Settings notebook from Tab 2.
+- Match Workflow now uses the full Tab 2 content area directly, recovering the nested tab strip and inner-frame padding.
+- Moved Workflow Settings into the existing main Tab 7 Settings notebook as a Workflow sub-tab.
+
+Save behaviour:
+- Added an explicit Save Workflow settings button.
+- Selecting a radio option only changes the pending UI selection; it is not saved until the Save button is pressed.
+- Active recording and match-name changes continue to save those two selection fields, but preserve the previously saved after_combined option.
+- Added a config merge helper so unrelated settings and custom workflow keys are preserved.
+
+Workflow choices:
+- combined_only (default): create individual clips, export Combined Highlights, then stop.
+- combined_then_full: after a successful Combined Highlights export initiated from Match Workflow, automatically continue to Full Match.
+- Existing stop/failure safeguards for the automatic Full Match continuation remain in place.
+
+Validation:
+- Alpha.6 compiled on the target Windows PC and all 46 tests passed.
+- Alpha.7 adds three config merge regression tests; expected total is 49 tests.
+- Alpha.7 requires target-Windows compile/test and GUI verification.
+- Check the freed Tab 2 vertical space and verify that settings remain unchanged until Save is pressed.
+
+Stable v2.4.8 remains unchanged on main and backup/v2.4.8.

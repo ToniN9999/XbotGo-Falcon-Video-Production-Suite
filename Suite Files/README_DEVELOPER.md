@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**Current release: Football Match Production Suite v2.4.8**  
+**V3.0.0 release: Football Match Production Suite** (current release on `main`). The `v3` branch is retained for ongoing numbered V3 revisions.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -22,16 +22,16 @@ A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
 
-## Current v2.4.8 interface
+## V3 interface
 
-The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. The v2.4.8 GUI has seven tabs: Info & Help, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name are stored independently under `full_match.source_video` and `full_match.video_base_name`. A newly downloaded recording initially populates both recording selectors; later selections remain independent. Editing the Highlights name copies it to the Full Match name only as a starting value.
+The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. V3.0.0 keeps eight main tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow no longer contains a nested settings notebook, leaving more vertical space for the four workflow cards. The **Match Workflow** settings sub-tab is now first under main Tab 7 Settings, ahead of Camera Download. Its follow-on choice is committed only when **Save Workflow settings** is pressed. Changing the active recording/name preserves the last saved follow-on value and cannot accidentally save an unsaved radio selection. The workflow retains the two-column stage layout, scoped mouse-wheel behaviour and bolder card headings. Camera Download retains its compact destination/match row and fixed bottom Back to Match Workflow button. The broader visual redesign remains deferred. Camera download and marker/clip review remain manual. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name remain independently stored under `full_match.source_video` and `full_match.video_base_name.
 
 
 ## v2.4.7 marker, cancellation and export diagnostics
 
 The v2.4.7 release established non-destructive marker overlays, independent Stop controls and clearer export diagnostics. See `Changelogs/CHANGELOG_v2.4.7.txt` for the full historical list.
 
-## v2.4.8 release validation
+## Stable v2.4.8 release validation (inherited by V3)
 
 The Camera Download completion event now passes its successful recording list and error count to the parent GUI. The suite displays a modal completion or partial-completion notice with filenames, count and destination, and continues to select the newest completed MP4 for both source selectors.
 
@@ -59,7 +59,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 | File / folder | Purpose |
 |---|---|
-| `football_suite.py` | Main seven-tab Tkinter application, independent Highlights/Full Match selections and parent integration callbacks |
+| `football_suite.py` | Main eight-tab Tkinter application; Match Workflow orchestrates existing production tools while Highlights and Full Match retain independent selections |
 | `falcon_gui.py`, `falcon_sync.py` | Embedded/standalone downloader UI and shared camera discovery/Wi-Fi download engine |
 | `falcon_highlights.py` | Marker-based clip planning and creation |
 | `falcon_combined_export.py` | Combined highlights timeline, transitions and audio |
@@ -73,7 +73,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 ## Build validation
 
-The v2.4.8 source compiles with `python -m compileall` and passes all 30 automated tests under `python -m unittest discover -s tests -v`. Coverage includes network discovery, download recovery, export cancellation and cleanup, non-destructive marker overlays, NVENC preflight/fallback selection, and preservation of the original CPU encoder command. The build environment cannot verify Windows Tkinter behaviour, a live Falcon camera/download, or actual GTX 1050 Ti NVENC quality and speed; those remain target-PC checks.
+The v3.0.0-alpha.6 build compiled on the target Windows PC and passed all 46 tests. Alpha.7 adds three config-merge tests for the explicit Workflow Settings Save button and moves Workflow Settings from Tab 2 to Tab 7. Expected full suite count: 49. Re-run compile and tests on Windows, then confirm Tab 2 has enough vertical space and that radio changes remain pending until Save is pressed.
 
 ## Important data and privacy rules
 
@@ -86,12 +86,14 @@ The v2.4.8 source compiles with `python -m compileall` and passes all 30 automat
 
 - [Installation on Windows](docs/INSTALLATION_WINDOWS.md)
 - [Step-by-step user guide](docs/USER_GUIDE.md)
+- [V3 Match Workflow design and behaviour](docs/V3_WORKFLOW.md)
 - [Configuration reference](docs/CONFIGURATION.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [Release notes](Changelogs/CHANGELOG_v2.4.8.txt)
+- [V3.0.0 release notes](Changelogs/CHANGELOG_v3.0.0.txt)
+- [Stable v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
 
@@ -100,7 +102,7 @@ The v2.4.8 source compiles with `python -m compileall` and passes all 30 automat
 The application source in this repository is provided under the MIT License; see [`LICENSE`](LICENSE). FFmpeg is a required, separate third-party runtime dependency. `Install-FFmpeg.ps1` downloads the pinned Windows build directly from FFmpeg-Builds, validates its checksum and preserves the vendor-supplied licence notice. FFmpeg's own licence and the build provider's terms apply to that component; see [`tools/README.md`](tools/README.md) and https://ffmpeg.org/legal.html.
 
 
-## Current release behaviour (v2.4.8)
+## Stable v2.4.8 behaviour (historical baseline)
 
 Falcon identity is validated against the root-level SD-card metadata lock resource at `/.data/match/.lock`; generic HTML fallback pages are rejected. The integrated Camera Download UI separates current-file transfer progress from overall MP4 progress, supports retry/resume after connection interruptions, and presents a clear completion or partial-completion notice. The downloader performs fresh camera discovery and holds current IP/date scan state in memory only; it does not retain a per-match discovery cache. Combined export cleanup removes generated manifests and empty clip folders when the corresponding cleanup option is enabled.
 

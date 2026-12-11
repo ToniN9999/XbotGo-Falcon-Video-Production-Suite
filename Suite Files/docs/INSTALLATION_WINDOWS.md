@@ -1,6 +1,6 @@
 # Installation on Windows
 
-This guide installs **Football Match Production Suite v2.4.8**, the current Windows release. The v2.3.13 references in this document describe the historical Full Match NVDEC/NVENC implementation and the original validation of the pinned FFmpeg build; they do not refer to the current application version. Combined Highlights NVENC was subsequently tested on the target GTX 1050 Ti with v2.4.8. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
+This guide installs the **V3.0.0 release** from the `main` branch. The `v3` branch is retained for subsequent numbered revisions. V3.0.0 includes the Match Workflow tab and retains the same Python/Tkinter and FFmpeg runtime requirements. References to v2.3.13 and v2.4.8 below describe historical hardware validation. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
 
 ## 1. Download the project
 
@@ -116,7 +116,7 @@ Double-click:
 Football Match Production Suite.bat
 ```
 
-The title bar should show **Football Match Production Suite v2.4.8**.
+The title bar should show **Football Match Production Suite v3.0.0**.
 
 You can also start it from PowerShell in the project folder:
 
@@ -137,7 +137,7 @@ The project repository and source package deliberately do not contain a real use
 
 ## 6. NVIDIA hardware acceleration setup
 
-The historical v2.3.13 Full Match YouTube Optimised workflow used the following hardware setup. The current v2.4.8 Combined Highlights NVENC test used the same target PC and pinned FFmpeg build:
+The historical v2.3.13 Full Match YouTube Optimised workflow used the following hardware setup. The historical v2.4.8 Combined Highlights NVENC test used the same target PC and pinned FFmpeg build:
 
 - NVIDIA GeForce GTX 1050 Ti;
 - NVIDIA driver shown as `32.0.15.8157` on the test PC;

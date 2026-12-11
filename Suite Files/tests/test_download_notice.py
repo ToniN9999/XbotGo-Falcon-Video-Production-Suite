@@ -29,7 +29,13 @@ class DownloadNoticeTests(unittest.TestCase):
         stub.status = StubVar()
         stub.clip_status = StubVar()
         stub.log_messages = []
+        stub.workflow_refresh_calls = 0
         stub._log_event = lambda level, message: stub.log_messages.append((level, message))
+
+        def refresh_workflow():
+            stub.workflow_refresh_calls += 1
+
+        stub._workflow_refresh = refresh_workflow
         return stub
 
     def test_success_dialog_lists_recording_count_and_destination(self):
@@ -41,6 +47,7 @@ class DownloadNoticeTests(unittest.TestCase):
                 football_suite.Suite._on_download_complete(stub, td, [str(recording)])
             self.assertEqual(stub.video.value, str(recording))
             self.assertEqual(stub.full_video.value, str(recording))
+            self.assertEqual(stub.workflow_refresh_calls, 1)
             args, _ = showinfo.call_args
             self.assertEqual(args[0], "Download complete")
             self.assertIn("1 recording(s)", args[1])
@@ -54,6 +61,7 @@ class DownloadNoticeTests(unittest.TestCase):
             stub = self._suite_stub()
             with patch.object(football_suite.messagebox, "showwarning") as showwarning:
                 football_suite.Suite._on_download_complete(stub, td, [str(recording)], errors=2)
+            self.assertEqual(stub.workflow_refresh_calls, 1)
             args, _ = showwarning.call_args
             self.assertEqual(args[0], "Download finished with errors")
             self.assertIn("2 recording(s) reported errors", args[1])

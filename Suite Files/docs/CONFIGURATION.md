@@ -1,8 +1,8 @@
 # Configuration Reference
 
-**Current application release: v2.4.8.**
+**V3.0.0 release.** The current release is on `main`; Workflow Settings is saved under `workflow.after_combined` from **7 Settings → Match Workflow** when the user presses Save.
 
-The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from the public GitHub repository. The application creates or updates it when settings are saved from the interface. Any legacy default values described below are reference points only; the current application release is v2.4.8.
+The suite stores local preferences in `football_suite_config.json` beside `Football Match Production Suite.bat` in the main folder. The file is user-specific and is intentionally excluded from the public GitHub repository. The application creates or updates it when settings are saved from the interface. Any legacy default values described below are reference points only; the current application version is V3.0.0. The stable v2.4.8 configuration format remains compatible.
 
 ## Safe handling
 
@@ -26,6 +26,7 @@ The suite stores local preferences in `football_suite_config.json` beside `Footb
 | `full_match` | `intro_1`, `intro_2`, `outro`, `export_mode`, `youtube_bitrate_kbps` | Full Match graphics and export quality. |
 | `full_match` | `audio_mode`, `music_file`, `music_volume`, `thumbnail_time_seconds` | Full Match audio and thumbnail settings. |
 | `full_match` | `source_video`, `video_base_name` | Full Match's independent source recording and output/match name. These do not follow the Highlight Generation selection. |
+| `workflow` | `source_video`, `match_name`, `after_combined` | Active Match Workflow selection and follow-on mode. `after_combined` is `combined_only` (default) or `combined_then_full` (automatically export Full Match after a successful workflow Combined Highlights export). The UI control is under **7 Settings → Match Workflow**. |
 
 ## Highlights defaults and validation
 

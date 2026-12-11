@@ -339,6 +339,45 @@ def safe_stem(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", name)
 
 
+def previous_manifest_clip_paths(manifest_path: Path, source_video: Path, output_dir: Path) -> set:
+    """Return only clip files owned by this source's previous manifest in this output folder."""
+    manifest_path=Path(manifest_path)
+    source_video=Path(source_video).expanduser().resolve()
+    output_dir=Path(output_dir).expanduser().resolve()
+    try:
+        manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError,ValueError,json.JSONDecodeError):
+        return set()
+    if not isinstance(manifest,dict):
+        return set()
+    try:
+        previous_source=Path(str(manifest.get("source_video",""))).expanduser().resolve()
+    except (OSError,ValueError):
+        return set()
+    if previous_source != source_video:
+        return set()
+    prefix=safe_stem(source_video.stem)+"_highlight_"
+    owned=set()
+    for item in manifest.get("clips",[]):
+        if not isinstance(item,dict):
+            continue
+        raw_path=item.get("output_path")
+        if not raw_path and item.get("output_name"):
+            raw_path=output_dir/str(item["output_name"])
+        if not raw_path:
+            continue
+        candidate=Path(raw_path).expanduser()
+        try:
+            if candidate.suffix.lower() != ".mp4" or not candidate.name.startswith(prefix):
+                continue
+            if candidate.parent.resolve() != output_dir:
+                continue
+        except (OSError,ValueError):
+            continue
+        owned.add(candidate)
+    return owned
+
+
 def build_clip_jobs(
     video_path: Path,
     events: List[Dict[str, Any]],
@@ -562,6 +601,8 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
         )
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = output_dir / f"{safe_stem(input_video.stem)}_highlights_manifest.json"
+    previous_outputs = previous_manifest_clip_paths(manifest_path,input_video,output_dir)
     manifest = {
         "source_video": str(input_video.resolve()),
         "source_marker_count": source_marker_count,
@@ -685,7 +726,18 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
         })
 
     if cfg.get("write_manifest", True):
-        manifest_path = output_dir / f"{safe_stem(input_video.stem)}_highlights_manifest.json"
+        current_outputs={(output_dir / job["output_name"]).resolve() for job in jobs}
+        for stale_path in sorted(previous_outputs-current_outputs,key=lambda item:str(item).casefold()):
+            if stale_path.is_file():
+                try:
+                    stale_path.unlink()
+                    emit(f"Removed obsolete clip from previous marker plan: {stale_path.name}")
+                except OSError as exc:
+                    raise FalconHighlightsError(
+                        f"Could not remove obsolete clip from the previous marker plan: {stale_path}. "
+                        "The Combined Highlights export has been stopped to avoid including stale clips. "
+                        f"Close any application using the file and retry. Details: {exc}"
+                    ) from exc
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         emit(f"\nManifest written: {manifest_path}")
     emit(f"\nFinished. {len(jobs)} highlight clips processed.")

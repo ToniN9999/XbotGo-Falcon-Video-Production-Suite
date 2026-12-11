@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**Current release: v2.4.8** — the current Windows-tested release of the seven-tab Football Match Production Suite.
+**V3.0.0 release** — the current stable release on `main`. The `v3` branch is retained for ongoing numbered V3 revisions.
 
 Camera discovery validates the root-level Falcon SD-card metadata resource (`/.data/match/.lock`) rather than accepting any nginx HTTP 200 responder. Generic HTML fallback pages are rejected, and discovery continues through candidate hosts so a router cannot mask the Falcon. Keep the PC and Falcon on the same local network; disconnect a work VPN during discovery if it changes local routing.
 
@@ -23,24 +23,23 @@ On first launch, the suite creates `football_suite_config.json` beside the launc
 ## Main tabs
 
 1. **Info & Help** — overview and operating instructions.
-2. **Camera Download** — manage the match folder and use the Falcon downloader directly inside this tab. Search/download preferences live in Settings → Camera Download.
-3. **Highlight Generation** — select its own source recording, preview marker-based clips, generate individual clips and export combined highlights. Enter the Highlights Match / Video name here. Editing it copies the name into Full Match as a starting value, after which the Full Match name remains independently editable.
-4. **Full Match Generation** — select and save its own source recording and Match / Video name, independently of Highlight Generation.
-5. **Thumbnail Frame Picker** — select a frame from an MP4 and save a JPG.
-6. **Settings** — configure Camera Download, Highlight Generation, Combined Highlights and Full Match Generation.
-7. **Logs** — inspect, select, clear or open application diagnostics.
+2. **Match Workflow** — main production workspace for the end-to-end match process, with independent stage actions.
+3. **Camera Download** — manual Falcon discovery and download.
+4. **Highlight Generation** — manual marker editing, clip preview, individual clip generation and Combined Highlights export.
+5. **Full Match Generation** — independent Full Match source selection and export.
+6. **Thumbnail Frame Picker** — select a frame from an MP4 and save a JPG.
+7. **Settings** — configure Camera Download, Highlight Generation, Combined Highlights and Full Match Generation.
+8. **Logs** — inspect, select, clear or open application diagnostics.
 
 ## Folder layout
 
 The main folder is intentionally simple: the launcher, this instruction file, your local settings JSON (created on first launch), and one **`Suite Files`** folder. The application modules, manuals, version history, tests, third-party notices and install tools are grouped inside `Suite Files`. The public source package excludes your local settings JSON, actual logs, recordings and FFmpeg binaries.
 
-## Validation status — v2.4.8
+## Historical validation — v2.4.8
 
 **v2.4.8 is the current release and has been exercised on the target Windows PC.** The download-complete dialog was confirmed working, and the marker editor's save/restore actions refreshed the planned clips as intended. Combined Highlights was tested with 34 clips at 3840×2160, 30 fps and 7:35 duration. The v2.4.8 NVENC export completed in **5 minutes 53 seconds** using `h264_nvenc`; Windows Task Manager showed active GPU Video Encode, and the user reported that the resulting video looked good. The comparable v2.4.7 CPU `libx264` export took **10 minutes 38 seconds**. This is a 44.7% reduction in elapsed export time on this PC. The NVENC output measured 29,417 kbps video / 29,611 kbps total and 1,648,770 KB; the CPU output measured 27,219 kbps video / 27,413 kbps total and 1,523,088 KB. Because the measured bitrates differ, this is a practical performance comparison rather than a strict equal-bitrate image-quality test. Full details are in [v2.4.8 Windows test results](Suite%20Files/docs/TESTED_V2.4.8.md).
 
-The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NVENC hardware reference**, not as the current application version. The current v2.4.8 release includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing with automatic planned-clip refresh, Stop controls and diagnostics, plus optional NVENC encoding for Combined Highlights. The v2.4.8 package passes Python compilation and its automated regression suite in the build environment.
-
-The current v2.4.8 release provides the seven-tab production workflow described above. A one-action workflow combining camera download, highlight generation and Full Match generation remains a possible future development phase.
+The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NVENC hardware reference**. V3.0.0 is the current release on `main`. It includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing, Stop controls, optional NVENC encoding for Combined Highlights, and the Match Workflow workspace. The **Match Workflow** settings page is first in **7 Settings**, ahead of Camera Download, and uses the **Match Workflow** label. The explicit **Save Workflow settings** button remains; radio selection is committed only when Save is pressed.
 
 ## Documentation
 
@@ -48,10 +47,12 @@ The current v2.4.8 release provides the seven-tab production workflow described 
 - [Installation on Windows](Suite%20Files/docs/INSTALLATION_WINDOWS.md)
 - [Configuration reference](Suite%20Files/docs/CONFIGURATION.md)
 - [Troubleshooting](Suite%20Files/docs/TROUBLESHOOTING.md)
+- [V3 Match Workflow design](Suite%20Files/docs/V3_WORKFLOW.md)
 - [v2.4.8 Windows test results](Suite%20Files/docs/TESTED_V2.4.8.md)
 - [Historical v2.3.13 Full Match baseline](Suite%20Files/docs/TESTED_BASELINE.md)
 - [Technical notes](Suite%20Files/docs/TECHNICAL_NOTES.md)
-- [Release notes](Suite%20Files/Changelogs/CHANGELOG_v2.4.8.txt)
+- [V3.0.0 release notes](Suite%20Files/Changelogs/CHANGELOG_v3.0.0.txt)
+- [Stable v2.4.8 release notes](Suite%20Files/Changelogs/CHANGELOG_v2.4.8.txt)
 - [Third-party notices](Suite%20Files/THIRD_PARTY_NOTICES.md)
 - [MIT licence](Suite%20Files/LICENSE)
 

@@ -1,4 +1,4 @@
-> Current application release: **v2.4.8**. References to v2.3.13 and v2.4.5 below describe historical implementation milestones, not the current release. See [v2.4.8 Windows validation](TESTED_V2.4.8.md) for the confirmed Combined Highlights NVENC benchmark.
+> **V3.0.0 release** on branch `main`. References to v2.3.13 and v2.4.8 below describe validated historical hardware behaviour. See [V3_WORKFLOW.md](V3_WORKFLOW.md) for the Match Workflow design and [v2.4.8 Windows validation](TESTED_V2.4.8.md) for the historical benchmark.
 
 # Technical Notes and Architecture
 
