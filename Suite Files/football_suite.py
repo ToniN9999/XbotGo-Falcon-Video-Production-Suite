@@ -368,7 +368,12 @@ class Suite(tk.Tk):
                     widget.configure(background=c["bg"])
                 elif isinstance(widget,tk.Frame):
                     widget.configure(background=c["bg"])
-            except tk.TclError:
+                elif isinstance(widget,ttk.Label):
+                    # Replace legacy fixed grey helper text with the active theme's muted text colour.
+                    current=str(widget.cget("foreground")).lower()
+                    if current in ("#444","#444444","#555","#555555","gray","grey"):
+                        widget.configure(foreground=c["muted"])
+            except (tk.TclError,TypeError):
                 pass
             for child in widget.winfo_children():
                 recolour(child)
