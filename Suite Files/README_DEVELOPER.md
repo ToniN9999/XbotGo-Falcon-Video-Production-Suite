@@ -31,7 +31,7 @@ The main folder contains the launcher and quick-start README. Application module
 
 The v2.4.7 release established non-destructive marker overlays, independent Stop controls and clearer export diagnostics. See `Changelogs/CHANGELOG_v2.4.7.txt` for the full historical list.
 
-## Stable v2.4.8 release validation (inherited by V3)
+## Historical v2.4.8 validation (reference only)
 
 The Camera Download completion event now passes its successful recording list and error count to the parent GUI. The suite displays a modal completion or partial-completion notice with filenames, count and destination, and continues to select the newest completed MP4 for both source selectors.
 
@@ -73,7 +73,7 @@ The launcher automatically prepends `Suite Files\tools\ffmpeg\bin` to `PATH` whe
 
 ## Build validation
 
-The v3.0.0-alpha.6 build compiled on the target Windows PC and passed all 46 tests. Alpha.7 adds three config-merge tests for the explicit Workflow Settings Save button and moves Workflow Settings from Tab 2 to Tab 7. Expected full suite count: 49. Re-run compile and tests on Windows, then confirm Tab 2 has enough vertical space and that radio changes remain pending until Save is pressed.
+A previous V3 Windows build compiled on the target PC and passed 46 tests. The subsequent workflow-settings changes added three config-merge tests, bringing the expected full-suite count to 49. Re-run compile and tests against the current V3.0.0 release, then confirm Tab 2 has enough vertical space and that radio changes remain pending until Save is pressed.
 
 ## Important data and privacy rules
 
@@ -93,7 +93,7 @@ The v3.0.0-alpha.6 build compiled on the target Windows PC and passed all 46 tes
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [V3.0.0 release notes](Changelogs/CHANGELOG_v3.0.0.txt)
-- [Stable v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
+- [Historical v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
 
@@ -102,7 +102,7 @@ The v3.0.0-alpha.6 build compiled on the target Windows PC and passed all 46 tes
 The application source in this repository is provided under the MIT License; see [`LICENSE`](LICENSE). FFmpeg is a required, separate third-party runtime dependency. `Install-FFmpeg.ps1` downloads the pinned Windows build directly from FFmpeg-Builds, validates its checksum and preserves the vendor-supplied licence notice. FFmpeg's own licence and the build provider's terms apply to that component; see [`tools/README.md`](tools/README.md) and https://ffmpeg.org/legal.html.
 
 
-## Stable v2.4.8 behaviour (historical baseline)
+## Historical v2.4.8 behaviour
 
 Falcon identity is validated against the root-level SD-card metadata lock resource at `/.data/match/.lock`; generic HTML fallback pages are rejected. The integrated Camera Download UI separates current-file transfer progress from overall MP4 progress, supports retry/resume after connection interruptions, and presents a clear completion or partial-completion notice. The downloader performs fresh camera discovery and holds current IP/date scan state in memory only; it does not retain a per-match discovery cache. Combined export cleanup removes generated manifests and empty clip folders when the corresponding cleanup option is enabled.
 
