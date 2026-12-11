@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3 development preview: v3.0.0-alpha.8** — available on the `v3` branch. The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3.0.0 release** — the current stable release on `main`. The `v3` branch is retained for ongoing numbered V3 revisions.
 
 Camera discovery validates the root-level Falcon SD-card metadata resource (`/.data/match/.lock`) rather than accepting any nginx HTTP 200 responder. Generic HTML fallback pages are rejected, and discovery continues through candidate hosts so a router cannot mask the Falcon. Keep the PC and Falcon on the same local network; disconnect a work VPN during discovery if it changes local routing.
 
@@ -35,11 +35,11 @@ On first launch, the suite creates `football_suite_config.json` beside the launc
 
 The main folder is intentionally simple: the launcher, this instruction file, your local settings JSON (created on first launch), and one **`Suite Files`** folder. The application modules, manuals, version history, tests, third-party notices and install tools are grouped inside `Suite Files`. The public source package excludes your local settings JSON, actual logs, recordings and FFmpeg binaries.
 
-## Validation status — v2.4.8
+## Historical validation — v2.4.8
 
 **v2.4.8 is the current release and has been exercised on the target Windows PC.** The download-complete dialog was confirmed working, and the marker editor's save/restore actions refreshed the planned clips as intended. Combined Highlights was tested with 34 clips at 3840×2160, 30 fps and 7:35 duration. The v2.4.8 NVENC export completed in **5 minutes 53 seconds** using `h264_nvenc`; Windows Task Manager showed active GPU Video Encode, and the user reported that the resulting video looked good. The comparable v2.4.7 CPU `libx264` export took **10 minutes 38 seconds**. This is a 44.7% reduction in elapsed export time on this PC. The NVENC output measured 29,417 kbps video / 29,611 kbps total and 1,648,770 KB; the CPU output measured 27,219 kbps video / 27,413 kbps total and 1,523,088 KB. Because the measured bitrates differ, this is a practical performance comparison rather than a strict equal-bitrate image-quality test. Full details are in [v2.4.8 Windows test results](Suite%20Files/docs/TESTED_V2.4.8.md).
 
-The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NVENC hardware reference**. The stable v2.4.8 release on `main` includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing, Stop controls and optional NVENC encoding for Combined Highlights. V3 alpha.8 moves the **Match Workflow** settings page to the first position in **7 Settings** (before Camera Download) and renames the sub-tab accordingly. The explicit **Save Workflow settings** button remains; radio selection is committed only when Save is pressed.
+The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NVENC hardware reference**. V3.0.0 is the current release on `main`. It includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing, Stop controls, optional NVENC encoding for Combined Highlights, and the Match Workflow workspace. The **Match Workflow** settings page is first in **7 Settings**, ahead of Camera Download, and uses the **Match Workflow** label. The explicit **Save Workflow settings** button remains; radio selection is committed only when Save is pressed.
 
 ## Documentation
 
@@ -51,7 +51,7 @@ The v2.3.13 documentation is retained only as a **historical Full Match NVDEC/NV
 - [v2.4.8 Windows test results](Suite%20Files/docs/TESTED_V2.4.8.md)
 - [Historical v2.3.13 Full Match baseline](Suite%20Files/docs/TESTED_BASELINE.md)
 - [Technical notes](Suite%20Files/docs/TECHNICAL_NOTES.md)
-- [V3 alpha.8 release notes](Suite%20Files/Changelogs/CHANGELOG_v3.0.0-alpha.8.txt)
+- [V3.0.0 release notes](Suite%20Files/Changelogs/CHANGELOG_v3.0.0.txt)
 - [Stable v2.4.8 release notes](Suite%20Files/Changelogs/CHANGELOG_v2.4.8.txt)
 - [Third-party notices](Suite%20Files/THIRD_PARTY_NOTICES.md)
 - [MIT licence](Suite%20Files/LICENSE)
