@@ -1,8 +1,9 @@
 # V3 Match Workflow
 
-**Version:** v3.0.0-alpha.8  
-**Branch:** `v3`  
-**Stable baseline:** v2.4.8 remains on `main` and `backup/v2.4.8`.
+**Version:** V3.0.0  
+**Release branch:** `main`  
+**Development branch:** `v3`  
+**Historical baseline:** v2.4.8.
 
 ## Design decision
 
@@ -69,4 +70,4 @@ Camera search/download and marker/clip review remain manual. The workflow does n
 
 Camera Download includes a Back to Match Workflow button. The marker editor opens larger, its marker list has a dedicated vertical scrollbar, and its actions use two rows of equal-width buttons.
 
-The purpose of alpha.4 is to add optional Full Match continuation and isolate workflow scrolling while preserving the existing production tools.
+The V3.0.0 workflow incorporates optional Full Match continuation and isolated workflow scrolling while preserving the existing production tools.
