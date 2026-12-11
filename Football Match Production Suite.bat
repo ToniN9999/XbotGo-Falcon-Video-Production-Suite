@@ -1,5 +1,5 @@
 @echo off
-rem Launcher for Football Match Production Suite v3.0.0-alpha.8; application files are under Suite Files.
+rem Launcher for Football Match Production Suite v3.0.0; application files are under Suite Files.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 if not exist "%APP_DIR%\football_suite.py" (
