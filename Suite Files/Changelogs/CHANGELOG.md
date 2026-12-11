@@ -146,6 +146,7 @@ Earlier v2 entries below describe the stable v2 development history.
 
 # Changelog index
 
+- `CHANGELOG_v3.0.0.txt` — first numbered V3 release, including Match Workflow and settings navigation.
 - `CHANGELOG_v2.4.0.txt` — major UI and application-folder reorganisation.
 - `CHANGELOG_v2.4.1.txt` — camera discovery diagnostics, Windows adapter enumeration and consistent page headings.
 - `CHANGELOG_v2.3.13.txt` and earlier — previous version history.
