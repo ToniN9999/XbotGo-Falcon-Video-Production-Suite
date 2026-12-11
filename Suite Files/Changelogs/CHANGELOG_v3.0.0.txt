@@ -1,0 +1,31 @@
+Football Match Production Suite — V3.0.0
+==========================================
+
+V3.0.0 is the first numbered V3 release and is now the current version on the main branch.
+
+## Match Workflow
+
+- Added Match Workflow as the main production workspace immediately after Info & Help.
+- Kept Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs independently usable.
+- Organised workflow stages into two vertical columns with recording/marker review and Combined Highlights on the left, and Full Match and output review on the right.
+- Added progress, elapsed/remaining indicators and Stop controls for clip generation, Combined Highlights and Full Match.
+- The workflow Combined Highlights action runs individual clip generation before starting the combined export.
+- Added the optional setting to automatically continue to Full Match after a successful workflow Combined Highlights export. This is disabled by default; cancellation or failure prevents the next stage from starting.
+- Kept camera discovery/download and marker/clip review as explicit user actions.
+
+## Marker editor and workflow layout
+
+- Enlarged the marker editor, added a dedicated marker-list scrollbar and equal-width action buttons.
+- Marker preview uses the saved pre/post durations and clamps playback to the video boundaries.
+- Scoped mouse-wheel scrolling to the active Match Workflow page so the separate marker editor does not scroll the workflow behind it.
+- Removed the nested settings notebook from Match Workflow to give the workflow cards more vertical space.
+- Kept the Match Workflow settings page first under **7 Settings**, ahead of Camera Download.
+- The follow-on choice is committed only when **Save Workflow settings** is pressed. Changing the active recording/name preserves the last saved follow-on mode.
+
+## Existing production functionality
+
+V3.0.0 retains the established camera downloader, non-destructive marker editing, highlight clip generation, Combined Highlights export, Full Match export, thumbnail frame picker and FFmpeg diagnostics. The existing local configuration file remains beside the launcher and is not overwritten or committed.
+
+## Version numbering
+
+Subsequent V3 releases will use sequential numbered versions (for example, 3.0.1 and 3.0.2), without alpha or beta suffixes.
