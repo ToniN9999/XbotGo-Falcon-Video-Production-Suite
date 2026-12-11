@@ -17,6 +17,7 @@ LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
 DEFAULT_CONFIG = {
+    "ui_theme": "Light",
     "recording_destination": str(Path.home() / "Videos" / "Football Recordings"),
     "highlights": {"before_seconds": 10, "after_seconds": 3, "highlight_merge_gap_seconds": 8, "output_folder": "Highlights Clips"}
 }
@@ -192,6 +193,9 @@ class Suite(tk.Tk):
         self.workflow_after_combined=tk.StringVar(value=after_combined)
         self._workflow_auto_full_match_pending=False
         self.video=tk.StringVar(value=str(workflow_cfg.get("source_video",cfg.get("video",""))))
+        self.ui_theme=tk.StringVar(value=str(cfg.get("ui_theme","Light")).title())
+        if self.ui_theme.get() not in ("Light","Dark"):
+            self.ui_theme.set("Light")
         self.status=tk.StringVar(value="Ready")
         self.clip_status=tk.StringVar(value="Ready to preview and generate highlight clips.")
         self.clip_elapsed=tk.StringVar(value="Elapsed: 00:00")
@@ -225,13 +229,16 @@ class Suite(tk.Tk):
         self._workflow_refresh()
 
     def _build(self):
-        head=ttk.Frame(self,padding=14); head.pack(fill="x")
-        ttk.Label(head,text="Football Match Production Suite",font=("Segoe UI",18,"bold")).pack(anchor="w")
-        ttk.Label(head,text="XbotGo Falcon • Download, prepare and produce match videos").pack(anchor="w",pady=(3,0))
-
         style=ttk.Style(self)
         style.configure("TLabelframe.Label",font=("Segoe UI",10,"bold"))
-        nb=ttk.Notebook(self); nb.pack(fill="both",expand=True,padx=12,pady=8)
+        shell=ttk.Frame(self)
+        shell.pack(fill="both",expand=True)
+        sidebar=ttk.Frame(shell,style="Sidebar.TFrame",padding=(12,16))
+        sidebar.pack(side="left",fill="y")
+        ttk.Label(sidebar,text="FALCON",style="Brand.TLabel",font=("Segoe UI",17,"bold")).pack(anchor="w",padx=8)
+        ttk.Label(sidebar,text="MATCH PRODUCTION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(0,22))
+        ttk.Label(sidebar,text="PRODUCTION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(0,5))
+        nb=ttk.Notebook(shell,style="SideNav.TNotebook")
         self.main_notebook=nb
         # Info & Help remains first; Match Workflow is the main production workspace.
         self.info_page=ttk.Frame(nb,padding=18)
@@ -251,6 +258,27 @@ class Suite(tk.Tk):
         nb.add(self.settings_page,text="7  Settings")
         nb.add(self.logs_page,text="8  Logs")
 
+        # Sidebar navigation replaces the notebook tab strip while retaining
+        # the existing page widgets and their production behaviour.
+        nav_specs=[
+            ("Match Workflow",self.workflow_page),
+            ("Camera Download",self.camera_page),
+            ("Highlight Generation",self.highlights_page),
+            ("Full Match Generation",self.full_match_page),
+            ("Thumbnail Frame Picker",self.thumbnail_page),
+        ]
+        self.nav_buttons={}
+        for label,page in nav_specs:
+            button=ttk.Button(sidebar,text=label,style="Nav.TButton",command=lambda p=page:self._select_main_page(p))
+            button.pack(fill="x",pady=2)
+            self.nav_buttons[str(page)]=button
+        ttk.Label(sidebar,text="APPLICATION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(22,5))
+        for label,page in (("Info & Help",self.info_page),("Settings",self.settings_page),("Logs",self.logs_page)):
+            button=ttk.Button(sidebar,text=label,style="Nav.TButton",command=lambda p=page:self._select_main_page(p))
+            button.pack(fill="x",pady=2)
+            self.nav_buttons[str(page)]=button
+        nb.pack(side="left",fill="both",expand=True,padx=(8,12),pady=10)
+
         self._build_info_tab(self.info_page)
         self._build_workflow_tab(self.workflow_page)
         self._build_camera_tab(self.camera_page)
@@ -260,10 +288,91 @@ class Suite(tk.Tk):
         self._build_settings_tab(self.settings_page)
         self._build_logs_tab(self.logs_page)
         nb.select(self.workflow_page)
-        nb.bind("<<NotebookTabChanged>>", lambda _event: self._workflow_refresh())
+        nb.bind("<<NotebookTabChanged>>", self._on_main_page_changed)
+        self._apply_theme()
+        self._refresh_nav_state()
 
         ttk.Separator(self).pack(fill="x",padx=12,pady=4)
         ttk.Label(self,textvariable=self.status,anchor="w",padding=(14,7)).pack(fill="x")
+
+    def _select_main_page(self,page):
+        self.main_notebook.select(page)
+        self._refresh_nav_state()
+        if page is self.workflow_page:
+            self._workflow_refresh()
+
+    def _on_main_page_changed(self,_event=None):
+        self._refresh_nav_state()
+        if str(self.main_notebook.select()) == str(self.workflow_page):
+            self._workflow_refresh()
+
+    def _refresh_nav_state(self):
+        if not hasattr(self,"nav_buttons"):
+            return
+        selected=str(self.main_notebook.select())
+        for page,button in self.nav_buttons.items():
+            button.configure(style="NavActive.TButton" if page==selected else "Nav.TButton")
+
+    def _change_ui_theme(self,_event=None):
+        theme=self.ui_theme.get().strip().title()
+        if theme not in ("Light","Dark"):
+            theme="Light"
+        self.ui_theme.set(theme)
+        cfg=read_config()
+        cfg["ui_theme"]=theme
+        write_config(cfg)
+        self._apply_theme()
+        self.logger.info("Appearance theme changed to %s.",theme)
+
+    def _apply_theme(self):
+        theme=getattr(self,"ui_theme",tk.StringVar(value="Light")).get()
+        dark=theme=="Dark"
+        c=({"bg":"#171b24","panel":"#202633","panel2":"#283142","fg":"#edf1f7","muted":"#aab4c3","accent":"#477fce","active":"#304d73","border":"#364153","input":"#111722"} if dark else
+           {"bg":"#f3f5f8","panel":"#ffffff","panel2":"#e9eef5","fg":"#202938","muted":"#647184","accent":"#2866b2","active":"#e2edfb","border":"#d6dde7","input":"#ffffff"})
+        style=ttk.Style(self)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure("TFrame",background=c["bg"])
+        style.configure("Sidebar.TFrame",background="#172337" if not dark else "#111722")
+        style.configure("TLabel",background=c["bg"],foreground=c["fg"])
+        style.configure("Brand.TLabel",background="#172337" if not dark else "#111722",foreground="#ffffff")
+        style.configure("SidebarMuted.TLabel",background="#172337" if not dark else "#111722",foreground="#9eabc0")
+        style.configure("TLabelframe",background=c["bg"],foreground=c["fg"],bordercolor=c["border"])
+        style.configure("TLabelframe.Label",background=c["bg"],foreground=c["fg"],font=("Segoe UI",10,"bold"))
+        style.configure("TButton",background=c["panel2"],foreground=c["fg"],bordercolor=c["border"],padding=(10,6))
+        style.map("TButton",background=[("active",c["active"]),("disabled",c["panel"])],foreground=[("disabled",c["muted"])])
+        style.configure("Nav.TButton",background="#172337" if not dark else "#111722",foreground="#dce5f2",anchor="w",padding=(10,9),borderwidth=0)
+        style.map("Nav.TButton",background=[("active","#263b58")],foreground=[("active","#ffffff")])
+        style.configure("NavActive.TButton",background="#304d73",foreground="#ffffff",anchor="w",padding=(10,9),borderwidth=0)
+        style.configure("TEntry",fieldbackground=c["input"],foreground=c["fg"],insertcolor=c["fg"],bordercolor=c["border"])
+        style.configure("TCombobox",fieldbackground=c["input"],background=c["panel2"],foreground=c["fg"],arrowcolor=c["fg"])
+        style.map("TCombobox",fieldbackground=[("readonly",c["input"])],foreground=[("readonly",c["fg"])])
+        style.configure("TCheckbutton",background=c["bg"],foreground=c["fg"])
+        style.map("TCheckbutton",background=[("active",c["bg"])])
+        style.configure("TRadiobutton",background=c["bg"],foreground=c["fg"])
+        style.configure("TNotebook",background=c["bg"],borderwidth=0)
+        style.configure("SideNav.TNotebook",background=c["bg"],borderwidth=0)
+        style.layout("SideNav.TNotebook",[("Notebook.client",{"sticky":"nswe"})])
+        style.configure("Treeview",background=c["panel"],fieldbackground=c["panel"],foreground=c["fg"],rowheight=25)
+        style.configure("Treeview.Heading",background=c["panel2"],foreground=c["fg"])
+        style.map("Treeview",background=[("selected",c["active"])],foreground=[("selected",c["fg"])])
+        style.configure("TProgressbar",background=c["accent"],troughcolor=c["panel2"])
+        self.configure(background=c["bg"])
+        def recolour(widget):
+            try:
+                if isinstance(widget,tk.Text):
+                    widget.configure(background=c["input"],foreground=c["fg"],insertbackground=c["fg"],selectbackground=c["active"])
+                elif isinstance(widget,tk.Canvas):
+                    widget.configure(background=c["bg"])
+                elif isinstance(widget,tk.Frame):
+                    widget.configure(background=c["bg"])
+            except tk.TclError:
+                pass
+            for child in widget.winfo_children():
+                recolour(child)
+        recolour(self)
 
     @staticmethod
     def _add_page_heading(parent, title, subtitle):
@@ -1018,6 +1127,14 @@ class Suite(tk.Tk):
 
     def _build_settings_tab(self, settings):
         settings_nb=ttk.Notebook(settings); settings_nb.pack(fill="both",expand=True)
+        appearance_settings=ttk.Frame(settings_nb,padding=16)
+        settings_nb.add(appearance_settings,text="Appearance")
+        ttk.Label(appearance_settings,text="Application appearance",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=2,sticky="w",pady=(0,10))
+        ttk.Label(appearance_settings,text="Choose the colour theme used throughout the application.").grid(row=1,column=0,sticky="w",pady=6)
+        theme_box=ttk.Combobox(appearance_settings,textvariable=self.ui_theme,state="readonly",values=["Light","Dark"],width=18)
+        theme_box.grid(row=1,column=1,sticky="w",padx=10,pady=6)
+        theme_box.bind("<<ComboboxSelected>>",self._change_ui_theme)
+        ttk.Label(appearance_settings,text="Your choice is saved automatically and will be restored the next time you launch the suite.",wraplength=760).grid(row=2,column=0,columnspan=2,sticky="w",pady=(8,0))
         camera_settings=ttk.Frame(settings_nb,padding=16)
         hi_settings=ttk.Frame(settings_nb,padding=16); export_settings=ttk.Frame(settings_nb,padding=16); full_settings=ttk.Frame(settings_nb,padding=16)
         workflow_settings=ttk.Frame(settings_nb,padding=16)
