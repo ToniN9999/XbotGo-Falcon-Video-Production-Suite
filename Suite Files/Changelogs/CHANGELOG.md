@@ -79,7 +79,7 @@
 - Added workflow output-path tests and documentation.
 - This alpha does not automatically perform camera search/download or run every stage in sequence. Output status is file-based and does not yet detect stale results after marker/settings changes.
 
-## Stable v2.4.8 release — retained on main
+## Historical v2.4.8 release baseline
 
 Earlier v2 entries below describe the stable v2 development history.
 
