@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3 development preview: Football Match Production Suite v3.0.0-alpha.8** (branch `v3`). The stable v2.4.8 release remains on `main`.  
+**V3.0.0 release: Football Match Production Suite** (current release on `main`). The `v3` branch is retained for ongoing numbered V3 revisions.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -22,9 +22,9 @@ A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
 
-## V3 alpha interface
+## V3 interface
 
-The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. V3 alpha.8 keeps eight main tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow no longer contains a nested settings notebook, leaving more vertical space for the four workflow cards. The **Match Workflow** settings sub-tab is now first under main Tab 7 Settings, ahead of Camera Download. Its follow-on choice is committed only when **Save Workflow settings** is pressed. Changing the active recording/name preserves the last saved follow-on value and cannot accidentally save an unsaved radio selection. The workflow retains the two-column stage layout, scoped mouse-wheel behaviour and bolder card headings. Camera Download retains its compact destination/match row and fixed bottom Back to Match Workflow button. The broader visual redesign remains deferred. Camera download and marker/clip review remain manual. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name remain independently stored under `full_match.source_video` and `full_match.video_base_name.
+The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. V3.0.0 keeps eight main tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow no longer contains a nested settings notebook, leaving more vertical space for the four workflow cards. The **Match Workflow** settings sub-tab is now first under main Tab 7 Settings, ahead of Camera Download. Its follow-on choice is committed only when **Save Workflow settings** is pressed. Changing the active recording/name preserves the last saved follow-on value and cannot accidentally save an unsaved radio selection. The workflow retains the two-column stage layout, scoped mouse-wheel behaviour and bolder card headings. Camera Download retains its compact destination/match row and fixed bottom Back to Match Workflow button. The broader visual redesign remains deferred. Camera download and marker/clip review remain manual. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name remain independently stored under `full_match.source_video` and `full_match.video_base_name.
 
 
 ## v2.4.7 marker, cancellation and export diagnostics
@@ -92,7 +92,7 @@ The v3.0.0-alpha.6 build compiled on the target Windows PC and passed all 46 tes
 - [Tested v2.3.13 baseline](docs/TESTED_BASELINE.md)
 - [Technical notes and architecture](docs/TECHNICAL_NOTES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [V3 alpha.7 release notes](Changelogs/CHANGELOG_v3.0.0-alpha.8.txt)
+- [V3.0.0 release notes](Changelogs/CHANGELOG_v3.0.0.txt)
 - [Stable v2.4.8 release notes](Changelogs/CHANGELOG_v2.4.8.txt)
 - [English Falcon downloader manual](docs/FALCON_SYNC_MANUAL_EN.html)
 - [Italian Falcon downloader manual](docs/FALCON_SYNC_MANUAL_IT.html)
