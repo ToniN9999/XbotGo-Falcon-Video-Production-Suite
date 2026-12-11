@@ -1,6 +1,6 @@
 # Installation on Windows
 
-This guide installs the **V3 development preview (v3.0.0-alpha.7)** from the `v3` branch. Stable v2.4.8 remains on `main` and is the recommended production version until V3 has completed target-Windows testing. The V3 preview adds the Match Workflow tab and retains the same Python/Tkinter and FFmpeg runtime requirements. References to v2.3.13 and v2.4.8 below describe historical hardware validation, not the current branch version. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
+This guide installs the **V3 development preview (v3.0.0-alpha.8)** from the `v3` branch. Stable v2.4.8 remains on `main` and is the recommended production version until V3 has completed target-Windows testing. The V3 preview adds the Match Workflow tab and retains the same Python/Tkinter and FFmpeg runtime requirements. References to v2.3.13 and v2.4.8 below describe historical hardware validation, not the current branch version. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
 
 ## 1. Download the project
 
