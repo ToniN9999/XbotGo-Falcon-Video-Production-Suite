@@ -1,8 +1,8 @@
 # Release history
 
-**V3 development preview: v3.0.0-alpha.8** (branch `v3`). The stable v2.4.8 release remains on `main` and `backup/v2.4.8`.
+**V3.0.0 is the current release on `main`.** The `v3` branch is retained for ongoing numbered V3 revisions; v2.4.8 is now the historical baseline.
 
-## v3.0.0-alpha.8 — Settings tab order and label
+## v3.0.0 — Match Workflow settings navigation
 
 - Moved the Match Workflow settings sub-tab to the first position inside **7 Settings**, ahead of Camera Download.
 - Renamed the sub-tab from **Workflow** to **Match Workflow**.
