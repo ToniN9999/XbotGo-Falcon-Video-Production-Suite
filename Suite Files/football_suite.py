@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0-alpha.7."""
+"""Football Match Production Suite v3.0.0-alpha.8."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0-alpha.7"
+APP_VERSION = "3.0.0-alpha.8"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -1021,11 +1021,12 @@ class Suite(tk.Tk):
         camera_settings=ttk.Frame(settings_nb,padding=16)
         hi_settings=ttk.Frame(settings_nb,padding=16); export_settings=ttk.Frame(settings_nb,padding=16); full_settings=ttk.Frame(settings_nb,padding=16)
         workflow_settings=ttk.Frame(settings_nb,padding=16)
+        # Put Match Workflow first so the follow-on behaviour is easy to find.
+        settings_nb.add(workflow_settings,text="Match Workflow")
         settings_nb.add(camera_settings,text="Camera Download")
         settings_nb.add(hi_settings,text="Highlight Generation")
         settings_nb.add(export_settings,text="Combined Highlights")
         settings_nb.add(full_settings,text="Full Match Generation")
-        settings_nb.add(workflow_settings,text="Workflow")
         ttk.Label(camera_settings,text="Camera Download preferences",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
         downloader=self.downloader_panel
         ttk.Label(camera_settings,text="Days back to search").grid(row=1,column=0,sticky="w",pady=6)
