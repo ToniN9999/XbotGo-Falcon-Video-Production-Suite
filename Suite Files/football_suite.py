@@ -872,9 +872,16 @@ class Suite(tk.Tk):
         name=self.match_name.get().strip()
         destination=self.dest.get().strip()
         if name and destination:
-            target=Path(destination).expanduser()/name/"Raw Files"
-            self.downloader_panel.dest_var.set(str(target))
+            match_folder=Path(destination).expanduser()/name
+            raw_folder=match_folder/"Raw Files"
+            self.folder_label.configure(
+                text=f"Match folder: {match_folder}\nDownload location: {raw_folder}"
+            )
+            self.downloader_panel.dest_var.set(str(raw_folder))
         else:
+            self.folder_label.configure(
+                text="Enter a destination and match folder name to preview the recording paths."
+            )
             self.downloader_panel.dest_var.set("Select a match folder name above, then search the camera")
 
     def _build_highlights_tab(self, hi):
