@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3.0.0 release: Football Match Production Suite** (current release on `main`). The `v3` branch is retained for ongoing numbered V3 revisions.  
+**V3.0.3 maintenance candidate** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -22,9 +22,15 @@ A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
 
+## V3.0.2 maintenance changes (carried forward)
+
+- Camera Download settings now explain that the preferred Falcon IP is tried first, followed by the last known address and then automatic local-network discovery if the camera is not verified.
+- Download completion uses a dedicated dialog with explicit **Stay on Camera Download** and **Return to Match Workflow** actions. Partial failures and empty results are still reported with the destination and troubleshooting guidance.
+- Starting **Create Combined Highlights** from Match Workflow resets the clip, combined-export and Full Match progress bars, percentages, elapsed timers and remaining-time estimates before the new run begins.
+
 ## V3 interface
 
-The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. V3.0.0 keeps eight main tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow no longer contains a nested settings notebook, leaving more vertical space for the four workflow cards. The **Match Workflow** settings sub-tab is now first under main Tab 7 Settings, ahead of Camera Download. Its follow-on choice is committed only when **Save Workflow settings** is pressed. Changing the active recording/name preserves the last saved follow-on value and cannot accidentally save an unsaved radio selection. The workflow retains the two-column stage layout, scoped mouse-wheel behaviour and bolder card headings. Camera Download retains its compact destination/match row and fixed bottom Back to Match Workflow button. The broader visual redesign remains deferred. Camera download and marker/clip review remain manual. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source and output name remain independently stored under `full_match.source_video` and `full_match.video_base_name.
+The main folder contains the launcher and quick-start README. Application modules, docs, tools and historical release notes are inside `Suite Files`. The per-installation `football_suite_config.json` stays beside the launcher so existing user settings remain in place. V3.0.0 keeps eight main tabs: Info & Help, Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings and Logs. Match Workflow no longer contains a nested settings notebook, leaving more vertical space for the four workflow cards. The **Match Workflow** settings sub-tab is now first under main Tab 7 Settings, ahead of Camera Download. Its follow-on choice is committed only when **Save Workflow settings** is pressed. Changing the active recording/name preserves the last saved follow-on value and cannot accidentally save an unsaved radio selection. The workflow retains the two-column stage layout, scoped mouse-wheel behaviour and bolder card headings. Camera Download retains its compact destination/match row and fixed bottom Back to Match Workflow button. The broader visual redesign remains deferred. Camera download and marker/clip review remain manual. The Camera Download tab embeds the downloader panel from `falcon_gui.py`; its `App` frame can still be launched standalone for maintenance/testing. Full Match source recording remains stored under `full_match.source_video`; its output name is session-only and is not stored in the config.
 
 
 ## v2.4.7 marker, cancellation and export diagnostics
@@ -118,3 +124,16 @@ The downloader reports completed network probes to a dedicated discovery progres
 - NVENC reduced elapsed time by 44.7% on the test PC. GPU Video Encode activity was observed in Task Manager; Video Decode remains unused in the Combined Highlights pipeline because only the final H.264 encoding step is hardware-accelerated.
 - The user reported that the NVENC output looked good. The outputs did not have identical measured bitrates, so do not describe this as an equal-bitrate quality comparison.
 - Detailed data: `docs/TESTED_V2.4.8.md`.
+
+### V3.0.2 — session-only match selections
+
+- Match Workflow recording and match name are no longer loaded from or saved to the per-installation config.
+- Camera Download match folder is session-only; recording destination remains saved.
+- Highlight Generation and Full Match output names are session-only and independent. Editing one does not populate the other.
+- Legacy saved match names/selections are ignored and removed from configuration on the next settings save.
+- Full Match source selection remains separately saved; export preferences remain saved.
+
+
+## V3.0.3 startup fix
+
+Corrected the indentation of the Highlight Generation and Full Match filename-preview calls. This resolves the startup `IndentationError` reported in V3.0.2. Compile and Windows GUI validation are still required.

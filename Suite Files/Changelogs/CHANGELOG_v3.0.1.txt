@@ -1,0 +1,23 @@
+Football Match Production Suite v3.0.1
+========================================
+
+Maintenance update based on the V3.0.0 release.
+
+Camera Download
+---------------
+- Clarified the preferred Falcon IP setting. The configured address is attempted first; if it does not identify a Falcon, discovery continues using the last known address and then scans local network interfaces.
+- Replaced the basic completion notification with a completion dialog that offers:
+  * Stay on Camera Download
+  * Return to Match Workflow
+- The dialog continues to report successful filenames, destination and partial failures.
+
+Match Workflow
+--------------
+- Starting Create Combined Highlights resets the clip-generation, Combined Highlights and Full Match progress bars and percentages.
+- Resets elapsed and remaining-time displays and clears stale stage details before the new pipeline starts.
+
+Compatibility and validation
+----------------------------
+- Existing camera discovery logic and download configuration format are preserved.
+- Existing highlight, Combined Highlights and Full Match export engines are unchanged.
+- This maintenance candidate must be tested on Windows, including preferred-IP failure/fallback, successful and partial downloads, both completion-dialog choices, and a complete Match Workflow run before being treated as a final release.

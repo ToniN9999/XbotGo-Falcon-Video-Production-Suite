@@ -1,0 +1,31 @@
+Football Match Production Suite v3.0.2
+========================================
+
+Maintenance update following the V3.0.1 candidate.
+
+Session-only match selections
+-----------------------------
+- Match Workflow recording and match name now start blank on every application launch and are not saved to the per-installation configuration.
+- Camera Download match folder starts blank on every launch. The recording destination remains saved.
+- Highlight Generation output name starts blank and is not saved.
+- Full Match output name starts blank and is not saved.
+- Highlight Generation and Full Match output names are independent. Editing one no longer copies it into the other.
+- Downloading a recording selects its source file in the relevant production tabs but does not fill or persist output names.
+- Legacy saved values for these fields are ignored and cleaned from the configuration when workflow/settings are next saved.
+
+Retained preferences
+--------------------
+- Recording destination remains saved.
+- Camera discovery preferences remain saved.
+- Highlight, Combined Highlights and Full Match export settings remain saved.
+- Full Match source recording selection remains independently saved.
+- The saved Match Workflow follow-on preference remains saved.
+
+Versioning
+---------
+- This is V3.0.2, a distinct revision after the V3.0.1 maintenance candidate. Each further code change will receive a new revision number rather than reusing an existing version.
+
+Validation
+----------
+- Unit tests cover the workflow configuration cleanup and preservation of saved preferences.
+- Windows GUI validation is still required for fresh-start blank fields, independent output names, recording selection and end-to-end exports.

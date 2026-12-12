@@ -140,7 +140,7 @@ class WorkflowOutputPathTests(unittest.TestCase):
         self.assertFalse(workflow_scrollbar_needed(0, 600))
         self.assertFalse(workflow_scrollbar_needed(900, 0))
 
-    def test_workflow_selection_save_preserves_existing_follow_on_mode(self):
+    def test_workflow_settings_save_does_not_remember_active_match_selection(self):
         original = {
             "workflow": {
                 "source_video": "old.mp4",
@@ -148,30 +148,33 @@ class WorkflowOutputPathTests(unittest.TestCase):
                 "after_combined": "combined_then_full",
                 "custom_key": "keep me",
             },
-            "full_match": {"audio_mode": "none"},
+            "full_match": {"audio_mode": "none", "video_base_name": "Old full name"},
             "highlights": {"before_seconds": 10},
+            "camera_match_name": "Old camera folder",
+            "video_base_name": "Old highlight name",
         }
-        updated = workflow_config_with_selection(original, " new.mp4 ", " New match ")
+        updated = workflow_config_with_selection(original)
 
-        self.assertEqual(updated["workflow"]["source_video"], "new.mp4")
-        self.assertEqual(updated["workflow"]["match_name"], "New match")
+        self.assertNotIn("source_video", updated["workflow"])
+        self.assertNotIn("match_name", updated["workflow"])
         self.assertEqual(updated["workflow"]["after_combined"], "combined_then_full")
         self.assertEqual(updated["workflow"]["custom_key"], "keep me")
-        self.assertEqual(updated["full_match"], original["full_match"])
+        self.assertEqual(updated["full_match"], {"audio_mode": "none"})
         self.assertEqual(updated["highlights"], original["highlights"])
+        self.assertNotIn("camera_match_name", updated)
+        self.assertNotIn("video_base_name", updated)
+        self.assertNotIn("video_base_name", updated["full_match"])
 
-    def test_workflow_settings_save_commits_explicit_follow_on_choice(self):
+    def test_workflow_settings_save_commits_only_explicit_follow_on_choice(self):
         original = {"workflow": {"after_combined": "combined_only", "other": 123}}
-        updated = workflow_config_with_selection(
-            original, "recording.mp4", "Cup Final", "combined_then_full"
-        )
+        updated = workflow_config_with_selection(original, "combined_then_full")
         self.assertEqual(updated["workflow"]["after_combined"], "combined_then_full")
         self.assertEqual(updated["workflow"]["other"], 123)
+        self.assertNotIn("source_video", updated["workflow"])
+        self.assertNotIn("match_name", updated["workflow"])
 
     def test_workflow_settings_invalid_mode_falls_back_to_combined_only(self):
-        updated = workflow_config_with_selection(
-            {"workflow": {}}, "recording.mp4", "Cup Final", "unexpected"
-        )
+        updated = workflow_config_with_selection({"workflow": {}}, "unexpected")
         self.assertEqual(updated["workflow"]["after_combined"], "combined_only")
 
 

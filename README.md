@@ -35,7 +35,7 @@ On first launch, the suite creates `football_suite_config.json` beside the launc
 
 The main folder is intentionally simple: the launcher, this instruction file, your local settings JSON (created on first launch), and one **`Suite Files`** folder. The application modules, manuals, version history, tests, third-party notices and install tools are grouped inside `Suite Files`. The public source package excludes your local settings JSON, actual logs, recordings and FFmpeg binaries.
 
-V3.0.0 includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing, Stop controls, optional NVENC encoding for Combined Highlights, and the Match Workflow workspace. The **Match Workflow** settings page is first in **7 Settings**, ahead of Camera Download. The explicit **Save Workflow settings** button ensures follow-on choices are only committed when Save is pressed.
+V3.0.0 includes the integrated camera downloader, download-completion feedback, non-destructive timestamp-only marker editing, Stop controls, optional NVENC encoding for Combined Highlights, and the Match Workflow workspace. The **Match Workflow** settings page is first in **7 Settings**, ahead of Camera Download. The explicit **Save Workflow settings** button ensures follow-on choices are only committed when Save is pressed. The V3.0.2 maintenance branch also makes active recording and output-name selections session-only, while preserving saved preferences.
 
 ## Documentation
 

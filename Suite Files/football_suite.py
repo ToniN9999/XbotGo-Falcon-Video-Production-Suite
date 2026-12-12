@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0."""
+"""Football Match Production Suite v3.0.3."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.0.3"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -69,17 +69,24 @@ def workflow_marker_clip_window(marker_seconds, before_seconds, after_seconds, d
     return start,end-start
 
 
-def workflow_config_with_selection(config, source_video, match_name, after_combined=None):
-    """Merge workflow selection/settings while preserving unrelated config values."""
+def workflow_config_with_selection(config, after_combined=None):
+    """Persist workflow preferences only; active recording and match name are session-only."""
     cfg=dict(config) if isinstance(config,dict) else {}
     current=cfg.get("workflow",{})
     workflow=dict(current) if isinstance(current,dict) else {}
     mode=after_combined if after_combined is not None else workflow.get("after_combined","combined_only")
     if mode not in ("combined_only","combined_then_full"):
         mode="combined_only"
-    workflow["source_video"]=str(source_video or "").strip()
-    workflow["match_name"]=str(match_name or "").strip()
+    workflow.pop("source_video",None)
+    workflow.pop("match_name",None)
     workflow["after_combined"]=mode
+    cfg.pop("camera_match_name",None)
+    cfg.pop("video_base_name",None)
+    full_match=cfg.get("full_match",{})
+    if isinstance(full_match,dict):
+        full_match=dict(full_match)
+        full_match.pop("video_base_name",None)
+        cfg["full_match"]=full_match
     cfg["workflow"]=workflow
     return cfg
 
@@ -179,11 +186,11 @@ class Suite(tk.Tk):
         self.full_export_mode=tk.StringVar(value=("YouTube Optimised" if str(full_cfg.get("export_mode","youtube_optimised")).lower()=="youtube_optimised" else "Original Quality"))
         self.full_youtube_bitrate=tk.StringVar(value=str(full_cfg.get("youtube_bitrate_kbps",27700)))
         # Full Match selection is independent of the Highlight Generation tab.
-        self.full_video=tk.StringVar(value=str(full_cfg.get("source_video",cfg.get("video",""))))
-        self.full_video_base_name=tk.StringVar(value=str(full_cfg.get("video_base_name",cfg.get("video_base_name",""))))
+        self.full_video=tk.StringVar(value=str(full_cfg.get("source_video","")))
+        self.full_video_base_name=tk.StringVar(value="")
         self.dest=tk.StringVar(value=cfg["recording_destination"])
-        self.match_name=tk.StringVar(value=str(cfg.get("camera_match_name","")))
-        self.video_base_name=tk.StringVar(value=str(cfg.get("video_base_name","")))
+        self.match_name=tk.StringVar(value="")
+        self.video_base_name=tk.StringVar(value="")
         self.match_folder=None
         workflow_cfg=cfg.get("workflow",{}) if isinstance(cfg.get("workflow",{}),dict) else {}
         after_combined=str(workflow_cfg.get("after_combined","combined_only"))
@@ -191,7 +198,7 @@ class Suite(tk.Tk):
             after_combined="combined_only"
         self.workflow_after_combined=tk.StringVar(value=after_combined)
         self._workflow_auto_full_match_pending=False
-        self.video=tk.StringVar(value=str(workflow_cfg.get("source_video",cfg.get("video",""))))
+        self.video=tk.StringVar(value="")
         self.status=tk.StringVar(value="Ready")
         self.clip_status=tk.StringVar(value="Ready to preview and generate highlight clips.")
         self.clip_elapsed=tk.StringVar(value="Elapsed: 00:00")
@@ -582,8 +589,6 @@ class Suite(tk.Tk):
         try:
             cfg=workflow_config_with_selection(
                 read_config(),
-                self.video.get(),
-                self.video_base_name.get(),
                 self.workflow_after_combined.get()
             )
             write_config(cfg)
@@ -605,16 +610,7 @@ class Suite(tk.Tk):
         self._export_full_match()
 
     def _workflow_selection_changed(self,*_):
-        """Persist the last active match without committing unsaved workflow options."""
-        try:
-            cfg=workflow_config_with_selection(
-                read_config(),
-                self.video.get(),
-                self.video_base_name.get()
-            )
-            write_config(cfg)
-        except OSError as exc:
-            self._log_event("ERROR",f"Could not save active Match Workflow selection: {exc}")
+        """Refresh the workflow for the current session without persisting match selections."""
         if hasattr(self,"workflow_stage_status"):
             self._workflow_refresh()
     def _workflow_context(self):
@@ -715,7 +711,6 @@ class Suite(tk.Tk):
         name=self.video_base_name.get().strip() or context["video"].stem
         if not self.video_base_name.get().strip():
             self.video_base_name.set(name)
-        self.full_video_base_name.set(name)
         return True
     def _browse_workflow_video(self):
         current=Path(self.video.get()).expanduser() if self.video.get().strip() else Path.home()
@@ -728,7 +723,6 @@ class Suite(tk.Tk):
             if not self.video_base_name.get().strip():
                 name=Path(path).stem
                 self.video_base_name.set(name)
-                self.full_video_base_name.set(name)
             self._workflow_refresh()
 
     def _workflow_open_camera(self):
@@ -749,10 +743,40 @@ class Suite(tk.Tk):
         if not self._workflow_set_active_recording():
             return
         self._make_highlights()
+    def _reset_workflow_progress(self):
+        """Clear progress from the previous match before starting a new workflow run."""
+        if getattr(self,"_full_progress_indeterminate",False):
+            self.full_progressbar.stop()
+            self.full_progressbar.configure(mode="determinate")
+            self._full_progress_indeterminate=False
+        self.clip_progress.set(0)
+        self.overall_progress.set(0)
+        self.export_progress.set(0)
+        self.full_progress.set(0)
+        self.clip_elapsed.set("Elapsed: 00:00")
+        self.clip_eta.set("Remaining: estimating…")
+        self.export_elapsed.set("Elapsed: 00:00")
+        self.export_eta.set("Remaining: estimating…")
+        self.full_elapsed.set("Elapsed: 00:00")
+        self.full_eta.set("Remaining: estimating…")
+        self.clip_status.set("Ready to preview and generate highlight clips.")
+        self.export_status.set("Ready to export combined highlights.")
+        self.full_status.set("Ready to export the full match.")
+        self.full_detail.set("")
+        self._full_timer_running=False
+        self._last_combined_logged_pct=-1
+        if hasattr(self,"clip_percent_label"):
+            self.clip_percent_label.configure(text="0%")
+        if hasattr(self,"full_percent_label"):
+            self.full_percent_label.configure(text="0%")
+        if hasattr(self,"workflow_full_percent"):
+            self.workflow_full_percent.set("0%")
+
     def _workflow_export_combined(self):
         """Build individual clips from reviewed markers, then export Combined Highlights."""
         if not self._workflow_set_active_recording() or self._workflow_pipeline_active:
             return
+        self._reset_workflow_progress()
         context=self._workflow_context()
         saved_overwrite=bool(read_config().get("highlights",{}).get("overwrite",False))
         if context and context["clips"] and not saved_overwrite:
@@ -842,9 +866,16 @@ class Suite(tk.Tk):
         name=self.match_name.get().strip()
         destination=self.dest.get().strip()
         if name and destination:
-            target=Path(destination).expanduser()/name/"Raw Files"
-            self.downloader_panel.dest_var.set(str(target))
+            match_folder=Path(destination).expanduser()/name
+            raw_folder=match_folder/"Raw Files"
+            self.folder_label.configure(
+                text=f"Match folder: {match_folder}\nDownload location: {raw_folder}"
+            )
+            self.downloader_panel.dest_var.set(str(raw_folder))
         else:
+            self.folder_label.configure(
+                text="Enter a destination and match folder name to preview the recording paths."
+            )
             self.downloader_panel.dest_var.set("Select a match folder name above, then search the camera")
 
     def _build_highlights_tab(self, hi):
@@ -902,7 +933,6 @@ class Suite(tk.Tk):
         ttk.Label(export_timing,textvariable=self.export_eta).pack(side="right")
         ttk.Label(hi,textvariable=self.export_status,wraplength=1100).pack(anchor="w",pady=(5,2))
         self.video_base_name.trace_add("write",lambda *_:self._update_filename_preview())
-        self.video_base_name.trace_add("write",self._sync_full_match_name_from_highlights)
         self._update_filename_preview()
 
     def _build_full_match_tab(self, prod):
@@ -920,7 +950,6 @@ class Suite(tk.Tk):
         ttk.Label(prod,textvariable=self.full_match_filename_preview,foreground="#555").pack(anchor="w",pady=(0,10))
         self.full_video.trace_add("write",self._save_full_match_selection)
         self.full_video_base_name.trace_add("write",self._update_full_match_filename_preview)
-        self.full_video_base_name.trace_add("write",self._save_full_match_selection)
         self._update_full_match_filename_preview()
 
         ttk.Separator(prod).pack(fill="x",pady=8)
@@ -949,21 +978,15 @@ class Suite(tk.Tk):
         if path:
             self.full_video.set(path)
 
-    def _sync_full_match_name_from_highlights(self,*_):
-        """Use the Highlight name as the initial Full Match name when the user edits it."""
-        value=self.video_base_name.get().strip()
-        if value and hasattr(self,"full_video_base_name") and self.full_video_base_name.get()!=value:
-            self.full_video_base_name.set(value)
-
     def _save_full_match_selection(self,*_):
-        """Persist Full Match source/name separately from Highlight Generation selection."""
+        """Persist the Full Match source recording separately from output-name fields."""
         if not hasattr(self,"full_video"):
             return
         try:
             cfg=read_config()
             full_cfg=dict(cfg.get("full_match",{}))
             full_cfg["source_video"]=self.full_video.get().strip()
-            full_cfg["video_base_name"]=self.full_video_base_name.get().strip()
+            full_cfg.pop("video_base_name",None)
             cfg["full_match"]=full_cfg
             write_config(cfg)
         except OSError as exc:
@@ -1031,8 +1054,13 @@ class Suite(tk.Tk):
         downloader=self.downloader_panel
         ttk.Label(camera_settings,text="Days back to search").grid(row=1,column=0,sticky="w",pady=6)
         ttk.Spinbox(camera_settings,from_=1,to=730,width=10,textvariable=downloader.days_var).grid(row=1,column=1,sticky="w",padx=8)
-        ttk.Label(camera_settings,text="Camera IP (blank = automatic discovery)").grid(row=2,column=0,sticky="w",pady=6)
+        ttk.Label(camera_settings,text="Preferred Falcon IP (optional)").grid(row=2,column=0,sticky="w",pady=6)
         ttk.Entry(camera_settings,textvariable=downloader.ip_var,width=24).grid(row=2,column=1,sticky="w",padx=8)
+        ttk.Label(
+            camera_settings,
+            text="Tried first. If it is not a verified Falcon, the suite automatically checks its last known address and scans the local network.",
+            wraplength=780
+        ).grid(row=2,column=2,sticky="w",padx=8,pady=6)
         ttk.Checkbutton(camera_settings,text="Rescan all recording days instead of using the local scan cache",variable=downloader.rescan_var).grid(row=3,column=1,sticky="w",pady=6)
         ttk.Label(camera_settings,text="Downloader language").grid(row=4,column=0,sticky="w",pady=6)
         lang_box=ttk.Combobox(camera_settings,textvariable=downloader.lang_var,state="readonly",values=["Italiano","English"],width=18)
@@ -1218,7 +1246,7 @@ class Suite(tk.Tk):
                 "video_bitrate_kbps":bitrate,
                 "use_gpu_encoding":self.combined_gpu_encoding.get(),
             }
-            cfg["video_base_name"]=self.video_base_name.get().strip()
+            cfg.pop("video_base_name",None)
             write_config(cfg)
             self.status.set("Combined highlights settings saved.")
             messagebox.showinfo("Settings saved","Combined highlights settings have been saved.")
@@ -1247,7 +1275,7 @@ class Suite(tk.Tk):
                 "overwrite":self.highlight_overwrite.get(),
             })
             cfg["highlights"]=hi
-            cfg["video_base_name"]=self.video_base_name.get().strip()
+            cfg.pop("video_base_name",None)
             write_config(cfg)
             self.status.set("Highlight settings saved to football_suite_config.json.")
             messagebox.showinfo("Settings saved","Highlight settings have been saved.")
@@ -1283,7 +1311,7 @@ class Suite(tk.Tk):
         self.folder_label.configure(text=f"Match folder: {folder}\nDownload location: {raw}")
         cfg=read_config()
         cfg["recording_destination"]=self.dest.get().strip()
-        cfg["camera_match_name"]=name
+        cfg.pop("camera_match_name",None)
         write_config(cfg)
         return raw
 
@@ -1301,13 +1329,6 @@ class Suite(tk.Tk):
             latest=max(candidates,key=lambda item:item[0])[1]
             self.video.set(str(latest))
             self.full_video.set(str(latest))
-            if not self.video_base_name.get().strip():
-                suggested_name=self.match_name.get().strip() or latest.stem
-                self.video_base_name.set(suggested_name)
-            if not self.full_video_base_name.get().strip():
-                self.full_video_base_name.set(self.video_base_name.get().strip() or latest.stem)
-            if self.video_base_name.get().strip():
-                self.full_video_base_name.set(self.video_base_name.get().strip())
             self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
             self.clip_status.set(f"Ready to preview and create highlights from {latest.name}")
             self._log_event("INFO",f"Downloaded recording selected for both Highlight Generation and Full Match: {latest}")
@@ -1319,12 +1340,40 @@ class Suite(tk.Tk):
             message=(f"No recording files were completed.\n\nDestination:\n{destination}\n\nCheck the Camera Download tab and Logs for details.")
         if errors:
             message += f"\n\n{errors} recording(s) reported errors. Check the Camera Download status and Logs."
-            messagebox.showwarning("Download finished with errors",message)
-        elif candidates:
-            messagebox.showinfo("Download complete",message)
-        else:
-            messagebox.showwarning("Download finished",message)
+        self._show_download_completion(message, bool(candidates) and not errors, bool(errors or not candidates))
         self._workflow_refresh()
+
+    def _show_download_completion(self,message,success=True,warning=False):
+        """Show completion details with an explicit choice of where to go next."""
+        dialog=tk.Toplevel(self)
+        dialog.title("Download complete" if success else "Download finished")
+        dialog.transient(self)
+        dialog.resizable(False,False)
+        dialog.grab_set()
+        body=ttk.Frame(dialog,padding=18)
+        body.pack(fill="both",expand=True)
+        heading="Download complete" if success else ("Download finished with issues" if warning else "Download finished")
+        ttk.Label(body,text=heading,font=("Segoe UI",13,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(body,text=message,justify="left",wraplength=560).pack(anchor="w")
+        actions=ttk.Frame(body)
+        actions.pack(fill="x",pady=(18,0))
+        def close_to(page=None):
+            try:
+                dialog.grab_release()
+            except tk.TclError:
+                pass
+            dialog.destroy()
+            if page is not None:
+                self.main_notebook.select(page)
+                self._workflow_refresh()
+        ttk.Button(actions,text="Stay on Camera Download",command=lambda:close_to()).pack(side="right")
+        ttk.Button(actions,text="Return to Match Workflow",command=lambda:close_to(self.workflow_page)).pack(side="right",padx=(0,8))
+        dialog.protocol("WM_DELETE_WINDOW",lambda:close_to())
+        dialog.update_idletasks()
+        x=self.winfo_rootx()+(self.winfo_width()-dialog.winfo_width())//2
+        y=self.winfo_rooty()+(self.winfo_height()-dialog.winfo_height())//2
+        dialog.geometry(f"+{max(0,x)}+{max(0,y)}")
+        dialog.wait_window()
 
     def _on_app_close(self):
         panel=self.downloader_panel
@@ -1453,7 +1502,7 @@ class Suite(tk.Tk):
             })
             cfg["full_match"]=full_cfg
             full_cfg["source_video"]=self.full_video.get().strip()
-            full_cfg["video_base_name"]=self.full_video_base_name.get().strip()
+            full_cfg.pop("video_base_name",None)
             cfg["full_match"]=full_cfg
             write_config(cfg)
             self.status.set("Full Match settings saved.")
@@ -1968,7 +2017,7 @@ class Suite(tk.Tk):
         if base_name in (".","..") or any(c in base_name for c in '<>:"/\\|?*'):
             self._workflow_auto_full_match_pending=False
             messagebox.showerror("Invalid video name","Enter a filename only, without folder paths or invalid characters."); return
-        cfg=read_config(); cfg["video_base_name"]=base_name; write_config(cfg)
+        cfg=read_config(); cfg.pop("video_base_name",None); write_config(cfg)
         output=match_root/(f"Highlights - {Path(base_name).stem}.mp4")
         if output.exists() and not messagebox.askyesno("Overwrite combined video",f"{output.name} already exists. Replace it?"):
             self._workflow_auto_full_match_pending=False
