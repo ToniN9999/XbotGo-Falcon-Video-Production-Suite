@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.2."""
+"""Football Match Production Suite v3.0.3."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.2"
+APP_VERSION = "3.0.3"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -933,7 +933,7 @@ class Suite(tk.Tk):
         ttk.Label(export_timing,textvariable=self.export_eta).pack(side="right")
         ttk.Label(hi,textvariable=self.export_status,wraplength=1100).pack(anchor="w",pady=(5,2))
         self.video_base_name.trace_add("write",lambda *_:self._update_filename_preview())
-         self._update_filename_preview()
+        self._update_filename_preview()
 
     def _build_full_match_tab(self, prod):
         ttk.Label(prod,text="Full Match Generation",font=("Segoe UI",14,"bold")).pack(anchor="w",pady=(0,6))
@@ -950,7 +950,7 @@ class Suite(tk.Tk):
         ttk.Label(prod,textvariable=self.full_match_filename_preview,foreground="#555").pack(anchor="w",pady=(0,10))
         self.full_video.trace_add("write",self._save_full_match_selection)
         self.full_video_base_name.trace_add("write",self._update_full_match_filename_preview)
-         self._update_full_match_filename_preview()
+        self._update_full_match_filename_preview()
 
         ttk.Separator(prod).pack(fill="x",pady=8)
         ttk.Label(prod,text="Full Match export",font=("Segoe UI",12,"bold")).pack(anchor="w")
