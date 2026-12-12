@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v4.0.1."""
+"""Football Match Production Suite v4.0.2."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "4.0.1"
+APP_VERSION = "4.0.2"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -245,25 +245,23 @@ class Suite(tk.Tk):
         ttk.Label(sidebar,text="FALCON",style="Brand.TLabel",font=("Segoe UI",17,"bold")).pack(anchor="w",padx=8)
         ttk.Label(sidebar,text="MATCH PRODUCTION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(0,22))
         ttk.Label(sidebar,text="PRODUCTION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(0,5))
-        nb=ttk.Notebook(shell,style="SideNav.TNotebook")
-        self.main_notebook=nb
-        # Info & Help remains first; Match Workflow is the main production workspace.
-        self.info_page=ttk.Frame(nb,padding=18)
-        self.workflow_page=ttk.Frame(nb,padding=18)
-        self.camera_page=ttk.Frame(nb,padding=18)
-        self.highlights_page=ttk.Frame(nb,padding=18)
-        self.full_match_page=ttk.Frame(nb,padding=18)
-        self.thumbnail_page=ttk.Frame(nb,padding=18)
-        self.settings_page=ttk.Frame(nb,padding=12)
-        self.logs_page=ttk.Frame(nb,padding=12)
-        nb.add(self.info_page,text="1  Info & Help")
-        nb.add(self.workflow_page,text="2  Match Workflow")
-        nb.add(self.camera_page,text="3  Camera Download")
-        nb.add(self.highlights_page,text="4  Highlight Generation")
-        nb.add(self.full_match_page,text="5  Full Match Generation")
-        nb.add(self.thumbnail_page,text="6  Thumbnail Frame Picker")
-        nb.add(self.settings_page,text="7  Settings")
-        nb.add(self.logs_page,text="8  Logs")
+        # Plain frame host: the sidebar is the sole top-level navigation.
+        page_host=ttk.Frame(shell)
+        page_host.pack(side="left",fill="both",expand=True,padx=(8,12),pady=10)
+        page_host.rowconfigure(0,weight=1)
+        page_host.columnconfigure(0,weight=1)
+        self.info_page=ttk.Frame(page_host,padding=18)
+        self.workflow_page=ttk.Frame(page_host,padding=18)
+        self.camera_page=ttk.Frame(page_host,padding=18)
+        self.highlights_page=ttk.Frame(page_host,padding=18)
+        self.full_match_page=ttk.Frame(page_host,padding=18)
+        self.thumbnail_page=ttk.Frame(page_host,padding=18)
+        self.settings_page=ttk.Frame(page_host,padding=12)
+        self.logs_page=ttk.Frame(page_host,padding=12)
+        self.main_pages=(self.info_page,self.workflow_page,self.camera_page,self.highlights_page,
+                         self.full_match_page,self.thumbnail_page,self.settings_page,self.logs_page)
+        for page in self.main_pages:
+            page.grid(row=0,column=0,sticky="nsew")
 
         # Sidebar navigation replaces the notebook tab strip while retaining
         # the existing page widgets and their production behaviour.
@@ -284,8 +282,6 @@ class Suite(tk.Tk):
             button=ttk.Button(sidebar,text=label,style="Nav.TButton",command=lambda p=page:self._select_main_page(p))
             button.pack(fill="x",pady=2)
             self.nav_buttons[str(page)]=button
-        nb.pack(side="left",fill="both",expand=True,padx=(8,12),pady=10)
-
         self._build_info_tab(self.info_page)
         self._build_workflow_tab(self.workflow_page)
         self._build_camera_tab(self.camera_page)
@@ -294,29 +290,24 @@ class Suite(tk.Tk):
         self._build_thumbnail_tab(self.thumbnail_page)
         self._build_settings_tab(self.settings_page)
         self._build_logs_tab(self.logs_page)
-        nb.select(self.workflow_page)
-        nb.bind("<<NotebookTabChanged>>", self._on_main_page_changed)
         self._apply_theme()
-        self._refresh_nav_state()
+        self._select_main_page(self.workflow_page)
 
         ttk.Separator(self).pack(fill="x",padx=12,pady=4)
         ttk.Label(self,textvariable=self.status,anchor="w",padding=(14,7)).pack(fill="x")
 
     def _select_main_page(self,page):
-        self.main_notebook.select(page)
+        # Raise one content frame. No top-level tab widget is created.
+        page.tkraise()
+        self._active_main_page=page
         self._refresh_nav_state()
         if page is self.workflow_page:
-            self._workflow_refresh()
-
-    def _on_main_page_changed(self,_event=None):
-        self._refresh_nav_state()
-        if str(self.main_notebook.select()) == str(self.workflow_page):
             self._workflow_refresh()
 
     def _refresh_nav_state(self):
         if not hasattr(self,"nav_buttons"):
             return
-        selected=str(self.main_notebook.select())
+        selected=str(getattr(self,"_active_main_page",self.workflow_page))
         for page,button in self.nav_buttons.items():
             button.configure(style="NavActive.TButton" if page==selected else "Nav.TButton")
 
@@ -474,7 +465,7 @@ class Suite(tk.Tk):
                 return False
             if not canvas.winfo_ismapped():
                 return False
-            if str(self.main_notebook.select()) != str(self.workflow_page):
+            if getattr(self,"_active_main_page",None) is not self.workflow_page:
                 return False
             if not scrollbar.winfo_ismapped():
                 return False
@@ -846,7 +837,7 @@ class Suite(tk.Tk):
                 self.match_name.set(p.parent.parent.name)
                 self.match_folder=p.parent.parent
                 self.dest.set(str(p.parent.parent.parent))
-        self.main_notebook.select(self.camera_page)
+        self._select_main_page(self.camera_page)
 
     def _workflow_review_markers(self):
         if not self._workflow_set_active_recording():
@@ -934,7 +925,7 @@ class Suite(tk.Tk):
         ttk.Separator(footer).pack(fill="x",pady=(0,5))
         ttk.Button(
             footer,text="← Back to Match Workflow",
-            command=lambda:self.main_notebook.select(self.workflow_page)
+            command=lambda:self._select_main_page(self.workflow_page)
         ).pack(side="right")
 
         heading=ttk.Frame(cam)
@@ -1486,7 +1477,7 @@ class Suite(tk.Tk):
                 pass
             dialog.destroy()
             if page is not None:
-                self.main_notebook.select(page)
+                self._select_main_page(page)
                 self._workflow_refresh()
         ttk.Button(actions,text="Stay on Camera Download",command=lambda:close_to()).pack(side="right")
         ttk.Button(actions,text="Return to Match Workflow",command=lambda:close_to(self.workflow_page)).pack(side="right",padx=(0,8))
