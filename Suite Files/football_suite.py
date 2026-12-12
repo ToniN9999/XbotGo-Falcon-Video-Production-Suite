@@ -80,6 +80,13 @@ def workflow_config_with_selection(config, after_combined=None):
     workflow.pop("source_video",None)
     workflow.pop("match_name",None)
     workflow["after_combined"]=mode
+    cfg.pop("camera_match_name",None)
+    cfg.pop("video_base_name",None)
+    full_match=cfg.get("full_match",{})
+    if isinstance(full_match,dict):
+        full_match=dict(full_match)
+        full_match.pop("video_base_name",None)
+        cfg["full_match"]=full_match
     cfg["workflow"]=workflow
     return cfg
 
@@ -179,7 +186,7 @@ class Suite(tk.Tk):
         self.full_export_mode=tk.StringVar(value=("YouTube Optimised" if str(full_cfg.get("export_mode","youtube_optimised")).lower()=="youtube_optimised" else "Original Quality"))
         self.full_youtube_bitrate=tk.StringVar(value=str(full_cfg.get("youtube_bitrate_kbps",27700)))
         # Full Match selection is independent of the Highlight Generation tab.
-        self.full_video=tk.StringVar(value=str(full_cfg.get("source_video",cfg.get("video",""))))
+        self.full_video=tk.StringVar(value=str(full_cfg.get("source_video","")))
         self.full_video_base_name=tk.StringVar(value="")
         self.dest=tk.StringVar(value=cfg["recording_destination"])
         self.match_name=tk.StringVar(value="")
