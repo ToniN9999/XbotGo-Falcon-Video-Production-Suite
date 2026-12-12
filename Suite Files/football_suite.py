@@ -978,8 +978,8 @@ class Suite(tk.Tk):
         if path:
             self.full_video.set(path)
 
-     def _save_full_match_selection(self,*_):
-        """Persist Full Match source/name separately from Highlight Generation selection."""
+    def _save_full_match_selection(self,*_):
+        """Persist the Full Match source recording separately from output-name fields."""
         if not hasattr(self,"full_video"):
             return
         try:
