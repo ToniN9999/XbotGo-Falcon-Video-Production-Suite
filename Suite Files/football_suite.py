@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.0."""
+"""Football Match Production Suite v3.0.1."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.0.1"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -749,10 +749,40 @@ class Suite(tk.Tk):
         if not self._workflow_set_active_recording():
             return
         self._make_highlights()
+    def _reset_workflow_progress(self):
+        """Clear progress from the previous match before starting a new workflow run."""
+        if getattr(self,"_full_progress_indeterminate",False):
+            self.full_progressbar.stop()
+            self.full_progressbar.configure(mode="determinate")
+            self._full_progress_indeterminate=False
+        self.clip_progress.set(0)
+        self.overall_progress.set(0)
+        self.export_progress.set(0)
+        self.full_progress.set(0)
+        self.clip_elapsed.set("Elapsed: 00:00")
+        self.clip_eta.set("Remaining: estimating…")
+        self.export_elapsed.set("Elapsed: 00:00")
+        self.export_eta.set("Remaining: estimating…")
+        self.full_elapsed.set("Elapsed: 00:00")
+        self.full_eta.set("Remaining: estimating…")
+        self.clip_status.set("Ready to preview and generate highlight clips.")
+        self.export_status.set("Ready to export combined highlights.")
+        self.full_status.set("Ready to export the full match.")
+        self.full_detail.set("")
+        self._full_timer_running=False
+        self._last_combined_logged_pct=-1
+        if hasattr(self,"clip_percent_label"):
+            self.clip_percent_label.configure(text="0%")
+        if hasattr(self,"full_percent_label"):
+            self.full_percent_label.configure(text="0%")
+        if hasattr(self,"workflow_full_percent"):
+            self.workflow_full_percent.set("0%")
+
     def _workflow_export_combined(self):
         """Build individual clips from reviewed markers, then export Combined Highlights."""
         if not self._workflow_set_active_recording() or self._workflow_pipeline_active:
             return
+        self._reset_workflow_progress()
         context=self._workflow_context()
         saved_overwrite=bool(read_config().get("highlights",{}).get("overwrite",False))
         if context and context["clips"] and not saved_overwrite:
@@ -1031,8 +1061,13 @@ class Suite(tk.Tk):
         downloader=self.downloader_panel
         ttk.Label(camera_settings,text="Days back to search").grid(row=1,column=0,sticky="w",pady=6)
         ttk.Spinbox(camera_settings,from_=1,to=730,width=10,textvariable=downloader.days_var).grid(row=1,column=1,sticky="w",padx=8)
-        ttk.Label(camera_settings,text="Camera IP (blank = automatic discovery)").grid(row=2,column=0,sticky="w",pady=6)
+        ttk.Label(camera_settings,text="Preferred Falcon IP (optional)").grid(row=2,column=0,sticky="w",pady=6)
         ttk.Entry(camera_settings,textvariable=downloader.ip_var,width=24).grid(row=2,column=1,sticky="w",padx=8)
+        ttk.Label(
+            camera_settings,
+            text="Tried first. If it is not a verified Falcon, the suite automatically checks its last known address and scans the local network.",
+            wraplength=780
+        ).grid(row=2,column=2,sticky="w",padx=8,pady=6)
         ttk.Checkbutton(camera_settings,text="Rescan all recording days instead of using the local scan cache",variable=downloader.rescan_var).grid(row=3,column=1,sticky="w",pady=6)
         ttk.Label(camera_settings,text="Downloader language").grid(row=4,column=0,sticky="w",pady=6)
         lang_box=ttk.Combobox(camera_settings,textvariable=downloader.lang_var,state="readonly",values=["Italiano","English"],width=18)
@@ -1319,12 +1354,40 @@ class Suite(tk.Tk):
             message=(f"No recording files were completed.\n\nDestination:\n{destination}\n\nCheck the Camera Download tab and Logs for details.")
         if errors:
             message += f"\n\n{errors} recording(s) reported errors. Check the Camera Download status and Logs."
-            messagebox.showwarning("Download finished with errors",message)
-        elif candidates:
-            messagebox.showinfo("Download complete",message)
-        else:
-            messagebox.showwarning("Download finished",message)
+        self._show_download_completion(message, bool(candidates) and not errors, bool(errors or not candidates))
         self._workflow_refresh()
+
+    def _show_download_completion(self,message,success=True,warning=False):
+        """Show completion details with an explicit choice of where to go next."""
+        dialog=tk.Toplevel(self)
+        dialog.title("Download complete" if success else "Download finished")
+        dialog.transient(self)
+        dialog.resizable(False,False)
+        dialog.grab_set()
+        body=ttk.Frame(dialog,padding=18)
+        body.pack(fill="both",expand=True)
+        heading="Download complete" if success else ("Download finished with issues" if warning else "Download finished")
+        ttk.Label(body,text=heading,font=("Segoe UI",13,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(body,text=message,justify="left",wraplength=560).pack(anchor="w")
+        actions=ttk.Frame(body)
+        actions.pack(fill="x",pady=(18,0))
+        def close_to(page=None):
+            try:
+                dialog.grab_release()
+            except tk.TclError:
+                pass
+            dialog.destroy()
+            if page is not None:
+                self.main_notebook.select(page)
+                self._workflow_refresh()
+        ttk.Button(actions,text="Stay on Camera Download",command=lambda:close_to()).pack(side="right")
+        ttk.Button(actions,text="Return to Match Workflow",command=lambda:close_to(self.workflow_page)).pack(side="right",padx=(0,8))
+        dialog.protocol("WM_DELETE_WINDOW",lambda:close_to())
+        dialog.update_idletasks()
+        x=self.winfo_rootx()+(self.winfo_width()-dialog.winfo_width())//2
+        y=self.winfo_rooty()+(self.winfo_height()-dialog.winfo_height())//2
+        dialog.geometry(f"+{max(0,x)}+{max(0,y)}")
+        dialog.wait_window()
 
     def _on_app_close(self):
         panel=self.downloader_panel
