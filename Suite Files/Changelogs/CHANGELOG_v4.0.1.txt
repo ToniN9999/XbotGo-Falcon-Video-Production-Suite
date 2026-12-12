@@ -1,0 +1,19 @@
+Football Match Production Suite V4.0.1 preview
+
+Base: V3.0.3 on main.
+
+Carried forward from V3.0.3:
+- Fixed startup indentation errors in the Highlight and Full Match filename preview setup.
+- Active match selections and output names are session-only and start blank after restart.
+- Highlight Generation and Full Match output names are independent.
+- Recording destination, camera discovery preferences, export settings, Full Match source selection and workflow follow-on preference remain saved.
+- Camera Download completion choices and Match Workflow progress reset behaviour.
+
+V4 interface additions:
+- Permanent left-hand sidebar navigation for the eight main application areas.
+- Light and Dark appearance settings, saved in the local configuration.
+- Existing page frames and production workflows retained behind the sidebar navigation.
+
+Validation status:
+- Source changes and version metadata committed.
+- Not yet validated in the Windows GUI or through end-to-end camera/download/export tests. Treat as a preview, not a production release.
