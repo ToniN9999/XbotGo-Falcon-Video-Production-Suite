@@ -159,7 +159,7 @@ class WorkflowOutputPathTests(unittest.TestCase):
         self.assertNotIn("match_name", updated["workflow"])
         self.assertEqual(updated["workflow"]["after_combined"], "combined_then_full")
         self.assertEqual(updated["workflow"]["custom_key"], "keep me")
-        self.assertEqual(updated["full_match"], original["full_match"])
+        self.assertEqual(updated["full_match"], {"audio_mode": "none"})
         self.assertEqual(updated["highlights"], original["highlights"])
         self.assertNotIn("camera_match_name", updated)
         self.assertNotIn("video_base_name", updated)
