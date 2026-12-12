@@ -71,5 +71,30 @@ class DownloadNoticeTests(unittest.TestCase):
             self.assertIn("2 recording(s) reported errors", message)
 
 
+class DownloadDestinationPreviewTests(unittest.TestCase):
+    def test_match_folder_edit_updates_both_visible_paths_and_downloader_target(self):
+        with tempfile.TemporaryDirectory() as td:
+            stub = SimpleNamespace()
+            stub.match_name = StubVar()
+            stub.match_name.set("Test")
+            stub.dest = StubVar()
+            stub.dest.set(td)
+            stub.downloader_panel = SimpleNamespace(dest_var=StubVar())
+            label_updates = []
+            stub.folder_label = SimpleNamespace(
+                configure=lambda **kwargs: label_updates.append(kwargs["text"])
+            )
+
+            football_suite.Suite._update_download_destination_display(stub)
+
+            match_folder = Path(td) / "Test"
+            raw_folder = match_folder / "Raw Files"
+            self.assertEqual(
+                label_updates[-1],
+                f"Match folder: {match_folder}\\nDownload location: {raw_folder}",
+            )
+            self.assertEqual(stub.downloader_panel.dest_var.get(), str(raw_folder))
+
+
 if __name__ == "__main__":
     unittest.main()
