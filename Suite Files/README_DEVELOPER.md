@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3.0.0 release: Football Match Production Suite** (current release on `main`). The `v3` branch is retained for ongoing numbered V3 revisions.  
+**V3.0.1 maintenance candidate** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -21,6 +21,12 @@ The v2.3.13 Full Match implementation is retained as a historical, known-working
 A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately **31 minutes 23 seconds** on the test PC. The resulting MP4 was 3840×2160, 30 fps, H.264 High, `yuv420p`, Rec.709/BT.709, approximately 27.65 Mbps, and 1:06:50 long after the configured 15 seconds of graphics. The user reviewed the output and reported that it looked OK. These timings are a single-machine benchmark, not a performance guarantee.
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
+
+## V3.0.1 maintenance changes
+
+- Camera Download settings now explain that the preferred Falcon IP is tried first, followed by the last known address and then automatic local-network discovery if the camera is not verified.
+- Download completion uses a dedicated dialog with explicit **Stay on Camera Download** and **Return to Match Workflow** actions. Partial failures and empty results are still reported with the destination and troubleshooting guidance.
+- Starting **Create Combined Highlights** from Match Workflow resets the clip, combined-export and Full Match progress bars, percentages, elapsed timers and remaining-time estimates before the new run begins.
 
 ## V3 interface
 
