@@ -91,7 +91,7 @@ class DownloadDestinationPreviewTests(unittest.TestCase):
             raw_folder = match_folder / "Raw Files"
             self.assertEqual(
                 label_updates[-1],
-                f"Match folder: {match_folder}\\nDownload location: {raw_folder}",
+                f"Match folder: {match_folder}\nDownload location: {raw_folder}",
             )
             self.assertEqual(stub.downloader_panel.dest_var.get(), str(raw_folder))
 
