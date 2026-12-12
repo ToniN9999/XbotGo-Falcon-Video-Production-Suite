@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3.0.1 maintenance candidate** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
+**V3.0.2 maintenance candidate** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -22,7 +22,7 @@ A real 4K/30 fps export of a 1:06:35 Falcon recording completed in approximately
 
 See [the tested baseline and validation notes](docs/TESTED_BASELINE.md), [installation instructions](docs/INSTALLATION_WINDOWS.md), and the [step-by-step user guide](docs/USER_GUIDE.md).
 
-## V3.0.1 maintenance changes
+## V3.0.2 maintenance changes
 
 - Camera Download settings now explain that the preferred Falcon IP is tried first, followed by the last known address and then automatic local-network discovery if the camera is not verified.
 - Download completion uses a dedicated dialog with explicit **Stay on Camera Download** and **Return to Match Workflow** actions. Partial failures and empty results are still reported with the destination and troubleshooting guidance.
@@ -124,3 +124,11 @@ The downloader reports completed network probes to a dedicated discovery progres
 - NVENC reduced elapsed time by 44.7% on the test PC. GPU Video Encode activity was observed in Task Manager; Video Decode remains unused in the Combined Highlights pipeline because only the final H.264 encoding step is hardware-accelerated.
 - The user reported that the NVENC output looked good. The outputs did not have identical measured bitrates, so do not describe this as an equal-bitrate quality comparison.
 - Detailed data: `docs/TESTED_V2.4.8.md`.
+
+### V3.0.2 — session-only match selections
+
+- Match Workflow recording and match name are no longer loaded from or saved to the per-installation config.
+- Camera Download match folder is session-only; recording destination remains saved.
+- Highlight Generation and Full Match output names are session-only and independent. Editing one does not populate the other.
+- Legacy saved match names/selections are ignored and removed from configuration on the next settings save.
+- Full Match source selection remains separately saved; export preferences remain saved.
