@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V4.0.1 preview** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
+**V4.0.1 preview** (based on V3.0.3 on `main`). This branch combines the V3.0.3 maintenance fixes with the sidebar navigation and Light/Dark appearance work. It is for Windows testing and is not yet a production release.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
