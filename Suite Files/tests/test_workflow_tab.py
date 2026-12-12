@@ -161,8 +161,9 @@ class WorkflowOutputPathTests(unittest.TestCase):
         self.assertEqual(updated["workflow"]["custom_key"], "keep me")
         self.assertEqual(updated["full_match"], original["full_match"])
         self.assertEqual(updated["highlights"], original["highlights"])
-        self.assertEqual(updated["camera_match_name"], "Old camera folder")
-        self.assertEqual(updated["video_base_name"], "Old highlight name")
+        self.assertNotIn("camera_match_name", updated)
+        self.assertNotIn("video_base_name", updated)
+        self.assertNotIn("video_base_name", updated["full_match"])
 
     def test_workflow_settings_save_commits_only_explicit_follow_on_choice(self):
         original = {"workflow": {"after_combined": "combined_only", "other": 123}}
