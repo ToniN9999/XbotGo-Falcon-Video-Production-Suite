@@ -12,9 +12,12 @@ Camera search displays its own network discovery progress, resets progress indic
 
 The Camera Download tab displays a completion dialog listing the downloaded recordings and destination. Marker edits now update the planned-clips preview immediately after saving, and the editor uses click markers without a type selector. Combined Highlights offers optional NVIDIA NVENC for the final encode; it is disabled by default to preserve the existing CPU libx264 reference and falls back to CPU if the GPU check fails.
 
-## V3.0.1 maintenance candidate
+## V3.0.2 maintenance candidate
 
 - Clearer preferred Falcon IP and automatic fallback explanation in Settings.
 - Download completion dialog with Stay on Camera Download / Return to Match Workflow choices.
 - Match Workflow resets all production progress indicators and timers before starting a new Combined Highlights pipeline.
 - Requires Windows GUI and end-to-end camera/export validation before release.
+
+
+V3.0.2 keeps active match selections session-only. The Match Workflow recording/name, Camera Download match folder, Highlight Generation output name and Full Match output name start blank after restart. Highlight and Full Match output names are independent; editing one no longer fills the other. Recording destination and export/discovery preferences remain saved.
