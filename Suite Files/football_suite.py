@@ -711,7 +711,7 @@ class Suite(tk.Tk):
         name=self.video_base_name.get().strip() or context["video"].stem
         if not self.video_base_name.get().strip():
             self.video_base_name.set(name)
-         return True
+        return True
     def _browse_workflow_video(self):
         current=Path(self.video.get()).expanduser() if self.video.get().strip() else Path.home()
         initialdir=str(current.parent if current.is_file() else current)
@@ -723,7 +723,7 @@ class Suite(tk.Tk):
             if not self.video_base_name.get().strip():
                 name=Path(path).stem
                 self.video_base_name.set(name)
-             self._workflow_refresh()
+            self._workflow_refresh()
 
     def _workflow_open_camera(self):
         if self.video.get().strip():
@@ -1329,7 +1329,7 @@ class Suite(tk.Tk):
             latest=max(candidates,key=lambda item:item[0])[1]
             self.video.set(str(latest))
             self.full_video.set(str(latest))
-             self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
+            self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
             self.clip_status.set(f"Ready to preview and create highlights from {latest.name}")
             self._log_event("INFO",f"Downloaded recording selected for both Highlight Generation and Full Match: {latest}")
             names="\n".join(path.name for _,path in sorted(candidates,key=lambda item:item[0],reverse=True)[:5])
