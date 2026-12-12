@@ -29,6 +29,6 @@ V3.0.3 retains the V3.0.2 session-only active match selection behaviour session-
 - No workflow behaviour changes beyond restoring successful application launch.
 
 
-## V4.0.1 preview
+## V4.0.2 preview
 
-Based on V3.0.3, carrying forward its workflow and session-only selection fixes and adding sidebar navigation and Light/Dark appearance. Validate on Windows before match production.
+Based on V3.0.3, carrying forward its workflow and session-only selection fixes and removing top-level tabs and using sidebar-only navigation, plus Light/Dark appearance. Validate on Windows before match production.
