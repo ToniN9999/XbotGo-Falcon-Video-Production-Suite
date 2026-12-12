@@ -704,8 +704,7 @@ class Suite(tk.Tk):
         name=self.video_base_name.get().strip() or context["video"].stem
         if not self.video_base_name.get().strip():
             self.video_base_name.set(name)
-        self.full_video_base_name.set(name)
-        return True
+         return True
     def _browse_workflow_video(self):
         current=Path(self.video.get()).expanduser() if self.video.get().strip() else Path.home()
         initialdir=str(current.parent if current.is_file() else current)
@@ -717,8 +716,7 @@ class Suite(tk.Tk):
             if not self.video_base_name.get().strip():
                 name=Path(path).stem
                 self.video_base_name.set(name)
-                self.full_video_base_name.set(name)
-            self._workflow_refresh()
+             self._workflow_refresh()
 
     def _workflow_open_camera(self):
         if self.video.get().strip():
@@ -1270,7 +1268,7 @@ class Suite(tk.Tk):
                 "overwrite":self.highlight_overwrite.get(),
             })
             cfg["highlights"]=hi
-            cfg["video_base_name"]=self.video_base_name.get().strip()
+            cfg.pop("video_base_name",None)
             write_config(cfg)
             self.status.set("Highlight settings saved to football_suite_config.json.")
             messagebox.showinfo("Settings saved","Highlight settings have been saved.")
@@ -1497,7 +1495,7 @@ class Suite(tk.Tk):
             })
             cfg["full_match"]=full_cfg
             full_cfg["source_video"]=self.full_video.get().strip()
-            full_cfg["video_base_name"]=self.full_video_base_name.get().strip()
+            full_cfg.pop("video_base_name",None)
             cfg["full_match"]=full_cfg
             write_config(cfg)
             self.status.set("Full Match settings saved.")
