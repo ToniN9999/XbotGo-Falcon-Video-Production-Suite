@@ -1,0 +1,11 @@
+Football Match Production Suite V4.0.2 preview
+
+- Removed the top-level ttk.Notebook navigation entirely.
+- Added a dedicated content frame with stacked pages switched by the left sidebar.
+- Sidebar is now the only top-level navigation for Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Info & Help, Settings and Logs.
+- Preserved the existing page-building functions and workflow controls.
+- Preserved V3.0.3 maintenance behaviour and the V4.0.1 Light/Dark theme work.
+
+Validation:
+- Source-level navigation refactor committed.
+- Not yet run in a Windows GUI; verify page switching, settings sub-tabs, camera workflow and exports before treating this as a usable release.
