@@ -1,6 +1,6 @@
 # XbotGo Falcon Video Production Suite
 
-**V3.0.3 maintenance candidate** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
+**V4.0.1 preview** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
 Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
 
 > This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
@@ -137,3 +137,8 @@ The downloader reports completed network probes to a dedicated discovery progres
 ## V3.0.3 startup fix
 
 Corrected the indentation of the Highlight Generation and Full Match filename-preview calls. This resolves the startup `IndentationError` reported in V3.0.2. Compile and Windows GUI validation are still required.
+
+
+## V4.0.1 preview
+
+This preview is based on V3.0.3. It carries forward the V3.0.3 session-only match selections, independent Highlight and Full Match output names, retained preferences, camera download completion choices, workflow progress reset and startup fix. It adds permanent sidebar navigation and Light/Dark appearance settings. Windows GUI and end-to-end production validation are required before release.
