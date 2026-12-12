@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v3.0.1."""
+"""Football Match Production Suite v3.0.2."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -12,7 +12,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "3.0.1"
+APP_VERSION = "3.0.2"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -69,16 +69,16 @@ def workflow_marker_clip_window(marker_seconds, before_seconds, after_seconds, d
     return start,end-start
 
 
-def workflow_config_with_selection(config, source_video, match_name, after_combined=None):
-    """Merge workflow selection/settings while preserving unrelated config values."""
+def workflow_config_with_selection(config, after_combined=None):
+    """Persist workflow preferences only; active recording and match name are session-only."""
     cfg=dict(config) if isinstance(config,dict) else {}
     current=cfg.get("workflow",{})
     workflow=dict(current) if isinstance(current,dict) else {}
     mode=after_combined if after_combined is not None else workflow.get("after_combined","combined_only")
     if mode not in ("combined_only","combined_then_full"):
         mode="combined_only"
-    workflow["source_video"]=str(source_video or "").strip()
-    workflow["match_name"]=str(match_name or "").strip()
+    workflow.pop("source_video",None)
+    workflow.pop("match_name",None)
     workflow["after_combined"]=mode
     cfg["workflow"]=workflow
     return cfg
@@ -180,10 +180,10 @@ class Suite(tk.Tk):
         self.full_youtube_bitrate=tk.StringVar(value=str(full_cfg.get("youtube_bitrate_kbps",27700)))
         # Full Match selection is independent of the Highlight Generation tab.
         self.full_video=tk.StringVar(value=str(full_cfg.get("source_video",cfg.get("video",""))))
-        self.full_video_base_name=tk.StringVar(value=str(full_cfg.get("video_base_name",cfg.get("video_base_name",""))))
+        self.full_video_base_name=tk.StringVar(value="")
         self.dest=tk.StringVar(value=cfg["recording_destination"])
-        self.match_name=tk.StringVar(value=str(cfg.get("camera_match_name","")))
-        self.video_base_name=tk.StringVar(value=str(cfg.get("video_base_name","")))
+        self.match_name=tk.StringVar(value="")
+        self.video_base_name=tk.StringVar(value="")
         self.match_folder=None
         workflow_cfg=cfg.get("workflow",{}) if isinstance(cfg.get("workflow",{}),dict) else {}
         after_combined=str(workflow_cfg.get("after_combined","combined_only"))
@@ -191,7 +191,7 @@ class Suite(tk.Tk):
             after_combined="combined_only"
         self.workflow_after_combined=tk.StringVar(value=after_combined)
         self._workflow_auto_full_match_pending=False
-        self.video=tk.StringVar(value=str(workflow_cfg.get("source_video",cfg.get("video",""))))
+        self.video=tk.StringVar(value="")
         self.status=tk.StringVar(value="Ready")
         self.clip_status=tk.StringVar(value="Ready to preview and generate highlight clips.")
         self.clip_elapsed=tk.StringVar(value="Elapsed: 00:00")
@@ -582,8 +582,6 @@ class Suite(tk.Tk):
         try:
             cfg=workflow_config_with_selection(
                 read_config(),
-                self.video.get(),
-                self.video_base_name.get(),
                 self.workflow_after_combined.get()
             )
             write_config(cfg)
@@ -605,16 +603,7 @@ class Suite(tk.Tk):
         self._export_full_match()
 
     def _workflow_selection_changed(self,*_):
-        """Persist the last active match without committing unsaved workflow options."""
-        try:
-            cfg=workflow_config_with_selection(
-                read_config(),
-                self.video.get(),
-                self.video_base_name.get()
-            )
-            write_config(cfg)
-        except OSError as exc:
-            self._log_event("ERROR",f"Could not save active Match Workflow selection: {exc}")
+        """Refresh the workflow for the current session without persisting match selections."""
         if hasattr(self,"workflow_stage_status"):
             self._workflow_refresh()
     def _workflow_context(self):
@@ -939,8 +928,7 @@ class Suite(tk.Tk):
         ttk.Label(export_timing,textvariable=self.export_eta).pack(side="right")
         ttk.Label(hi,textvariable=self.export_status,wraplength=1100).pack(anchor="w",pady=(5,2))
         self.video_base_name.trace_add("write",lambda *_:self._update_filename_preview())
-        self.video_base_name.trace_add("write",self._sync_full_match_name_from_highlights)
-        self._update_filename_preview()
+         self._update_filename_preview()
 
     def _build_full_match_tab(self, prod):
         ttk.Label(prod,text="Full Match Generation",font=("Segoe UI",14,"bold")).pack(anchor="w",pady=(0,6))
@@ -957,8 +945,7 @@ class Suite(tk.Tk):
         ttk.Label(prod,textvariable=self.full_match_filename_preview,foreground="#555").pack(anchor="w",pady=(0,10))
         self.full_video.trace_add("write",self._save_full_match_selection)
         self.full_video_base_name.trace_add("write",self._update_full_match_filename_preview)
-        self.full_video_base_name.trace_add("write",self._save_full_match_selection)
-        self._update_full_match_filename_preview()
+         self._update_full_match_filename_preview()
 
         ttk.Separator(prod).pack(fill="x",pady=8)
         ttk.Label(prod,text="Full Match export",font=("Segoe UI",12,"bold")).pack(anchor="w")
@@ -986,13 +973,7 @@ class Suite(tk.Tk):
         if path:
             self.full_video.set(path)
 
-    def _sync_full_match_name_from_highlights(self,*_):
-        """Use the Highlight name as the initial Full Match name when the user edits it."""
-        value=self.video_base_name.get().strip()
-        if value and hasattr(self,"full_video_base_name") and self.full_video_base_name.get()!=value:
-            self.full_video_base_name.set(value)
-
-    def _save_full_match_selection(self,*_):
+     def _save_full_match_selection(self,*_):
         """Persist Full Match source/name separately from Highlight Generation selection."""
         if not hasattr(self,"full_video"):
             return
@@ -1000,7 +981,7 @@ class Suite(tk.Tk):
             cfg=read_config()
             full_cfg=dict(cfg.get("full_match",{}))
             full_cfg["source_video"]=self.full_video.get().strip()
-            full_cfg["video_base_name"]=self.full_video_base_name.get().strip()
+            full_cfg.pop("video_base_name",None)
             cfg["full_match"]=full_cfg
             write_config(cfg)
         except OSError as exc:
@@ -1260,7 +1241,7 @@ class Suite(tk.Tk):
                 "video_bitrate_kbps":bitrate,
                 "use_gpu_encoding":self.combined_gpu_encoding.get(),
             }
-            cfg["video_base_name"]=self.video_base_name.get().strip()
+            cfg.pop("video_base_name",None)
             write_config(cfg)
             self.status.set("Combined highlights settings saved.")
             messagebox.showinfo("Settings saved","Combined highlights settings have been saved.")
@@ -1325,7 +1306,7 @@ class Suite(tk.Tk):
         self.folder_label.configure(text=f"Match folder: {folder}\nDownload location: {raw}")
         cfg=read_config()
         cfg["recording_destination"]=self.dest.get().strip()
-        cfg["camera_match_name"]=name
+        cfg.pop("camera_match_name",None)
         write_config(cfg)
         return raw
 
@@ -1343,14 +1324,7 @@ class Suite(tk.Tk):
             latest=max(candidates,key=lambda item:item[0])[1]
             self.video.set(str(latest))
             self.full_video.set(str(latest))
-            if not self.video_base_name.get().strip():
-                suggested_name=self.match_name.get().strip() or latest.stem
-                self.video_base_name.set(suggested_name)
-            if not self.full_video_base_name.get().strip():
-                self.full_video_base_name.set(self.video_base_name.get().strip() or latest.stem)
-            if self.video_base_name.get().strip():
-                self.full_video_base_name.set(self.video_base_name.get().strip())
-            self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
+             self.status.set(f"Download complete — recording selected for Highlight Generation and Full Match: {latest.name}")
             self.clip_status.set(f"Ready to preview and create highlights from {latest.name}")
             self._log_event("INFO",f"Downloaded recording selected for both Highlight Generation and Full Match: {latest}")
             names="\n".join(path.name for _,path in sorted(candidates,key=lambda item:item[0],reverse=True)[:5])
@@ -2038,7 +2012,7 @@ class Suite(tk.Tk):
         if base_name in (".","..") or any(c in base_name for c in '<>:"/\\|?*'):
             self._workflow_auto_full_match_pending=False
             messagebox.showerror("Invalid video name","Enter a filename only, without folder paths or invalid characters."); return
-        cfg=read_config(); cfg["video_base_name"]=base_name; write_config(cfg)
+        cfg=read_config(); cfg.pop("video_base_name",None); write_config(cfg)
         output=match_root/(f"Highlights - {Path(base_name).stem}.mp4")
         if output.exists() and not messagebox.askyesno("Overwrite combined video",f"{output.name} already exists. Replace it?"):
             self._workflow_auto_full_match_pending=False
