@@ -1,0 +1,8 @@
+Football Match Production Suite V3.0.3
+
+- Fixed unexpected indentation on the Highlight Generation filename preview call.
+- Fixed unexpected indentation on the Full Match filename preview call.
+- These syntax errors prevented the application from starting under V3.0.2.
+- Carried forward all V3.0.2 workflow and session-only selection changes without intentional behaviour changes.
+
+Validation: source lines and version metadata verified on the maintenance branch. Windows GUI launch and end-to-end workflow validation remain required.
