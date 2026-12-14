@@ -1,5 +1,5 @@
 @echo off
-rem Launcher for Football Match Production Suite v3.0.0; application files are under Suite Files.
+rem V4 launcher: use the PySide6 interface when installed; retain Tkinter fallback.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 if not exist "%APP_DIR%\football_suite.py" (
@@ -12,33 +12,40 @@ if exist "%APP_DIR%\tools\ffmpeg\bin" (
 )
 where python >nul 2>nul
 if errorlevel 1 (
-  echo Python was not found. Install Python 3.9 or later, including Tcl/Tk, and add it to PATH.
+  echo Python was not found. Install Python 3.10 or later and add it to PATH.
   echo Download: https://www.python.org/downloads/windows/
   pause
   exit /b 1
 )
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
-  echo FFmpeg is required but was not found in Suite Files\tools\ffmpeg\bin or on PATH.
-  echo Run this command from PowerShell in the main folder:
-  echo powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"
+  echo FFmpeg was not found in Suite Files\tools\ffmpeg\bin or on PATH.
+  echo Run: powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"
   pause
   exit /b 1
 )
 where ffprobe >nul 2>nul
 if errorlevel 1 (
-  echo FFprobe is required but was not found. Run Suite Files\Install-FFmpeg.ps1.
+  echo FFprobe was not found. Run Suite Files\Install-FFmpeg.ps1.
   pause
   exit /b 1
 )
 where ffplay >nul 2>nul
 if errorlevel 1 (
-  echo FFplay is required for in-app preview. Run Suite Files\Install-FFmpeg.ps1.
+  echo FFplay was not found. Run Suite Files\Install-FFmpeg.ps1.
   pause
   exit /b 1
 )
 pushd "%APP_DIR%"
-python football_suite.py
+python -c "import PySide6" >nul 2>nul
+if not errorlevel 1 (
+  echo Starting V4 PySide6 interface preview...
+  python football_suite_qt.py
+) else (
+  echo PySide6 is not installed. Starting the existing Tkinter production interface.
+  echo To install the Qt preview: python -m pip install -r requirements-qt.txt
+  python football_suite.py
+)
 set "APP_EXIT=%ERRORLEVEL%"
 popd
 if not "%APP_EXIT%"=="0" pause
