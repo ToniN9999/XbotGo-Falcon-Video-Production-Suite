@@ -27,7 +27,7 @@ APP_ICON_PATH = BRANDING_DIR / "xbotgo_app_icon.svg"
 LOGO_MARK_PATH = BRANDING_DIR / "xbotgo_logo_a_mark.svg"
 FULL_LOGO_PATH = BRANDING_DIR / "xbotgo_logo_a.svg"
 APP_NAME = "XbotGO Football Match Production Suite"
-APP_VERSION = "4.1.4"
+APP_VERSION = "4.1.5"
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -65,7 +65,7 @@ NAV_ICON_SVGS = {
     "info": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
 }
 
-THEME_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="9"/><path d="M16 7a9 9 0 0 0 0 18z" fill="{color}" stroke="{color}"/><path d="M16 1v3M16 28v3M1 16h3M28 16h3M5.4 5.4l2.1 2.1M24.5 24.5l2.1 2.1M26.6 5.4l-2.1 2.1M7.5 24.5l-2.1 2.1"/></svg>'
+THEME_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
 
 
 def svg_pixmap(svg_text, size=24):
@@ -109,12 +109,12 @@ class Card(QFrame):
         head = QHBoxLayout()
         glyph = QLabel()
         glyph.setObjectName("cardGlyph")
-        glyph.setFixedSize(34, 34)
+        glyph.setFixedSize(42, 42)
         glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
         if symbol == "theme":
-            glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color="#477da9"), 24))
+            glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color="#477da9"), 28))
         elif symbol in NAV_ICON_SVGS:
-            glyph.setPixmap(svg_pixmap(NAV_ICON_SVGS[symbol], 22))
+            glyph.setPixmap(svg_pixmap(NAV_ICON_SVGS[symbol], 28))
         else:
             glyph.setText(symbol)
         heading = QLabel(title)
@@ -194,7 +194,7 @@ class SuiteWindow(QMainWindow):
                 button.setObjectName("navButton")
                 button.setFixedHeight(42)
                 button.setIcon(self._navigation_icon(icon_key))
-                button.setIconSize(QSize(17, 17))
+                button.setIconSize(QSize(20, 20))
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
                 button.setCheckable(True)
                 button.clicked.connect(lambda checked=False, page=title: self.navigate(page))
@@ -337,7 +337,7 @@ class SuiteWindow(QMainWindow):
         )
         logo_preview = QLabel()
         logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(560, 336)))
+        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(600, 440)))
         about.addWidget(logo_preview)
         about.addWidget(Card(
             "Application version",
@@ -445,7 +445,7 @@ class SuiteWindow(QMainWindow):
     def _apply_theme(self):
         c = self.colors
         if hasattr(self, "theme_card_glyph") and self.theme_card_glyph is not None:
-            self.theme_card_glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color=c["accent"]), 28))
+            self.theme_card_glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color=c["accent"]), 30))
         self.setStyleSheet(f"""
             QMainWindow, QWidget {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             #sidebar {{ background: {c['sidebar']}; }}
