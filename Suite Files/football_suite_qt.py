@@ -318,8 +318,12 @@ class SuiteWindow(QMainWindow):
             return "The production log will appear here after the production workspace has been run."
 
     def navigate(self, title):
-        index = [x[0] for x in PAGES].index(title)
-        self.stack.setCurrentIndex(index)
+        page_indices = {
+            "Match Workflow": 0, "Camera Download": 1, "Highlight Generation": 2,
+            "Full Match Generation": 3, "Thumbnail Frame Picker": 4,
+            "Info & Help": 5, "Settings": 6, "Logs": 7,
+        }
+        self.stack.setCurrentIndex(page_indices[title])
         desc = next(x[1] for x in PAGES if x[0] == title)
         self.header_title.setText(title)
         self.header_subtitle.setText(desc)
