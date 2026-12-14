@@ -1,0 +1,27 @@
+XbotGO Football Match Production Suite V4.1.3
+Approved sidebar icon and branding refinement
+
+- Applied the approved sidebar icon choices:
+  - Match Workflow: workflow
+  - Camera Download: download
+  - Highlight Generation: scissors
+  - Full Match Generation: file-video
+  - Thumbnail Frame Picker: scan-search
+  - Settings: settings (cog)
+  - Logs: scroll-text
+  - About: info
+- Replaced platform-dependent QStyle icons with consistent inline SVG icons so the selected shapes render consistently across Windows themes.
+- Changed the sidebar brand to the exact four-line hierarchy:
+  XbotGO
+  FOOTBALL MATCH
+  PRODUCTION SUITE
+  VERSION 4.1.3
+- Replaced the generic Colour theme glyph with a split sun/moon symbol based on the user's supplied reference image. Its accent colour follows the active theme.
+- Restored the single legacy Tkinter workspace restriction. If the workspace is already running, further actions explain that and do not launch another copy.
+- Kept the corrected Light/Dark dropdown styling unchanged.
+- No camera, marker, clip, FFmpeg, NVENC, Combined Highlights or Full Match processing logic was changed.
+
+Known limitations:
+- The single-workspace guard tracks a process launched by the current Qt session. It is not a machine-wide mutex across multiple independently launched Qt application instances.
+- This remains a transitional Qt shell; production workflows still execute in the legacy Tkinter workspace.
+- Source changes have not yet been validated in the user's Windows environment.
