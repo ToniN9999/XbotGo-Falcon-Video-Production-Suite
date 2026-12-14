@@ -1,10 +1,10 @@
 # XbotGO Football Match Production Suite
 
-This is the application module directory for **XbotGO Football Match Production Suite V4.1.2**. V3.0.3 remains the stable production baseline on `main`. For user instructions and quick start, see the [main README](../README.md).
+This is the application module directory for **XbotGO Football Match Production Suite V4.1.3**. V3.0.3 remains the stable production baseline on `main`. For user instructions and quick start, see the [main README](../README.md).
 
-V4.1.2 refines the PySide6 sidebar with fixed-width navigation icons, adds the missing SUITE brand line and visible version number, styles the Light/Dark combo-box popup for readable options, and restores the ability to launch multiple legacy Tkinter workspaces when explicitly requested. Install its optional dependency with `python -m pip install -r requirements-qt.txt` from the application folder. The main launcher uses the Qt interface when PySide6 is installed and otherwise starts the existing Tkinter production interface.
+V4.1.3 refines the PySide6 sidebar with uses the exact approved Lucide-style sidebar icons, displays the four-line XbotGO brand hierarchy, uses a split sun/moon Colour theme icon, and limits the Qt session to one legacy Tkinter production workspace. Install its optional dependency with `python -m pip install -r requirements-qt.txt` from the application folder. The main launcher uses the Qt interface when PySide6 is installed and otherwise starts the existing Tkinter production interface.
 
-**Migration status:** Qt is still a transitional interface, not full feature parity. Production actions still hand off to the legacy Tkinter workspace. Multiple workspaces can be launched explicitly during the migration. Camera downloads, marker review, clip generation, Combined Highlights and Full Match exports still execute in the established production application. The next migration phase is to connect those workflows directly to Qt. The production processing modules and video-generation behaviour remain unchanged.
+**Migration status:** Qt is still a transitional interface, not full feature parity. Production actions still hand off to the legacy Tkinter workspace. Only one legacy workspace is launched from a Qt session during the migration. Camera downloads, marker review, clip generation, Combined Highlights and Full Match exports still execute in the established production application. The next migration phase is to connect those workflows directly to Qt. The production processing modules and video-generation behaviour remain unchanged.
 
 ## V3.0.3 maintenance candidate
 
