@@ -1,10 +1,10 @@
-# XbotGo Falcon Video Production Suite
+# XbotGO Football Match Production Suite
 
 **V3.0.0 release** — the current stable release on `main`. The `v3` branch is retained for ongoing numbered V3 revisions.
 
 Camera discovery validates the root-level Falcon SD-card metadata resource (`/.data/match/.lock`) rather than accepting any nginx HTTP 200 responder. Generic HTML fallback pages are rejected, and discovery continues through candidate hosts so a router cannot mask the Falcon. Keep the PC and Falcon on the same local network; disconnect a work VPN during discovery if it changes local routing.
 
-A Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings, generating marker-based highlights, exporting combined highlights and producing full-match videos.
+A Windows-first community-built application for XbotGo football camera workflows: downloading recordings, generating marker-based highlights, exporting combined highlights and producing full-match videos. Falcon is the current validated camera; Cameleon compatibility is unverified.
 
 ## Start here
 
