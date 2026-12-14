@@ -1,5 +1,5 @@
 @echo off
-rem XbotGO V4.1.3 launcher: use the PySide6 interface when installed; retain legacy Tkinter fallback.
+rem XbotGO V4.1.4 launcher: use the PySide6 interface when installed; retain legacy Tkinter fallback.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 if not exist "%APP_DIR%\football_suite.py" (
