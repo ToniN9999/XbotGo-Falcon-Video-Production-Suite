@@ -1,6 +1,6 @@
 # XbotGO Football Match Production Suite
 
-**V3.0.0 release** — the current stable release on `main`. The `v3` branch is retained for ongoing numbered V3 revisions.
+**V3.0.3 release** — the current stable production baseline on `main`. The `v3` branch is retained for ongoing numbered V3 revisions.
 
 Camera discovery validates the root-level Falcon SD-card metadata resource (`/.data/match/.lock`) rather than accepting any nginx HTTP 200 responder. Generic HTML fallback pages are rejected, and discovery continues through candidate hosts so a router cannot mask the Falcon. Keep the PC and Falcon on the same local network; disconnect a work VPN during discovery if it changes local routing.
 
@@ -22,7 +22,7 @@ On first launch, the suite creates `football_suite_config.json` beside the launc
 
 ## Main tabs
 
-1. **Info & Help** — overview and operating instructions.
+1. **About** — application information and operating guidance.
 2. **Match Workflow** — main production workspace for the end-to-end match process, with independent stage actions.
 3. **Camera Download** — manual Falcon discovery and download.
 4. **Highlight Generation** — manual marker editing, clip preview, individual clip generation and Combined Highlights export.
