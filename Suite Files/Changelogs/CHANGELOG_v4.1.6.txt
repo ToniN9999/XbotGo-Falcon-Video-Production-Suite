@@ -1,0 +1,12 @@
+XbotGO Football Match Production Suite V4.1.6
+Compact About page layout
+
+- Reduced the About-page logo preview from 600x440 to 280x205 to prevent the logo dominating the page.
+- Tightened About-page vertical spacing and removed excess layout margins.
+- Disabled the About page's vertical scrollbar; its content is designed to fit in the standard application window.
+- Kept the existing logo assets, brand mark and icon sizes unchanged.
+- No production processing or workflow logic changed.
+
+Validation:
+- Committed to release/v4-preview.
+- Not yet launched in the user's Windows environment. Verify at the normal 1440x900 window size and at the minimum supported window size. At smaller heights, the content may need a responsive compact mode rather than hidden scrolling.
