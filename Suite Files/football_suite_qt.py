@@ -265,13 +265,35 @@ class SuiteWindow(QMainWindow):
             "Highlight Generation": ("Create individual clips", "Marker parsing, track validation, clip windows, FFmpeg encoding and cancellation remain in the existing production workspace."),
             "Full Match Generation": ("Render complete footage", "The existing Full Match exporter retains its FFmpeg, NVENC, audio, intro/outro and quality settings."),
             "Thumbnail Frame Picker": ("Choose thumbnail frames", "Frame selection and thumbnail output remain available through the existing production workspace."),
-            "About": ("About XbotGO Football Match Production Suite", f"Version {APP_VERSION}. Designed around the XbotGo camera workflow. Falcon is the validated camera platform; Cameleon compatibility has not been tested."),
         }
         for title, (subtitle, detail) in descriptions.items():
             page_layout = self._scroll_page()
             self._section_title(page_layout, subtitle, detail)
             self._action_card(page_layout, title, detail, next((x[2] for x in PAGES if x[0] == title), "•"))
             page_layout.addStretch(1)
+
+        # About — product and validation information, not a production action.
+        about = self._scroll_page()
+        self._section_title(
+            about, "XbotGO Football Match Production Suite",
+            "A community-built match production application for XbotGo camera workflows."
+        )
+        about.addWidget(Card(
+            "Application version",
+            f"V{APP_VERSION} · PySide6 desktop interface. V3.0.3 on main remains the stable production baseline.",
+            "ⓘ"
+        ))
+        about.addWidget(Card(
+            "Camera validation",
+            "XbotGo Falcon is the camera platform used for development and validation. Cameleon compatibility is unverified because that hardware is not available for testing.",
+            "◉"
+        ))
+        about.addWidget(Card(
+            "Production migration",
+            "The Qt interface is being connected to the existing production engine in stages. Until a workflow is migrated, the existing Tkinter workspace remains available as a single shared process.",
+            "⚙"
+        ))
+        about.addStretch(1)
 
         # Settings
         settings = self._scroll_page()
