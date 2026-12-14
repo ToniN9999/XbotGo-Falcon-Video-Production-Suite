@@ -167,7 +167,7 @@ class SuiteWindow(QMainWindow):
         title_stack.addWidget(self.header_title)
         title_stack.addWidget(self.header_subtitle)
         header.addLayout(title_stack, 1)
-        self.workspace_button = QPushButton("Open production workspace  ↗")
+        self.workspace_button = QPushButton("Open existing production workspace  ↗")
         self.workspace_button.setObjectName("primaryButton")
         self.workspace_button.clicked.connect(self.open_legacy_workspace)
         header.addWidget(self.workspace_button)
@@ -208,7 +208,7 @@ class SuiteWindow(QMainWindow):
             detail.setWordWrap(True)
             layout.addWidget(detail)
 
-    def _action_card(self, layout, title, description, symbol, button_text="Open production workspace"):
+    def _action_card(self, layout, title, description, symbol, button_text="Open existing workspace"):
         card = Card(title, description, symbol)
         action = QPushButton(button_text)
         action.setObjectName("secondaryButton")
@@ -228,7 +228,7 @@ class SuiteWindow(QMainWindow):
             ("Full Match Generation", "Export the complete match with the configured profile.", "▣"),
         ]:
             card = Card(title, desc, glyph)
-            button = QPushButton("Open  →")
+            button = QPushButton("Open existing workspace  →")
             button.setObjectName("secondaryButton")
             button.clicked.connect(self.open_legacy_workspace)
             card.layout().addWidget(button)
