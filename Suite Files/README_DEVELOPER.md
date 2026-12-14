@@ -1,8 +1,8 @@
 # XbotGO Football Match Production Suite
 
-**V4.1.2 PySide6 interface preview** on the continuous `release/v4-preview` branch. V3.0.3 on `main` remains the stable production baseline.
+**V4.1.3 PySide6 interface preview** on the continuous `release/v4-preview` branch. V3.0.3 on `main` remains the stable production baseline.
 
-The Qt interface is a transitional shell, not yet a full replacement for Tkinter. V4.1.2 adds relevant fixed-size navigation icons, corrects the sidebar brand hierarchy and version placement, styles the combo-box popup for both themes, and restores multiple explicit legacy workspace launches. The legacy Tkinter application remains the temporary production interface. Production workflows have not yet been integrated directly into Qt.
+The Qt interface is a transitional shell, not yet a full replacement for Tkinter. V4.1.3 applies the specifically selected sidebar icons, uses the exact four-line brand hierarchy, adds a split sun/moon theme-card icon, and enforces one legacy Tkinter workspace per Qt session. The legacy Tkinter application remains the temporary production interface. Production workflows have not yet been integrated directly into Qt.
 
 Install the optional Qt dependency from `Suite Files` with `python -m pip install -r requirements-qt.txt`. The launcher uses Qt when available and falls back to the existing Tkinter entry point when it is not.
 
