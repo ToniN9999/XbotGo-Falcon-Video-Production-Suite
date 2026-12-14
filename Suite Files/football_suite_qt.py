@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PySide6 interface preview for Football Match Production Suite."""
+"""XbotGO Football Match Production Suite — PySide6 desktop interface."""
 from __future__ import annotations
 
 import json
@@ -21,7 +21,8 @@ PROJECT_ROOT = APP_DIR.parent
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
 LEGACY_ENTRY = APP_DIR / "football_suite.py"
 LOG_PATH = APP_DIR / "logs" / "football_suite.log"
-APP_VERSION = "4.1.0"
+APP_NAME = "XbotGO Football Match Production Suite"
+APP_VERSION = "4.1.1"
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "◈"),
@@ -31,7 +32,7 @@ PAGES = [
     ("Thumbnail Frame Picker", "Choose thumbnail frames", "▧"),
     ("Settings", "Application preferences", "⚙"),
     ("Logs", "Diagnostics and activity", "≡"),
-    ("Info & Help", "Guides and application information", "ⓘ"),
+    ("About", "Product information and support", "ⓘ"),
 ]
 
 LIGHT = {
@@ -89,7 +90,8 @@ class SuiteWindow(QMainWindow):
         self.config = read_config()
         self.theme_name = self.config.get("ui_theme", "Light")
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
-        self.setWindowTitle(f"Football Match Production Suite v{APP_VERSION}")
+        self.legacy_process = None
+        self.setWindowTitle(APP_NAME)
         self.setMinimumSize(1050, 700)
         self.resize(1440, 900)
         self._build_shell()
@@ -117,9 +119,9 @@ class SuiteWindow(QMainWindow):
         logo.setFixedSize(40, 40)
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         brand_text = QVBoxLayout()
-        name = QLabel("FALCON")
+        name = QLabel("XbotGO")
         name.setObjectName("brandName")
-        sub = QLabel("MATCH PRODUCTION")
+        sub = QLabel("FOOTBALL MATCH PRODUCTION SUITE")
         sub.setObjectName("brandSub")
         brand_text.addWidget(name)
         brand_text.addWidget(sub)
@@ -141,6 +143,7 @@ class SuiteWindow(QMainWindow):
             for title, _desc, symbol in items:
                 button = QPushButton(f"  {symbol}    {title}")
                 button.setObjectName("navButton")
+                button.setFixedHeight(42)
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
                 button.setCheckable(True)
                 button.clicked.connect(lambda checked=False, page=title: self.navigate(page))
@@ -148,9 +151,6 @@ class SuiteWindow(QMainWindow):
                 side.addWidget(button)
             side.addSpacing(16)
         side.addStretch(1)
-        version = QLabel(f"FOOTBALL MATCH PRODUCTION SUITE\nVersion {APP_VERSION}")
-        version.setObjectName("sideFooter")
-        side.addWidget(version)
         root_layout.addWidget(self.sidebar)
 
         content_wrap = QWidget()
@@ -183,9 +183,6 @@ class SuiteWindow(QMainWindow):
         self.status_label.setObjectName("muted")
         status_layout.addWidget(self.status_label)
         status_layout.addStretch(1)
-        self.status_version = QLabel(f"V{APP_VERSION} · Qt interface preview")
-        self.status_version.setObjectName("muted")
-        status_layout.addWidget(self.status_version)
         content_layout.addWidget(status)
         root_layout.addWidget(content_wrap, 1)
 
@@ -226,7 +223,7 @@ class SuiteWindow(QMainWindow):
         cards = QHBoxLayout()
         cards.setSpacing(14)
         for title, desc, glyph in [
-            ("Camera Download", "Discover the Falcon and import recordings and sidecar files.", "⇩"),
+            ("Camera Download", "Connect to an XbotGo camera and import recordings and sidecar files.", "⇩"),
             ("Highlight Generation", "Review markers and generate individual highlight clips.", "▤"),
             ("Full Match Generation", "Export the complete match with the configured profile.", "▣"),
         ]:
@@ -254,7 +251,7 @@ class SuiteWindow(QMainWindow):
         note_layout.setContentsMargins(18, 14, 18, 14)
         note_title = QLabel("Production engine compatibility")
         note_title.setObjectName("cardTitle")
-        note_body = QLabel("This first Qt build provides the new interface shell. Existing camera, marker and export workflows are still run by the proven production application.")
+        note_body = QLabel("The Qt interface is being migrated onto the established production engine. Until each workflow is integrated, use the single existing production workspace. Falcon is the current validation camera; Cameleon compatibility is unverified.")
         note_body.setObjectName("muted")
         note_body.setWordWrap(True)
         note_layout.addWidget(note_title)
@@ -268,7 +265,7 @@ class SuiteWindow(QMainWindow):
             "Highlight Generation": ("Create individual clips", "Marker parsing, track validation, clip windows, FFmpeg encoding and cancellation remain in the existing production workspace."),
             "Full Match Generation": ("Render complete footage", "The existing Full Match exporter retains its FFmpeg, NVENC, audio, intro/outro and quality settings."),
             "Thumbnail Frame Picker": ("Choose thumbnail frames", "Frame selection and thumbnail output remain available through the existing production workspace."),
-            "Info & Help": ("Application information", "Documentation and usage guidance for the Football Match Production Suite."),
+            "About": ("About XbotGO Football Match Production Suite", f"Version {APP_VERSION}. Designed around the XbotGo camera workflow. Falcon is the validated camera platform; Cameleon compatibility has not been tested."),
         }
         for title, (subtitle, detail) in descriptions.items():
             page_layout = self._scroll_page()
@@ -321,7 +318,7 @@ class SuiteWindow(QMainWindow):
         page_indices = {
             "Match Workflow": 0, "Camera Download": 1, "Highlight Generation": 2,
             "Full Match Generation": 3, "Thumbnail Frame Picker": 4,
-            "Info & Help": 5, "Settings": 6, "Logs": 7,
+            "About": 5, "Settings": 6, "Logs": 7,
         }
         self.stack.setCurrentIndex(page_indices[title])
         desc = next(x[1] for x in PAGES if x[0] == title)
@@ -332,11 +329,21 @@ class SuiteWindow(QMainWindow):
         self.status_label.setText(f"{title} selected")
 
     def open_legacy_workspace(self):
+        # All transitional actions share one legacy process; never spawn a new
+        # Tkinter application every time a different Qt page action is clicked.
+        if self.legacy_process is not None and self.legacy_process.poll() is None:
+            QMessageBox.information(
+                self, "Production workspace already open",
+                "The existing production workspace is already running.\n\n"
+                "Use that window to continue your work. The Qt interface will "
+                "host these workflows directly as the migration progresses."
+            )
+            return
         if not LEGACY_ENTRY.is_file():
             QMessageBox.critical(self, "Production workspace unavailable", f"Could not find:\n{LEGACY_ENTRY}")
             return
         try:
-            subprocess.Popen([sys.executable, str(LEGACY_ENTRY)], cwd=str(APP_DIR))
+            self.legacy_process = subprocess.Popen([sys.executable, str(LEGACY_ENTRY)], cwd=str(APP_DIR))
             self.status_label.setText("Existing production workspace launched")
         except OSError as exc:
             QMessageBox.critical(self, "Could not launch production workspace", str(exc))
@@ -356,10 +363,11 @@ class SuiteWindow(QMainWindow):
         self.setStyleSheet(f"""
             QMainWindow, QWidget {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             #sidebar {{ background: {c['sidebar']}; }}
+            #sidebar QWidget {{ background: transparent; }}
             #brandIcon {{ background: #294766; color: white; border-radius: 10px; font-size: 19pt; font-weight: 700; }}
             #brandName {{ color: white; font-size: 15pt; font-weight: 750; letter-spacing: 1px; }}
             #brandSub {{ color: #9db1cc; font-size: 7pt; letter-spacing: 1px; }}
-            #sideSection {{ color: #91a5c0; font-size: 8pt; font-weight: 700; padding: 7px 5px 3px 5px; }}
+            #sideSection {{ background: transparent; color: #91a5c0; font-size: 8pt; font-weight: 700; padding: 7px 5px 3px 5px; }}
             QPushButton#navButton {{ background: transparent; color: {c['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
             QPushButton#navButton:hover {{ background: #1b3150; }}
             QPushButton#navButton:checked {{ background: #365879; color: white; font-weight: 700; }}
@@ -385,7 +393,7 @@ class SuiteWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("Football Match Production Suite")
+    app.setApplicationName(APP_NAME)
     app.setFont(QFont("Segoe UI", 10))
     window = SuiteWindow()
     window.show()
