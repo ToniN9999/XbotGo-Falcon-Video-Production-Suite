@@ -1,0 +1,18 @@
+XbotGO Football Match Production Suite V4.1.1
+Qt shell refinement and single-workspace hand-off
+
+- Rebranded the Qt application as XbotGO Football Match Production Suite.
+- Updated the Qt window title, sidebar identity and application metadata to use the single product name.
+- Removed duplicate footer branding and the persistent "Qt interface preview" version label. Version information is now shown on the About page.
+- Renamed "Info & Help" to "About" and gave it a dedicated product/version/camera-validation page.
+- Standardised sidebar navigation button heights and made sidebar child backgrounds transparent to correct the light-theme section-label contrast.
+- Kept the navy sidebar identity consistent in both themes.
+- Changed the transitional production hand-off so all Qt actions share one tracked Tkinter workspace process. Repeated clicks no longer start additional Tkinter instances while that process is running.
+- Updated the legacy workspace title and sidebar brand to identify it as the temporary XbotGO legacy workspace.
+- Documented that Falcon is the development and validation camera. Cameleon compatibility remains unverified; no Cameleon hardware testing is claimed.
+- Kept the existing camera, marker, clip, Combined Highlights, Full Match, FFmpeg and NVENC production engines unchanged.
+
+Known limitations:
+- Production pages are not yet implemented natively in Qt. The legacy Tkinter workspace remains the temporary production interface.
+- The single-process guard applies to a workspace launched by the current Qt window; it is not a system-wide singleton lock.
+- No Windows GUI regression test or end-to-end match export validation has been performed for this source update.
