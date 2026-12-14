@@ -98,7 +98,7 @@ Acceptance: each workflow is tested against known recordings and compared with V
 
 ## Current status
 
-Planning and source inventory only. The Qt interface has not yet been implemented, and no Qt feature-parity or Windows validation is claimed.
+V4.1.1 implements the refined PySide6 shell and a guarded single-process hand-off to the legacy Tkinter workspace. The Qt pages are not yet feature-complete; direct workflow integration, automated regression coverage for the Qt shell, and Windows end-to-end validation remain outstanding.
 
 
 ## V4.1.1 shell refinement
