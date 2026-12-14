@@ -1,0 +1,18 @@
+XbotGO Football Match Production Suite V4.1.2
+Sidebar, branding and theme usability refinements
+
+- Replaced generic navigation glyphs with fixed-size Qt standard icons selected for each action: workflow, camera/download, highlight playback, full-match output, thumbnail, settings, logs and About.
+- Used the same icon dimensions and button structure across navigation items so Settings text aligns with the other application entries.
+- Added the missing SUITE line to the top-left product identity and split the long brand subtitle across two lines to prevent clipping.
+- Added the V4.1.2 version label directly below the product identity for quick reference.
+- Styled the QComboBox popup list with explicit theme-aware background, text, selection and item colours so Light mode no longer opens a black/unreadable dropdown.
+- Removed the single-process guard introduced in V4.1.1. Each explicit request to open the legacy production workspace can now launch another Tkinter window.
+- Kept the existing production engine and FFmpeg/NVENC behaviour unchanged.
+
+Design decision:
+The Qt buttons will not be given temporary logic to select individual tabs in Tkinter. That would create throwaway integration work. As each workflow migrates, its Qt page will call the underlying production service directly and the legacy hand-off will disappear.
+
+Known limitations:
+- The Qt production pages remain transitional placeholders and still launch the legacy Tkinter production application.
+- Multiple legacy windows can be launched; the application does not attempt to synchronise state between separate instances.
+- The Qt source changes have not yet been tested in a Windows runtime. Verify icon appearance, combo-box readability in both themes, branding layout and multiple-window behaviour before relying on this preview.
