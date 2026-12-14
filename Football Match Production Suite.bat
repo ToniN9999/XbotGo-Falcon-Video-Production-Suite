@@ -43,7 +43,7 @@ if not errorlevel 1 (
   python football_suite_qt.py
 ) else (
   echo PySide6 is not installed. Starting the existing Tkinter production interface.
-  echo To install the Qt preview: python -m pip install -r requirements-qt.txt
+  echo To install the Qt preview, run from the suite root: python -m pip install -r ".\Suite Files\requirements-qt.txt"
   python football_suite.py
 )
 set "APP_EXIT=%ERRORLEVEL%"
