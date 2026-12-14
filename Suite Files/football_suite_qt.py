@@ -8,8 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QByteArray
 from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
@@ -22,17 +23,17 @@ CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
 LEGACY_ENTRY = APP_DIR / "football_suite.py"
 LOG_PATH = APP_DIR / "logs" / "football_suite.log"
 APP_NAME = "XbotGO Football Match Production Suite"
-APP_VERSION = "4.1.2"
+APP_VERSION = "4.1.3"
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
     ("Camera Download", "Import match footage", "download"),
-    ("Highlight Generation", "Create individual clips", "highlights"),
-    ("Full Match Generation", "Render complete footage", "full_match"),
-    ("Thumbnail Frame Picker", "Choose thumbnail frames", "thumbnail"),
+    ("Highlight Generation", "Create individual clips", "scissors"),
+    ("Full Match Generation", "Render complete footage", "file-video"),
+    ("Thumbnail Frame Picker", "Choose thumbnail frames", "scan-search"),
     ("Settings", "Application preferences", "settings"),
-    ("Logs", "Diagnostics and activity", "logs"),
-    ("About", "Product information and support", "about"),
+    ("Logs", "Diagnostics and activity", "scroll-text"),
+    ("About", "Product information and support", "info"),
 ]
 
 LIGHT = {
@@ -47,6 +48,30 @@ DARK = {
     "sidebar": "#0b1428", "sidebar_text": "#dbe5f5", "accent": "#78a9d4",
     "accent_soft": "#263d56", "success": "#5fc69a"
 }
+
+
+NAV_ICON_SVGS = {
+    "workflow": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><circle cx="18" cy="6" r="3"/><path d="M9 6h3a3 3 0 0 1 3 3v3a3 3 0 0 0 3 3"/><path d="M12 12v3a3 3 0 0 1-3 3H6"/></svg>',
+    "download": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>',
+    "scissors": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.1 8.1 12.4 12.4"/><path d="m14 6 6-6"/><path d="m8.1 15.9 4.2-4.2"/></svg>',
+    "file-video": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 11 5 3-5 3z"/></svg>',
+    "scan-search": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="10.5" cy="10.5" r="4"/><path d="m14 14 4 4"/></svg>',
+    "settings": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 4l2.3-.2 1.1 2 2.1 1-.2 2.3 1.2 2-1.2 2 .2 2.3-2.1 1-1.1 2-2.3-.2-2 1.2-2-1.2-2.3.2-1.1-2-2.1-1 .2-2.3-1.2-2 1.2-2-.2-2.3 2.1-1 1.1-2L10 4z"/><circle cx="12" cy="12" r="3"/></svg>',
+    "scroll-text": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2h2z"/><path d="M4 7a2 2 0 0 1 2-2h2v14a2 2 0 0 1-4 0z"/><path d="M11 9h6M11 13h6M11 17h4"/></svg>',
+    "info": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+}
+
+THEME_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="9"/><path d="M16 7a9 9 0 0 0 0 18z" fill="{color}" stroke="{color}"/><path d="M16 1v3M16 28v3M1 16h3M28 16h3M5.4 5.4l2.1 2.1M24.5 24.5l2.1 2.1M26.6 5.4l-2.1 2.1M7.5 24.5l-2.1 2.1"/></svg>'
+
+
+def svg_pixmap(svg_text, size=24):
+    renderer = QSvgRenderer(QByteArray(svg_text.encode("utf-8")))
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    renderer.render(painter)
+    painter.end()
+    return pixmap
 
 
 def read_config():
@@ -73,6 +98,8 @@ class Card(QFrame):
         glyph.setObjectName("cardGlyph")
         glyph.setFixedSize(34, 34)
         glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        if symbol == "theme":
+            glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color="#477da9"), 28))
         heading = QLabel(title)
         heading.setObjectName("cardTitle")
         head.addWidget(glyph)
@@ -90,7 +117,7 @@ class SuiteWindow(QMainWindow):
         self.config = read_config()
         self.theme_name = self.config.get("ui_theme", "Light")
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
-        self.legacy_processes = []
+        self.legacy_process = None
         self.setWindowTitle(APP_NAME)
         self.setMinimumSize(1050, 700)
         self.resize(1440, 900)
@@ -121,7 +148,7 @@ class SuiteWindow(QMainWindow):
         brand_text = QVBoxLayout()
         name = QLabel("XbotGO")
         name.setObjectName("brandName")
-        sub = QLabel("FOOTBALL MATCH PRODUCTION\nSUITE")
+        sub = QLabel("FOOTBALL MATCH\nPRODUCTION SUITE")
         sub.setObjectName("brandSub")
         version = QLabel(f"VERSION {APP_VERSION}")
         version.setObjectName("brandVersion")
@@ -192,23 +219,10 @@ class SuiteWindow(QMainWindow):
         root_layout.addWidget(content_wrap, 1)
 
     def _navigation_icon(self, key):
-        icon_map = {
-            "workflow": QStyle.StandardPixmap.SP_DirHomeIcon,
-            "download": QStyle.StandardPixmap.SP_DriveNetIcon,
-            "highlights": QStyle.StandardPixmap.SP_MediaPlay,
-            "full_match": QStyle.StandardPixmap.SP_MediaSeekForward,
-            "thumbnail": QStyle.StandardPixmap.SP_FileIcon,
-            "settings": QStyle.StandardPixmap.SP_FileDialogDetailedView,
-            "logs": QStyle.StandardPixmap.SP_FileDialogContentsView,
-            "about": QStyle.StandardPixmap.SP_MessageBoxInformation,
-        }
-        source_icon = self.style().standardIcon(icon_map[key])
-        pixmap = source_icon.pixmap(QSize(20, 20))
-        painter = QPainter(pixmap)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        painter.fillRect(pixmap.rect(), QColor("#dbe5f5"))
-        painter.end()
-        return QIcon(pixmap)
+        svg = NAV_ICON_SVGS.get(key)
+        if not svg:
+            return QIcon()
+        return QIcon(svg_pixmap(svg, 24))
 
     def _scroll_page(self):
         scroll = QScrollArea()
@@ -322,7 +336,8 @@ class SuiteWindow(QMainWindow):
         # Settings
         settings = self._scroll_page()
         self._section_title(settings, "Appearance", "Choose the interface theme.")
-        theme_card = Card("Colour theme", "The preference is saved in the existing suite configuration.", "◐")
+        theme_card = Card("Colour theme", "The preference is saved in the existing suite configuration.", "theme")
+        self.theme_card_glyph = theme_card.findChild(QLabel, "cardGlyph")
         combo = QComboBox()
         combo.addItems(["Light", "Dark"])
         combo.setCurrentText(self.theme_name if self.theme_name in ("Light", "Dark") else "Light")
@@ -375,15 +390,22 @@ class SuiteWindow(QMainWindow):
         self.status_label.setText(f"{title} selected")
 
     def open_legacy_workspace(self):
-        # Transitional compatibility: allow multiple legacy workspaces when
-        # explicitly requested. Native Qt pages will replace this hand-off.
+        # Keep one legacy production workspace during the Qt migration.
+        if self.legacy_process is not None and self.legacy_process.poll() is None:
+            QMessageBox.information(
+                self, "Production workspace already open",
+                "The production workspace is already running.\n\n"
+                "Continue in that window. Only one legacy workspace can be "
+                "launched from this Qt session."
+            )
+            self.status_label.setText("Production workspace already open")
+            return
         if not LEGACY_ENTRY.is_file():
             QMessageBox.critical(self, "Production workspace unavailable", f"Could not find:\n{LEGACY_ENTRY}")
             return
         try:
-            process = subprocess.Popen([sys.executable, str(LEGACY_ENTRY)], cwd=str(APP_DIR))
-            self.legacy_processes.append(process)
-            self.status_label.setText("New legacy production workspace launched")
+            self.legacy_process = subprocess.Popen([sys.executable, str(LEGACY_ENTRY)], cwd=str(APP_DIR))
+            self.status_label.setText("Production workspace launched")
         except OSError as exc:
             QMessageBox.critical(self, "Could not launch production workspace", str(exc))
 
@@ -399,6 +421,8 @@ class SuiteWindow(QMainWindow):
 
     def _apply_theme(self):
         c = self.colors
+        if hasattr(self, "theme_card_glyph") and self.theme_card_glyph is not None:
+            self.theme_card_glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color=c["accent"]), 28))
         self.setStyleSheet(f"""
             QMainWindow, QWidget {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             #sidebar {{ background: {c['sidebar']}; }}
