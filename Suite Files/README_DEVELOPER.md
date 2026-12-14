@@ -1,16 +1,16 @@
-# XbotGo Falcon Video Production Suite
+# XbotGO Football Match Production Suite
 
-**V4.1.0 PySide6 interface preview** on the continuous `release/v4-preview` branch. V3.0.3 on `main` remains the stable production baseline.
+**V4.1.1 PySide6 interface preview** on the continuous `release/v4-preview` branch. V3.0.3 on `main` remains the stable production baseline.
 
-The Qt interface is an initial shell preview, not yet a full replacement for Tkinter. It provides modern sidebar navigation, dashboard cards, theme selection and log viewing. Production actions currently open the existing Tkinter application so the established camera, marker, FFmpeg, NVENC and export workflows remain available without reimplementation.
+The Qt interface is a transitional shell, not yet a full replacement for Tkinter. V4.1.1 applies the XbotGO identity, aligns navigation, improves light-theme sidebar contrast, moves version information into About, and prevents repeated action clicks from starting multiple legacy processes. One existing Tkinter workspace remains available as a temporary fallback. Production workflows have not yet been integrated directly into Qt.
 
 Install the optional Qt dependency from `Suite Files` with `python -m pip install -r requirements-qt.txt`. The launcher uses Qt when available and falls back to the existing Tkinter entry point when it is not.
 
-**Migration status:** Qt shell created; production workflow integration and end-to-end Windows validation remain outstanding. Do not remove the Tkinter application or treat the Qt shell as feature-complete.
+**Migration status:** Qt shell polish completed in source; shared-process hand-off added; direct Qt workflow integration and end-to-end Windows validation remain outstanding. Do not remove the Tkinter application or treat the Qt shell as feature-complete.
 
 ## What it does
 
-- **Camera Download** — find an XbotGo Falcon on the same local Wi-Fi network and download recordings and available sidecar data to a match folder.
+- **Camera Download** — find the validated XbotGo Falcon on the same local Wi-Fi network and download recordings and available sidecar data to a match folder.
 - **Highlight Generation** — read Falcon `.mark` events, validate event timing against `.track` data, preview the planned clip windows, and create individual MP4 clips.
 - **Combined highlights** — join the prepared clips with configurable intro/outro videos, transitions, source audio or background music, and create a thumbnail.
 - **Full Match** — export the full recording with optional intro, animated squad-list segment and outro. Supports Original Quality and YouTube Optimised modes.
