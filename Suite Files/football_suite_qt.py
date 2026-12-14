@@ -27,7 +27,7 @@ APP_ICON_PATH = BRANDING_DIR / "xbotgo_app_icon.svg"
 LOGO_MARK_PATH = BRANDING_DIR / "xbotgo_logo_a_mark.svg"
 FULL_LOGO_PATH = BRANDING_DIR / "xbotgo_logo_a.svg"
 APP_NAME = "XbotGO Football Match Production Suite"
-APP_VERSION = "4.1.5"
+APP_VERSION = "4.1.6"
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -331,14 +331,19 @@ class SuiteWindow(QMainWindow):
 
         # About — product and validation information, not a production action.
         about = self._scroll_page()
+        about_scroll = self.stack.widget(self.stack.count() - 1)
+        about_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        about.setContentsMargins(0, 0, 0, 0)
+        about.setSpacing(10)
         self._section_title(
             about, "XbotGO Football Match Production Suite",
             "A community-built match production application for XbotGo camera workflows."
         )
         logo_preview = QLabel()
         logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(600, 440)))
-        about.addWidget(logo_preview)
+        logo_preview.setFixedHeight(205)
+        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(280, 205)))
+        about.addWidget(logo_preview, 0, Qt.AlignmentFlag.AlignHCenter)
         about.addWidget(Card(
             "Application version",
             f"V{APP_VERSION} · PySide6 desktop interface. V3.0.3 on main remains the stable production baseline.",
