@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Football Match Production Suite v4.0.2."""
+"""Legacy Tkinter production workspace for XbotGO Football Match Production Suite."""
 from __future__ import annotations
 import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempfile, logging
 from pathlib import Path
@@ -130,7 +130,7 @@ def workflow_mousewheel_units(delta):
 class Suite(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"Football Match Production Suite v{APP_VERSION}")
+        self.title(f"XbotGO Football Match Production Suite — Legacy workspace v{APP_VERSION}")
         self.log_path = APP_DIR / "logs" / "football_suite.log"
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self.logger = logging.getLogger("football_suite")
@@ -242,8 +242,8 @@ class Suite(tk.Tk):
         shell.pack(fill="both",expand=True)
         sidebar=ttk.Frame(shell,style="Sidebar.TFrame",padding=(12,16))
         sidebar.pack(side="left",fill="y")
-        ttk.Label(sidebar,text="FALCON",style="Brand.TLabel",font=("Segoe UI",17,"bold")).pack(anchor="w",padx=8)
-        ttk.Label(sidebar,text="MATCH PRODUCTION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(0,22))
+        ttk.Label(sidebar,text="XbotGO",style="Brand.TLabel",font=("Segoe UI",17,"bold")).pack(anchor="w",padx=8)
+        ttk.Label(sidebar,text="FOOTBALL MATCH PRODUCTION SUITE",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(0,22))
         ttk.Label(sidebar,text="PRODUCTION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(0,5))
         # Plain frame host: the sidebar is the sole top-level navigation.
         page_host=ttk.Frame(shell)
