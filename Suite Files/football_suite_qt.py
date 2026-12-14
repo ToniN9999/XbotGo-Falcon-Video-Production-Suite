@@ -8,12 +8,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
-    QWidget, QLineEdit, QFileDialog, QComboBox, QCheckBox
+    QWidget, QLineEdit, QFileDialog, QComboBox, QCheckBox, QStyle
 )
 
 APP_DIR = Path(__file__).resolve().parent
@@ -22,17 +22,17 @@ CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
 LEGACY_ENTRY = APP_DIR / "football_suite.py"
 LOG_PATH = APP_DIR / "logs" / "football_suite.log"
 APP_NAME = "XbotGO Football Match Production Suite"
-APP_VERSION = "4.1.1"
+APP_VERSION = "4.1.2"
 
 PAGES = [
-    ("Match Workflow", "Production dashboard", "◈"),
-    ("Camera Download", "Import match footage", "⇩"),
-    ("Highlight Generation", "Create individual clips", "▤"),
-    ("Full Match Generation", "Render complete footage", "▣"),
-    ("Thumbnail Frame Picker", "Choose thumbnail frames", "▧"),
-    ("Settings", "Application preferences", "⚙"),
-    ("Logs", "Diagnostics and activity", "≡"),
-    ("About", "Product information and support", "ⓘ"),
+    ("Match Workflow", "Production dashboard", "workflow"),
+    ("Camera Download", "Import match footage", "download"),
+    ("Highlight Generation", "Create individual clips", "highlights"),
+    ("Full Match Generation", "Render complete footage", "full_match"),
+    ("Thumbnail Frame Picker", "Choose thumbnail frames", "thumbnail"),
+    ("Settings", "Application preferences", "settings"),
+    ("Logs", "Diagnostics and activity", "logs"),
+    ("About", "Product information and support", "about"),
 ]
 
 LIGHT = {
@@ -90,7 +90,7 @@ class SuiteWindow(QMainWindow):
         self.config = read_config()
         self.theme_name = self.config.get("ui_theme", "Light")
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
-        self.legacy_process = None
+        self.legacy_processes = []
         self.setWindowTitle(APP_NAME)
         self.setMinimumSize(1050, 700)
         self.resize(1440, 900)
@@ -121,10 +121,13 @@ class SuiteWindow(QMainWindow):
         brand_text = QVBoxLayout()
         name = QLabel("XbotGO")
         name.setObjectName("brandName")
-        sub = QLabel("FOOTBALL MATCH PRODUCTION SUITE")
+        sub = QLabel("FOOTBALL MATCH PRODUCTION\nSUITE")
         sub.setObjectName("brandSub")
+        version = QLabel(f"VERSION {APP_VERSION}")
+        version.setObjectName("brandVersion")
         brand_text.addWidget(name)
         brand_text.addWidget(sub)
+        brand_text.addWidget(version)
         brand.addWidget(logo)
         brand.addSpacing(8)
         brand.addLayout(brand_text, 1)
@@ -140,10 +143,12 @@ class SuiteWindow(QMainWindow):
             label = QLabel(group_name)
             label.setObjectName("sideSection")
             side.addWidget(label)
-            for title, _desc, symbol in items:
-                button = QPushButton(f"  {symbol}    {title}")
+            for title, _desc, icon_key in items:
+                button = QPushButton(title)
                 button.setObjectName("navButton")
                 button.setFixedHeight(42)
+                button.setIcon(self._navigation_icon(icon_key))
+                button.setIconSize(QSize(17, 17))
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
                 button.setCheckable(True)
                 button.clicked.connect(lambda checked=False, page=title: self.navigate(page))
@@ -185,6 +190,19 @@ class SuiteWindow(QMainWindow):
         status_layout.addStretch(1)
         content_layout.addWidget(status)
         root_layout.addWidget(content_wrap, 1)
+
+    def _navigation_icon(self, key):
+        icon_map = {
+            "workflow": QStyle.StandardPixmap.SP_DirHomeIcon,
+            "download": QStyle.StandardPixmap.SP_DriveNetIcon,
+            "highlights": QStyle.StandardPixmap.SP_MediaPlay,
+            "full_match": QStyle.StandardPixmap.SP_MediaSeekForward,
+            "thumbnail": QStyle.StandardPixmap.SP_FileIcon,
+            "settings": QStyle.StandardPixmap.SP_FileDialogDetailedView,
+            "logs": QStyle.StandardPixmap.SP_FileDialogContentsView,
+            "about": QStyle.StandardPixmap.SP_MessageBoxInformation,
+        }
+        return self.style().standardIcon(icon_map[key])
 
     def _scroll_page(self):
         scroll = QScrollArea()
@@ -351,22 +369,15 @@ class SuiteWindow(QMainWindow):
         self.status_label.setText(f"{title} selected")
 
     def open_legacy_workspace(self):
-        # All transitional actions share one legacy process; never spawn a new
-        # Tkinter application every time a different Qt page action is clicked.
-        if self.legacy_process is not None and self.legacy_process.poll() is None:
-            QMessageBox.information(
-                self, "Production workspace already open",
-                "The existing production workspace is already running.\n\n"
-                "Use that window to continue your work. The Qt interface will "
-                "host these workflows directly as the migration progresses."
-            )
-            return
+        # Transitional compatibility: allow multiple legacy workspaces when
+        # explicitly requested. Native Qt pages will replace this hand-off.
         if not LEGACY_ENTRY.is_file():
             QMessageBox.critical(self, "Production workspace unavailable", f"Could not find:\n{LEGACY_ENTRY}")
             return
         try:
-            self.legacy_process = subprocess.Popen([sys.executable, str(LEGACY_ENTRY)], cwd=str(APP_DIR))
-            self.status_label.setText("Existing production workspace launched")
+            process = subprocess.Popen([sys.executable, str(LEGACY_ENTRY)], cwd=str(APP_DIR))
+            self.legacy_processes.append(process)
+            self.status_label.setText("New legacy production workspace launched")
         except OSError as exc:
             QMessageBox.critical(self, "Could not launch production workspace", str(exc))
 
@@ -388,7 +399,8 @@ class SuiteWindow(QMainWindow):
             #sidebar QWidget {{ background: transparent; }}
             #brandIcon {{ background: #294766; color: white; border-radius: 10px; font-size: 19pt; font-weight: 700; }}
             #brandName {{ color: white; font-size: 15pt; font-weight: 750; letter-spacing: 1px; }}
-            #brandSub {{ color: #9db1cc; font-size: 7pt; letter-spacing: 1px; }}
+            #brandSub {{ background: transparent; color: #9db1cc; font-size: 6.5pt; letter-spacing: 0.7px; }}
+            #brandVersion {{ background: transparent; color: #7f96b5; font-size: 6.5pt; font-weight: 700; letter-spacing: 1px; }}
             #sideSection {{ background: transparent; color: #91a5c0; font-size: 8pt; font-weight: 700; padding: 7px 5px 3px 5px; }}
             QPushButton#navButton {{ background: transparent; color: {c['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
             QPushButton#navButton:hover {{ background: #1b3150; }}
@@ -406,6 +418,9 @@ class SuiteWindow(QMainWindow):
             QPushButton#secondaryButton {{ background: {c['surface_alt']}; color: {c['text']}; border: 1px solid {c['border']}; border-radius: 8px; padding: 9px 13px; font-weight: 600; }}
             QPushButton#secondaryButton:hover {{ border-color: {c['accent']}; background: {c['accent_soft']}; }}
             QComboBox, QLineEdit {{ background: {c['surface_alt']}; color: {c['text']}; border: 1px solid {c['border']}; border-radius: 7px; padding: 8px; }}
+            QComboBox QAbstractItemView {{ background: {c['surface']}; color: {c['text']}; border: 1px solid {c['border']}; selection-background-color: {c['accent']}; selection-color: white; outline: 0; padding: 4px; }}
+            QComboBox QAbstractItemView::item {{ min-height: 28px; padding: 5px 8px; color: {c['text']}; background: {c['surface']}; }}
+            QComboBox QAbstractItemView::item:selected {{ color: white; background: {c['accent']}; }}
             #statusBar {{ background: {c['surface']}; border: 1px solid {c['border']}; border-radius: 8px; }}
             #logText {{ font-family: Consolas; font-size: 9pt; }}
             QScrollArea {{ border: none; background: transparent; }}
