@@ -1,0 +1,29 @@
+XbotGO Football Match Production Suite V4.1.4
+Logo A branding and consistent Qt card icons
+
+Branding:
+- Added the selected Logo A identity: football, camera/play symbol and cyan motion trails.
+- Added scalable SVG assets:
+  - assets/branding/xbotgo_logo_a.svg — full wordmark.
+  - assets/branding/xbotgo_logo_a_mark.svg — standalone mark.
+  - assets/branding/xbotgo_app_icon.svg — square application icon.
+- Replaced the placeholder top-left brand glyph with the Logo A mark.
+- Set the Qt main-window icon to the Logo A application icon.
+- Added the full logo to the About page.
+
+Icon consistency:
+- Dashboard Camera Download card now uses the same download icon as the sidebar.
+- Dashboard Highlight Generation card now uses the same scissors icon as the sidebar.
+- Dashboard Full Match Generation card now uses the same file-video icon as the sidebar.
+- About cards use the same info, download and workflow icon family.
+- Production settings uses the same settings cog as the sidebar.
+- Production log uses the same scroll-text icon as the sidebar.
+- Card icons are rendered from the same SVG definitions as navigation icons, in the existing rounded accent tile.
+- Retained the bespoke split sun/moon Colour theme icon.
+
+No production processing logic changed. The single legacy Tkinter workspace restriction remains.
+
+Validation:
+- Source and SVG assets committed to release/v4-preview.
+- Not yet run in the user's Windows environment. Validate logo scaling, app/window icon rendering, all card/sidebar icon consistency and Light/Dark appearance.
+- No camera or video export end-to-end validation claimed.
