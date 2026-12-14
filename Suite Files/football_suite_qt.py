@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QSize
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
@@ -202,7 +202,13 @@ class SuiteWindow(QMainWindow):
             "logs": QStyle.StandardPixmap.SP_FileDialogContentsView,
             "about": QStyle.StandardPixmap.SP_MessageBoxInformation,
         }
-        return self.style().standardIcon(icon_map[key])
+        source_icon = self.style().standardIcon(icon_map[key])
+        pixmap = source_icon.pixmap(QSize(20, 20))
+        painter = QPainter(pixmap)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        painter.fillRect(pixmap.rect(), QColor("#dbe5f5"))
+        painter.end()
+        return QIcon(pixmap)
 
     def _scroll_page(self):
         scroll = QScrollArea()
