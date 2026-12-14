@@ -1,9 +1,12 @@
 # XbotGo Falcon Video Production Suite
 
-**V4.0.2 preview** (based on V3.0.3 on `main`). This branch combines the V3.0.3 maintenance fixes with the sidebar navigation and Light/Dark appearance work. It is for Windows testing and is not yet a production release.  
-Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
+**V4.1.0 PySide6 interface preview** on the continuous `release/v4-preview` branch. V3.0.3 on `main` remains the stable production baseline.
 
-> This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
+The Qt interface is an initial shell preview, not yet a full replacement for Tkinter. It provides modern sidebar navigation, dashboard cards, theme selection and log viewing. Production actions currently open the existing Tkinter application so the established camera, marker, FFmpeg, NVENC and export workflows remain available without reimplementation.
+
+Install the optional Qt dependency from `Suite Files` with `python -m pip install -r requirements-qt.txt`. The launcher uses Qt when available and falls back to the existing Tkinter entry point when it is not.
+
+**Migration status:** Qt shell created; production workflow integration and end-to-end Windows validation remain outstanding. Do not remove the Tkinter application or treat the Qt shell as feature-complete.
 
 ## What it does
 
