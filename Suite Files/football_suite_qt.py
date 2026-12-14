@@ -342,7 +342,7 @@ class SuiteWindow(QMainWindow):
         logo_preview = QLabel()
         logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logo_preview.setFixedHeight(205)
-        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(280, 205)))
+        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(369, 205)))
         about.addWidget(logo_preview, 0, Qt.AlignmentFlag.AlignHCenter)
         about.addWidget(Card(
             "Application version",
