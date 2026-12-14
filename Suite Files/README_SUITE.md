@@ -1,10 +1,10 @@
-# XbotGo Falcon Video Production Suite
+# XbotGO Football Match Production Suite
 
-This is the application module directory for **Football Match Production Suite V4.1.0 Qt interface preview**. V3.0.3 remains the stable production baseline on `main`. For user instructions and quick start, see the [main README](../README.md).
+This is the application module directory for **XbotGO Football Match Production Suite V4.1.1**. V3.0.3 remains the stable production baseline on `main`. For user instructions and quick start, see the [main README](../README.md).
 
-The V4.1.0 preview adds a PySide6 desktop interface shell. Install its optional dependency with `python -m pip install -r requirements-qt.txt` from the application folder. The main launcher uses the Qt interface when PySide6 is installed and otherwise starts the existing Tkinter production interface.
+V4.1.1 refines the PySide6 desktop shell, applies the XbotGO product identity, improves navigation and theme contrast, and prevents repeated clicks from launching multiple Tkinter workspaces. Install its optional dependency with `python -m pip install -r requirements-qt.txt` from the application folder. The main launcher uses the Qt interface when PySide6 is installed and otherwise starts the existing Tkinter production interface.
 
-**Important:** this first Qt preview does not yet contain the production controls. Its action buttons launch the existing Tkinter application, which continues to perform camera downloads, marker review, clip generation, Combined Highlights and Full Match exports. The existing processing modules and video-generation behaviour have not been rewritten.
+**Migration status:** Qt is still a transitional interface, not full feature parity. Production actions use one shared legacy Tkinter workspace process; repeated clicks no longer start additional copies. Camera downloads, marker review, clip generation, Combined Highlights and Full Match exports still execute in the established production application. The next migration phase is to connect those workflows directly to Qt. The production processing modules and video-generation behaviour remain unchanged.
 
 ## V3.0.3 maintenance candidate
 
