@@ -22,8 +22,12 @@ PROJECT_ROOT = APP_DIR.parent
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
 LEGACY_ENTRY = APP_DIR / "football_suite.py"
 LOG_PATH = APP_DIR / "logs" / "football_suite.log"
+BRANDING_DIR = APP_DIR / "assets" / "branding"
+APP_ICON_PATH = BRANDING_DIR / "xbotgo_app_icon.svg"
+LOGO_MARK_PATH = BRANDING_DIR / "xbotgo_logo_a_mark.svg"
+FULL_LOGO_PATH = BRANDING_DIR / "xbotgo_logo_a.svg"
 APP_NAME = "XbotGO Football Match Production Suite"
-APP_VERSION = "4.1.3"
+APP_VERSION = "4.1.4"
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -66,12 +70,21 @@ THEME_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fi
 
 def svg_pixmap(svg_text, size=24):
     renderer = QSvgRenderer(QByteArray(svg_text.encode("utf-8")))
-    pixmap = QPixmap(size, size)
+    dimensions = size if isinstance(size, QSize) else QSize(size, size)
+    pixmap = QPixmap(dimensions)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     renderer.render(painter)
     painter.end()
     return pixmap
+
+
+def asset_pixmap(path, size=24):
+    try:
+        svg_text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return QPixmap(size, size) if isinstance(size, int) else QPixmap(size)
+    return svg_pixmap(svg_text, size)
 
 
 def read_config():
@@ -94,12 +107,16 @@ class Card(QFrame):
         layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(9)
         head = QHBoxLayout()
-        glyph = QLabel(symbol)
+        glyph = QLabel()
         glyph.setObjectName("cardGlyph")
         glyph.setFixedSize(34, 34)
         glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
         if symbol == "theme":
-            glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color="#477da9"), 28))
+            glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color="#477da9"), 24))
+        elif symbol in NAV_ICON_SVGS:
+            glyph.setPixmap(svg_pixmap(NAV_ICON_SVGS[symbol], 22))
+        else:
+            glyph.setText(symbol)
         heading = QLabel(title)
         heading.setObjectName("cardTitle")
         head.addWidget(glyph)
@@ -119,6 +136,7 @@ class SuiteWindow(QMainWindow):
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
         self.legacy_process = None
         self.setWindowTitle(APP_NAME)
+        self.setWindowIcon(QIcon(asset_pixmap(APP_ICON_PATH, 128)))
         self.setMinimumSize(1050, 700)
         self.resize(1440, 900)
         self._build_shell()
@@ -141,10 +159,11 @@ class SuiteWindow(QMainWindow):
         side.setSpacing(7)
 
         brand = QHBoxLayout()
-        logo = QLabel("▣")
+        logo = QLabel()
         logo.setObjectName("brandIcon")
-        logo.setFixedSize(40, 40)
+        logo.setFixedSize(48, 48)
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo.setPixmap(asset_pixmap(LOGO_MARK_PATH, 44))
         brand_text = QVBoxLayout()
         name = QLabel("XbotGO")
         name.setObjectName("brandName")
@@ -261,9 +280,9 @@ class SuiteWindow(QMainWindow):
         cards = QHBoxLayout()
         cards.setSpacing(14)
         for title, desc, glyph in [
-            ("Camera Download", "Connect to an XbotGo camera and import recordings and sidecar files.", "⇩"),
-            ("Highlight Generation", "Review markers and generate individual highlight clips.", "▤"),
-            ("Full Match Generation", "Export the complete match with the configured profile.", "▣"),
+            ("Camera Download", "Connect to an XbotGo camera and import recordings and sidecar files.", "download"),
+            ("Highlight Generation", "Review markers and generate individual highlight clips.", "scissors"),
+            ("Full Match Generation", "Export the complete match with the configured profile.", "file-video"),
         ]:
             card = Card(title, desc, glyph)
             button = QPushButton("Open existing workspace  →")
@@ -316,20 +335,24 @@ class SuiteWindow(QMainWindow):
             about, "XbotGO Football Match Production Suite",
             "A community-built match production application for XbotGo camera workflows."
         )
+        logo_preview = QLabel()
+        logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(560, 336)))
+        about.addWidget(logo_preview)
         about.addWidget(Card(
             "Application version",
             f"V{APP_VERSION} · PySide6 desktop interface. V3.0.3 on main remains the stable production baseline.",
-            "ⓘ"
+            "info"
         ))
         about.addWidget(Card(
             "Camera validation",
             "XbotGo Falcon is the camera platform used for development and validation. Cameleon compatibility is unverified because that hardware is not available for testing.",
-            "◉"
+            "download"
         ))
         about.addWidget(Card(
             "Production migration",
             "The Qt interface is being connected to the existing production engine in stages. Until a workflow is migrated, the existing Tkinter workspace remains available as a single shared process.",
-            "⚙"
+            "workflow"
         ))
         about.addStretch(1)
 
@@ -344,7 +367,7 @@ class SuiteWindow(QMainWindow):
         combo.currentTextChanged.connect(self.set_theme)
         theme_card.layout().addWidget(combo)
         settings.addWidget(theme_card)
-        config_card = Card("Production settings", "All existing camera, highlight, Combined Highlights and Full Match settings remain managed by the established production application.", "⚙")
+        config_card = Card("Production settings", "All existing camera, highlight, Combined Highlights and Full Match settings remain managed by the established production application.", "settings")
         config_button = QPushButton("Open production settings")
         config_button.setObjectName("secondaryButton")
         config_button.clicked.connect(self.open_legacy_workspace)
@@ -355,7 +378,7 @@ class SuiteWindow(QMainWindow):
         # Logs
         logs = self._scroll_page()
         self._section_title(logs, "Application logs", "Recent activity from the production engine.")
-        log_card = Card("Production log", str(LOG_PATH), "≡")
+        log_card = Card("Production log", str(LOG_PATH), "scroll-text")
         self.log_view = QLabel(self._read_log_tail())
         self.log_view.setObjectName("logText")
         self.log_view.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -427,7 +450,7 @@ class SuiteWindow(QMainWindow):
             QMainWindow, QWidget {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             #sidebar {{ background: {c['sidebar']}; }}
             #sidebar QWidget {{ background: transparent; }}
-            #brandIcon {{ background: #294766; color: white; border-radius: 10px; font-size: 19pt; font-weight: 700; }}
+            #brandIcon {{ background: transparent; border: 0; }}
             #brandName {{ color: white; font-size: 15pt; font-weight: 750; letter-spacing: 1px; }}
             #brandSub {{ background: transparent; color: #9db1cc; font-size: 6.5pt; letter-spacing: 0.7px; }}
             #brandVersion {{ background: transparent; color: #7f96b5; font-size: 6.5pt; font-weight: 700; letter-spacing: 1px; }}
