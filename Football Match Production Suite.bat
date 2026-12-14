@@ -1,5 +1,5 @@
 @echo off
-rem XbotGO V4.1.2 launcher: use the PySide6 interface when installed; retain legacy Tkinter fallback.
+rem XbotGO V4.1.3 launcher: use the PySide6 interface when installed; retain legacy Tkinter fallback.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 if not exist "%APP_DIR%\football_suite.py" (
@@ -39,7 +39,7 @@ if errorlevel 1 (
 pushd "%APP_DIR%"
 python -c "import PySide6" >nul 2>nul
 if not errorlevel 1 (
-  echo Starting XbotGO Football Match Production Suite V4.1.2...
+  echo Starting XbotGO Football Match Production Suite V4.1.3...
   python football_suite_qt.py
 ) else (
   echo PySide6 is not installed. Starting the legacy XbotGO production workspace.
