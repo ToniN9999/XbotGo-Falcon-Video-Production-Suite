@@ -99,3 +99,12 @@ Acceptance: each workflow is tested against known recordings and compared with V
 ## Current status
 
 Planning and source inventory only. The Qt interface has not yet been implemented, and no Qt feature-parity or Windows validation is claimed.
+
+
+## V4.1.1 shell refinement
+
+- Product identity is **XbotGO Football Match Production Suite**; avoid camera-specific branding in the application name.
+- The current hardware validation target is XbotGo Falcon. Cameleon support is a future compatibility goal only and remains unverified.
+- The Qt shell has a dedicated About page, consistent sidebar item heights, corrected transparent sidebar label backgrounds for Light mode, and no duplicate persistent version/footer labels.
+- Transitional production actions share one tracked Tkinter process launched by the current Qt window. Repeated clicks do not start more copies. This is a temporary hand-off, not native Qt integration or a system-wide single-instance guarantee.
+- Next engineering milestone: extract Match Workflow orchestration behind a UI-independent service boundary, then connect it to Qt without changing production algorithms or FFmpeg arguments.
