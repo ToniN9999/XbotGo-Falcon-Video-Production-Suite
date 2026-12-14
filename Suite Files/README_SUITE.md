@@ -1,8 +1,8 @@
 # XbotGO Football Match Production Suite
 
-This is the application module directory for **XbotGO Football Match Production Suite V4.1.3**. V3.0.3 remains the stable production baseline on `main`. For user instructions and quick start, see the [main README](../README.md).
+This is the application module directory for **XbotGO Football Match Production Suite V4.1.4**. V3.0.3 remains the stable production baseline on `main`. For user instructions and quick start, see the [main README](../README.md).
 
-V4.1.3 refines the PySide6 sidebar with uses the exact approved Lucide-style sidebar icons, displays the four-line XbotGO brand hierarchy, uses a split sun/moon Colour theme icon, and limits the Qt session to one legacy Tkinter production workspace. Install its optional dependency with `python -m pip install -r requirements-qt.txt` from the application folder. The main launcher uses the Qt interface when PySide6 is installed and otherwise starts the existing Tkinter production interface.
+V4.1.4 refines the PySide6 sidebar with uses the exact approved Lucide-style sidebar icons, displays the four-line XbotGO brand hierarchy, uses a split sun/moon Colour theme icon, and limits the Qt session to one legacy Tkinter production workspace. Install its optional dependency with `python -m pip install -r requirements-qt.txt` from the application folder. The main launcher uses the Qt interface when PySide6 is installed and otherwise starts the existing Tkinter production interface.
 
 **Migration status:** Qt is still a transitional interface, not full feature parity. Production actions still hand off to the legacy Tkinter workspace. Only one legacy workspace is launched from a Qt session during the migration. Camera downloads, marker review, clip generation, Combined Highlights and Full Match exports still execute in the established production application. The next migration phase is to connect those workflows directly to Qt. The production processing modules and video-generation behaviour remain unchanged.
 
