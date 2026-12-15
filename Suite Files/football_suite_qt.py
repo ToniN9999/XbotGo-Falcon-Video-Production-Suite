@@ -23,9 +23,9 @@ CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
 LEGACY_ENTRY = APP_DIR / "football_suite.py"
 LOG_PATH = APP_DIR / "logs" / "football_suite.log"
 BRANDING_DIR = APP_DIR / "assets" / "branding"
-APP_ICON_PATH = BRANDING_DIR / "xbotgo_app_icon.svg"
-LOGO_MARK_PATH = BRANDING_DIR / "xbotgo_logo_a_mark.svg"
-FULL_LOGO_PATH = BRANDING_DIR / "xbotgo_logo_a.svg"
+APP_ICON_PATH = BRANDING_DIR / "XbotGO_App_Icon.ico"
+LOGO_MARK_PATH = BRANDING_DIR / "XbotGO_App_Icon_512.png"
+FULL_LOGO_PATH = BRANDING_DIR / "XbotGO_About_Logo.png"
 APP_NAME = "XbotGO Football Match Production Suite"
 APP_VERSION = "4.1.6"
 
@@ -80,11 +80,18 @@ def svg_pixmap(svg_text, size=24):
 
 
 def asset_pixmap(path, size=24):
-    try:
-        svg_text = Path(path).read_text(encoding="utf-8")
-    except OSError:
+    pixmap = QPixmap(str(path))
+
+    if pixmap.isNull():
         return QPixmap(size, size) if isinstance(size, int) else QPixmap(size)
-    return svg_pixmap(svg_text, size)
+
+    target_size = QSize(size, size) if isinstance(size, int) else size
+
+    return pixmap.scaled(
+        target_size,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation
+    )
 
 
 def read_config():
@@ -136,7 +143,7 @@ class SuiteWindow(QMainWindow):
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
         self.legacy_process = None
         self.setWindowTitle(APP_NAME)
-        self.setWindowIcon(QIcon(asset_pixmap(APP_ICON_PATH, 128)))
+        self.setWindowIcon(QIcon(str(APP_ICON_PATH)))
         self.setMinimumSize(1050, 700)
         self.resize(1440, 900)
         self._build_shell()

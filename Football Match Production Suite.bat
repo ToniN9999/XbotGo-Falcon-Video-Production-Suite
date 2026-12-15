@@ -39,7 +39,7 @@ if errorlevel 1 (
 pushd "%APP_DIR%"
 python -c "import PySide6" >nul 2>nul
 if not errorlevel 1 (
-  echo Starting XbotGO Football Match Production Suite V4.1.3...
+  echo Starting XbotGO Football Match Production Suite V4.1.6...
   python football_suite_qt.py
 ) else (
   echo PySide6 is not installed. Starting the legacy XbotGO production workspace.
