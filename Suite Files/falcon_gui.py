@@ -76,6 +76,7 @@ class App(ttk.Frame):
         self.root = master.winfo_toplevel()
         super().__init__(master)
         self._icon_images = {}
+        self._icon_color = "#526b84"
         if self._owns_root:
             self.pack(fill="both", expand=True)
         self.destination_provider = destination_provider
@@ -128,9 +129,9 @@ class App(ttk.Frame):
         self.after(100, self._poll)
 
     def _tk_icon(self, name, size=17):
-        key = (name, size)
+        key = (name, size, self._icon_color)
         if key not in self._icon_images:
-            self._icon_images[key] = tk_photo_image(self, name, size=size, color="#526b84")
+            self._icon_images[key] = tk_photo_image(self, name, size=size, color=self._icon_color)
         return self._icon_images[key]
 
     def _icon_button(self, parent, icon_name, **kwargs):
@@ -138,14 +139,37 @@ class App(ttk.Frame):
         if image is not None:
             kwargs["image"] = image
             kwargs["compound"] = "left"
-        return ttk.Button(parent, **kwargs)
+        button = ttk.Button(parent, **kwargs)
+        button._lucide_icon_name = icon_name
+        button._lucide_icon_size = 17
+        return button
 
     def _icon_label(self, parent, text, icon_name, size=17, **kwargs):
         image = self._tk_icon(icon_name, size)
         if image is not None:
             kwargs["image"] = image
             kwargs["compound"] = "left"
-        return ttk.Label(parent, text=text, **kwargs)
+        label = ttk.Label(parent, text=text, **kwargs)
+        label._lucide_icon_name = icon_name
+        label._lucide_icon_size = size
+        return label
+
+    def set_icon_color(self, color):
+        """Refresh embedded downloader icons after the parent suite changes theme."""
+        self._icon_color = color
+        def refresh(widget):
+            name = getattr(widget, "_lucide_icon_name", None)
+            size = getattr(widget, "_lucide_icon_size", 17)
+            if name:
+                image = self._tk_icon(name, size)
+                if image is not None:
+                    try:
+                        widget.configure(image=image, compound="left")
+                    except tk.TclError:
+                        pass
+            for child in widget.winfo_children():
+                refresh(child)
+        refresh(self)
 
     # ------------------------------------------------------------------ UI
     def _build(self):
