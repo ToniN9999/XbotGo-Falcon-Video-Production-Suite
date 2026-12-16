@@ -11,6 +11,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QSize, QByteArray
 from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor
 from PySide6.QtSvg import QSvgRenderer
+from lucide_icons import LUCIDE_ICONS, icon_svg
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
@@ -52,20 +53,6 @@ DARK = {
     "sidebar": "#0b1428", "sidebar_text": "#dbe5f5", "accent": "#78a9d4",
     "accent_soft": "#263d56", "success": "#5fc69a"
 }
-
-
-NAV_ICON_SVGS = {
-    "workflow": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><circle cx="18" cy="6" r="3"/><path d="M9 6h3a3 3 0 0 1 3 3v3a3 3 0 0 0 3 3"/><path d="M12 12v3a3 3 0 0 1-3 3H6"/></svg>',
-    "download": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>',
-    "scissors": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.1 8.1 12.4 12.4"/><path d="m14 6 6-6"/><path d="m8.1 15.9 4.2-4.2"/></svg>',
-    "file-video": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 11 5 3-5 3z"/></svg>',
-    "scan-search": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="10.5" cy="10.5" r="4"/><path d="m14 14 4 4"/></svg>',
-    "settings": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 4l2.3-.2 1.1 2 2.1 1-.2 2.3 1.2 2-1.2 2 .2 2.3-2.1 1-1.1 2-2.3-.2-2 1.2-2-1.2-2.3.2-1.1-2-2.1-1 .2-2.3-1.2-2 1.2-2-.2-2.3 2.1-1 1.1-2L10 4z"/><circle cx="12" cy="12" r="3"/></svg>',
-    "scroll-text": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2h2z"/><path d="M4 7a2 2 0 0 1 2-2h2v14a2 2 0 0 1-4 0z"/><path d="M11 9h6M11 13h6M11 17h4"/></svg>',
-    "info": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dbe5f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
-}
-
-THEME_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
 
 
 def svg_pixmap(svg_text, size=24):
@@ -118,10 +105,9 @@ class Card(QFrame):
         glyph.setObjectName("cardGlyph")
         glyph.setFixedSize(42, 42)
         glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        if symbol == "theme":
-            glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color="#477da9"), 28))
-        elif symbol in NAV_ICON_SVGS:
-            glyph.setPixmap(svg_pixmap(NAV_ICON_SVGS[symbol], 28))
+        icon_name = "sun-moon" if symbol == "theme" else symbol
+        if icon_name in LUCIDE_ICONS:
+            glyph.setPixmap(svg_pixmap(icon_svg(icon_name, color="#dbe5f5"), 28))
         else:
             glyph.setText(symbol)
         heading = QLabel(title)
@@ -201,7 +187,7 @@ class SuiteWindow(QMainWindow):
                 button.setObjectName("navButton")
                 button.setFixedHeight(42)
                 button.setIcon(self._navigation_icon(icon_key))
-                button.setIconSize(QSize(20, 20))
+                button.setIconSize(QSize(22, 22))
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
                 button.setCheckable(True)
                 button.clicked.connect(lambda checked=False, page=title: self.navigate(page))
@@ -225,8 +211,10 @@ class SuiteWindow(QMainWindow):
         title_stack.addWidget(self.header_title)
         title_stack.addWidget(self.header_subtitle)
         header.addLayout(title_stack, 1)
-        self.workspace_button = QPushButton("Open existing production workspace  ↗")
+        self.workspace_button = QPushButton("Open existing production workspace")
         self.workspace_button.setObjectName("primaryButton")
+        self.workspace_button.setIcon(self._navigation_icon("external-link"))
+        self.workspace_button.setIconSize(QSize(18, 18))
         self.workspace_button.clicked.connect(self.open_legacy_workspace)
         header.addWidget(self.workspace_button)
         content_layout.addLayout(header)
@@ -245,10 +233,9 @@ class SuiteWindow(QMainWindow):
         root_layout.addWidget(content_wrap, 1)
 
     def _navigation_icon(self, key):
-        svg = NAV_ICON_SVGS.get(key)
-        if not svg:
+        if key not in LUCIDE_ICONS:
             return QIcon()
-        return QIcon(svg_pixmap(svg, 24))
+        return QIcon(svg_pixmap(icon_svg(key, color="#dbe5f5", stroke_width=2.0), 26))
 
     def _scroll_page(self):
         scroll = QScrollArea()
@@ -263,9 +250,30 @@ class SuiteWindow(QMainWindow):
         return layout
 
     def _section_title(self, layout, title, subtitle=None):
+        section_icons = {
+            "Start production": "workflow",
+            "Match workflow": "workflow",
+            "Import match footage": "download",
+            "Create individual clips": "scissors",
+            "Render complete footage": "file-video",
+            "Choose thumbnail frames": "scan-search",
+            "XbotGO Football Match Production Suite": "info",
+            "Appearance": "sun-moon",
+            "Application logs": "scroll-text",
+        }
+        heading_row = QHBoxLayout()
+        heading_row.setSpacing(9)
+        icon_name = section_icons.get(title)
+        if icon_name:
+            glyph = QLabel()
+            glyph.setFixedSize(27, 27)
+            glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            glyph.setPixmap(svg_pixmap(icon_svg(icon_name, color=self.colors["accent"]), 24))
+            heading_row.addWidget(glyph)
         heading = QLabel(title)
         heading.setObjectName("sectionTitle")
-        layout.addWidget(heading)
+        heading_row.addWidget(heading, 1)
+        layout.addLayout(heading_row)
         if subtitle:
             detail = QLabel(subtitle)
             detail.setObjectName("muted")
@@ -276,6 +284,8 @@ class SuiteWindow(QMainWindow):
         card = Card(title, description, symbol)
         action = QPushButton(button_text)
         action.setObjectName("secondaryButton")
+        action.setIcon(self._navigation_icon("external-link"))
+        action.setIconSize(QSize(17, 17))
         action.clicked.connect(self.open_legacy_workspace)
         card.layout().addWidget(action)
         layout.addWidget(card)
@@ -292,8 +302,10 @@ class SuiteWindow(QMainWindow):
             ("Full Match Generation", "Export the complete match with the configured profile.", "file-video"),
         ]:
             card = Card(title, desc, glyph)
-            button = QPushButton("Open existing workspace  →")
+            button = QPushButton("Open existing workspace")
             button.setObjectName("secondaryButton")
+            button.setIcon(self._navigation_icon("external-link"))
+            button.setIconSize(QSize(17, 17))
             button.clicked.connect(self.open_legacy_workspace)
             card.layout().addWidget(button)
             cards.addWidget(card, 1)
@@ -301,12 +313,12 @@ class SuiteWindow(QMainWindow):
         self._section_title(layout, "Match workflow", "Follow the existing production sequence without changing how exports are made.")
         flow = QHBoxLayout()
         flow.setSpacing(12)
-        for number, title, desc in [
-            ("01", "Recording & markers", "Select footage and review marker data."),
-            ("02", "Combined highlights", "Generate clips and assemble the highlight reel."),
-            ("03", "Full match", "Optionally render the complete recording."),
+        for icon_name, title, desc in [
+            ("video", "Recording & markers", "Select footage and review marker data."),
+            ("film", "Combined highlights", "Generate clips and assemble the highlight reel."),
+            ("file-video", "Full match", "Optionally render the complete recording."),
         ]:
-            card = Card(title, desc, number)
+            card = Card(title, desc, icon_name)
             flow.addWidget(card, 1)
         layout.addLayout(flow)
         note = QFrame()
@@ -382,6 +394,8 @@ class SuiteWindow(QMainWindow):
         config_card = Card("Production settings", "All existing camera, highlight, Combined Highlights and Full Match settings remain managed by the established production application.", "settings")
         config_button = QPushButton("Open production settings")
         config_button.setObjectName("secondaryButton")
+        config_button.setIcon(self._navigation_icon("settings"))
+        config_button.setIconSize(QSize(17, 17))
         config_button.clicked.connect(self.open_legacy_workspace)
         config_card.layout().addWidget(config_button)
         settings.addWidget(config_card)
@@ -398,6 +412,8 @@ class SuiteWindow(QMainWindow):
         log_card.layout().addWidget(self.log_view)
         refresh = QPushButton("Refresh logs")
         refresh.setObjectName("secondaryButton")
+        refresh.setIcon(self._navigation_icon("refresh-cw"))
+        refresh.setIconSize(QSize(17, 17))
         refresh.clicked.connect(lambda: self.log_view.setText(self._read_log_tail()))
         log_card.layout().addWidget(refresh)
         logs.addWidget(log_card)
@@ -457,7 +473,7 @@ class SuiteWindow(QMainWindow):
     def _apply_theme(self):
         c = self.colors
         if hasattr(self, "theme_card_glyph") and self.theme_card_glyph is not None:
-            self.theme_card_glyph.setPixmap(svg_pixmap(THEME_ICON_SVG.format(color=c["accent"]), 30))
+            self.theme_card_glyph.setPixmap(svg_pixmap(icon_svg("sun-moon", color=c["accent"], stroke_width=2.0), 30))
         self.setStyleSheet(f"""
             QMainWindow, QWidget {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             #sidebar {{ background: {c['sidebar']}; }}
