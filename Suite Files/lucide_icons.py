@@ -114,10 +114,10 @@ def icon_for_label(label: str) -> str | None:
         return "camera"
     if "marker" in text:
         return "scan-search"
-    if "clip" in text or "highlight" in text:
-        return "scissors"
     if "combined" in text:
         return "film"
+    if "clip" in text or "highlight" in text:
+        return "scissors"
     if "full match" in text:
         return "file-video"
     if "thumbnail" in text or "jpg" in text or "image" in text:
