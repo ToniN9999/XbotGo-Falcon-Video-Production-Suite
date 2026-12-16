@@ -5,6 +5,7 @@ import importlib.util, json, os, subprocess, sys, threading, shutil, time, tempf
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
+from lucide_icons import icon_for_label, tk_photo_image
 
 APP_DIR = Path(__file__).resolve().parent
 # In the distributable layout, the launcher and per-user config stay in the
@@ -12,7 +13,7 @@ APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "suite files" else APP_DIR
 ROOT = APP_DIR  # Internal Python modules and tools live beside this file.
 CONFIG_PATH = PROJECT_ROOT / "football_suite_config.json"
-APP_VERSION = "4.0.2"
+APP_VERSION = "4.1.7"
 LOCAL_FFMPEG_BIN = APP_DIR / "tools" / "ffmpeg" / "bin"
 if LOCAL_FFMPEG_BIN.is_dir():
     os.environ["PATH"] = str(LOCAL_FFMPEG_BIN) + os.pathsep + os.environ.get("PATH", "")
@@ -130,6 +131,7 @@ def workflow_mousewheel_units(delta):
 class Suite(tk.Tk):
     def __init__(self):
         super().__init__()
+        self._tk_icon_images = {}
         self.title(f"XbotGO Football Match Production Suite — Legacy workspace v{APP_VERSION}")
         self.log_path = APP_DIR / "logs" / "football_suite.log"
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -235,6 +237,37 @@ class Suite(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._on_app_close)
         self._workflow_refresh()
 
+    def _tk_icon(self, name, size=17):
+        if not name:
+            return None
+        theme = self.ui_theme.get().strip().title() if hasattr(self, "ui_theme") else "Light"
+        color = "#dbe5f5" if theme == "Dark" else "#405b78"
+        cache_key = (name, size, color)
+        if cache_key not in self._tk_icon_images:
+            self._tk_icon_images[cache_key] = tk_photo_image(self, name, size=size, color=color)
+        return self._tk_icon_images[cache_key]
+
+    def _icon_button(self, parent, **kwargs):
+        """Create a normal ttk button with a shared Lucide icon when available."""
+        text = kwargs.get("text", "")
+        icon_name = kwargs.pop("icon", None) or icon_for_label(text)
+        image = self._tk_icon(icon_name, 17) if icon_name else None
+        if image is not None:
+            kwargs["image"] = image
+            kwargs.setdefault("compound", "left")
+        return ttk.Button(parent, **kwargs)
+
+    def _icon_label(self, parent, text, icon_name, size=20, **kwargs):
+        image = self._tk_icon(icon_name, size)
+        if image is not None:
+            kwargs["image"] = image
+            kwargs["compound"] = "left"
+        return ttk.Label(parent, text=text, **kwargs)
+
+    def _tab_icon_options(self, icon_name):
+        image = self._tk_icon(icon_name, 18)
+        return {"image": image, "compound": "left"} if image is not None else {}
+
     def _build(self):
         style=ttk.Style(self)
         style.configure("TLabelframe.Label",font=("Segoe UI",10,"bold"))
@@ -274,12 +307,32 @@ class Suite(tk.Tk):
         ]
         self.nav_buttons={}
         for label,page in nav_specs:
-            button=ttk.Button(sidebar,text=label,style="Nav.TButton",command=lambda p=page:self._select_main_page(p))
+            icon_name = {
+                "Match Workflow": "workflow",
+                "Camera Download": "download",
+                "Highlight Generation": "scissors",
+                "Full Match Generation": "file-video",
+                "Thumbnail Frame Picker": "scan-search",
+                "Info & Help": "info",
+                "Settings": "settings",
+                "Logs": "scroll-text",
+            }.get(label)
+            button=self._icon_button(sidebar,text=label,icon=icon_name,style="Nav.TButton",command=lambda p=page:self._select_main_page(p))
             button.pack(fill="x",pady=2)
             self.nav_buttons[str(page)]=button
         ttk.Label(sidebar,text="APPLICATION",style="SidebarMuted.TLabel",font=("Segoe UI",8,"bold")).pack(anchor="w",padx=9,pady=(22,5))
         for label,page in (("Info & Help",self.info_page),("Settings",self.settings_page),("Logs",self.logs_page)):
-            button=ttk.Button(sidebar,text=label,style="Nav.TButton",command=lambda p=page:self._select_main_page(p))
+            icon_name = {
+                "Match Workflow": "workflow",
+                "Camera Download": "download",
+                "Highlight Generation": "scissors",
+                "Full Match Generation": "file-video",
+                "Thumbnail Frame Picker": "scan-search",
+                "Info & Help": "info",
+                "Settings": "settings",
+                "Logs": "scroll-text",
+            }.get(label)
+            button=self._icon_button(sidebar,text=label,icon=icon_name,style="Nav.TButton",command=lambda p=page:self._select_main_page(p))
             button.pack(fill="x",pady=2)
             self.nav_buttons[str(page)]=button
         self._build_info_tab(self.info_page)
@@ -377,14 +430,27 @@ class Suite(tk.Tk):
                 recolour(child)
         recolour(self)
 
-    @staticmethod
-    def _add_page_heading(parent, title, subtitle):
-        """Use one consistent page-title treatment across functional tabs."""
-        ttk.Label(parent, text=title, font=("Segoe UI", 14, "bold")).pack(anchor="w", pady=(0, 5))
+    def _add_page_heading(self, parent, title, subtitle):
+        """Use a shared Lucide icon and consistent title treatment on each page."""
+        heading_icons = {
+            "Match Workflow": "workflow",
+            "Camera Download": "download",
+            "Highlight Generation": "scissors",
+            "Full Match Generation": "file-video",
+            "Thumbnail Frame Picker": "scan-search",
+            "Logs": "scroll-text",
+        }
+        row = ttk.Frame(parent)
+        row.pack(anchor="w", fill="x", pady=(0, 5))
+        icon_name = heading_icons.get(title)
+        if icon_name:
+            self._icon_label(row, "", icon_name, size=23).pack(side="left", padx=(0, 8))
+        ttk.Label(row, text=title, font=("Segoe UI", 14, "bold")).pack(side="left", anchor="w")
         ttk.Label(parent, text=subtitle, wraplength=1120, foreground="#444").pack(anchor="w", pady=(0, 10))
 
     def _build_info_tab(self, info):
-        ttk.Label(info,text="Football Match Production Suite – Quick Guide",font=("Segoe UI",15,"bold")).pack(anchor="w",pady=(0,10))
+        self._icon_label(info, "Football Match Production Suite – Quick Guide", "book-open", size=25,
+                         font=("Segoe UI",15,"bold")).pack(anchor="w",pady=(0,10))
         sections=[
             ("2. Match Workflow","Use Match Workflow as the main production workspace. It brings the production stages together while the individual tabs remain available so you can redo, adjust or troubleshoot any part independently."),
             ("3. Camera Download","Choose the recording destination and match folder name, then use the downloader embedded on this tab to discover the Falcon, list recordings and download the selected or missing files. The MP4 and Falcon sidecar files are stored in the match folder's Raw Files directory. Camera scan preferences are in Settings → Camera Download."),
@@ -397,7 +463,14 @@ class Suite(tk.Tk):
             ("Full Match quality modes","Original Quality preserves the Falcon video stream where compatible. YouTube Optimised uses NVDEC/NVENC where available and prepares a 4K, 30 fps, Rec.709 SDR H.264 MP4 with Fast Start. The export is re-encoded and is lossy."),
         ]
         for heading,body in sections:
-            ttk.Label(info,text=heading,font=("Segoe UI",11,"bold")).pack(anchor="w",pady=(7,2))
+            icon_name = ("download" if "Camera" in heading else
+                         "scissors" if "Highlight" in heading else
+                         "file-video" if "Full Match" in heading else
+                         "scan-search" if "Thumbnail" in heading else
+                         "settings" if "Settings" in heading else
+                         "scroll-text" if "Logs" in heading else "info")
+            self._icon_label(info, heading, icon_name, size=18,
+                             font=("Segoe UI",11,"bold")).pack(anchor="w",pady=(7,2))
             ttk.Label(info,text=body,wraplength=1120,justify="left").pack(anchor="w",pady=(0,4))
 
     def _build_workflow_tab(self, page):
@@ -521,7 +594,7 @@ class Suite(tk.Tk):
             row=0,column=2,sticky="w",padx=(12,6),pady=3
         )
         ttk.Entry(match_box,textvariable=self.video_base_name).grid(row=0,column=3,sticky="ew",pady=3)
-        ttk.Button(match_box,text="Browse…",command=self._browse_workflow_video).grid(
+        self._icon_button(match_box,text="Browse…",command=self._browse_workflow_video).grid(
             row=0,column=4,sticky="e",padx=(8,2),pady=3
         )
         self.workflow_filename_preview=tk.StringVar(
@@ -533,8 +606,9 @@ class Suite(tk.Tk):
 
         section=ttk.Frame(content)
         section.pack(fill="x",pady=(0,4))
-        ttk.Label(section,text="Production workspace",font=("Segoe UI",11,"bold")).pack(side="left")
-        ttk.Button(section,text="Refresh status",command=self._workflow_refresh).pack(side="right")
+        self._icon_label(section,"Production workspace","workflow",size=18,
+                         font=("Segoe UI",11,"bold")).pack(side="left")
+        self._icon_button(section,text="Refresh status",command=self._workflow_refresh).pack(side="right")
 
         self.workflow_stage_status={}
         self.workflow_stage_detail={}
@@ -554,42 +628,42 @@ class Suite(tk.Tk):
         recording.pack(fill="x",pady=(0,6))
         row=ttk.Frame(recording)
         row.pack(fill="x")
-        ttk.Label(row,text="Recording",font=("Segoe UI",9,"bold")).pack(side="left")
+        self._icon_label(row,"Recording","video",size=16,font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["download"]=tk.StringVar(value="Not checked")
         ttk.Label(row,textvariable=self.workflow_stage_status["download"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["download"]=tk.StringVar(value="")
         ttk.Label(recording,textvariable=self.workflow_stage_detail["download"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
         row=ttk.Frame(recording)
         row.pack(fill="x")
-        ttk.Label(row,text="Markers",font=("Segoe UI",9,"bold")).pack(side="left")
+        self._icon_label(row,"Markers","scan-search",size=16,font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["markers"]=tk.StringVar(value="Not checked")
         ttk.Label(row,textvariable=self.workflow_stage_status["markers"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["markers"]=tk.StringVar(value="")
         ttk.Label(recording,textvariable=self.workflow_stage_detail["markers"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
         actions=ttk.Frame(recording)
         actions.pack(fill="x",pady=(2,0))
-        self.workflow_stage_buttons["download"]=ttk.Button(actions,text="Open Camera Download",command=self._workflow_open_camera)
+        self.workflow_stage_buttons["download"]=self._icon_button(actions,text="Open Camera Download",command=self._workflow_open_camera)
         self.workflow_stage_buttons["download"].pack(side="left")
-        self.workflow_stage_buttons["markers"]=ttk.Button(actions,text="Review markers",command=self._workflow_review_markers)
+        self.workflow_stage_buttons["markers"]=self._icon_button(actions,text="Review markers",command=self._workflow_review_markers)
         self.workflow_stage_buttons["markers"].pack(side="left",padx=(7,0))
 
         combined=ttk.LabelFrame(left,text="2. Combined Highlights",padding=(9,7))
         combined.pack(fill="both",expand=True,pady=(6,0))
         row=ttk.Frame(combined)
         row.pack(fill="x")
-        ttk.Label(row,text="Individual clips",font=("Segoe UI",9,"bold")).pack(side="left")
+        self._icon_label(row,"Individual clips","scissors",size=16,font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["clips"]=tk.StringVar(value="Not checked")
         ttk.Label(row,textvariable=self.workflow_stage_status["clips"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["clips"]=tk.StringVar(value="")
         ttk.Label(combined,textvariable=self.workflow_stage_detail["clips"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,3))
         row=ttk.Frame(combined)
         row.pack(fill="x")
-        ttk.Label(row,text="Combined video",font=("Segoe UI",9,"bold")).pack(side="left")
+        self._icon_label(row,"Combined video","film",size=16,font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["combined"]=tk.StringVar(value="Not checked")
         ttk.Label(row,textvariable=self.workflow_stage_status["combined"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["combined"]=tk.StringVar(value="")
         ttk.Label(combined,textvariable=self.workflow_stage_detail["combined"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
-        self.workflow_create_combined_btn=ttk.Button(combined,text="Create Combined Highlights",command=self._workflow_export_combined)
+        self.workflow_create_combined_btn=self._icon_button(combined,text="Create Combined Highlights",command=self._workflow_export_combined)
         self.workflow_create_combined_btn.pack(anchor="w",pady=(0,4))
 
         ttk.Label(combined,text="Individual clip generation").pack(anchor="w")
@@ -599,7 +673,7 @@ class Suite(tk.Tk):
         ttk.Label(timing,textvariable=self.clip_elapsed).pack(side="left")
         ttk.Label(timing,textvariable=self.clip_eta).pack(side="right")
         ttk.Label(combined,textvariable=self.clip_status,wraplength=700).pack(anchor="w",pady=(1,2))
-        self.workflow_stop_clips_btn=ttk.Button(combined,text="Stop clip generation",command=self._stop_clip_generation,state="disabled")
+        self.workflow_stop_clips_btn=self._icon_button(combined,text="Stop clip generation",command=self._stop_clip_generation,state="disabled")
         self.workflow_stop_clips_btn.pack(anchor="w",pady=(0,4))
 
         ttk.Label(combined,text="Combined export").pack(anchor="w")
@@ -609,19 +683,19 @@ class Suite(tk.Tk):
         ttk.Label(timing,textvariable=self.export_elapsed).pack(side="left")
         ttk.Label(timing,textvariable=self.export_eta).pack(side="right")
         ttk.Label(combined,textvariable=self.export_status,wraplength=700).pack(anchor="w",pady=(1,2))
-        self.workflow_stop_export_btn=ttk.Button(combined,text="Stop combined export",command=self._stop_combined_export,state="disabled")
+        self.workflow_stop_export_btn=self._icon_button(combined,text="Stop combined export",command=self._stop_combined_export,state="disabled")
         self.workflow_stop_export_btn.pack(anchor="w")
 
         full=ttk.LabelFrame(right,text="3. Full Match",padding=(9,7))
         full.pack(fill="x",pady=(0,6))
         row=ttk.Frame(full)
         row.pack(fill="x")
-        ttk.Label(row,text="Full Match export",font=("Segoe UI",9,"bold")).pack(side="left")
+        self._icon_label(row,"Full Match export","file-video",size=16,font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["full"]=tk.StringVar(value="Not checked")
         ttk.Label(row,textvariable=self.workflow_stage_status["full"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["full"]=tk.StringVar(value="")
         ttk.Label(full,textvariable=self.workflow_stage_detail["full"],wraplength=700,foreground="#555").pack(anchor="w",pady=(1,4))
-        self.workflow_full_export_btn=ttk.Button(full,text="Export Full Match",command=self._workflow_export_full)
+        self.workflow_full_export_btn=self._icon_button(full,text="Export Full Match",command=self._workflow_export_full)
         self.workflow_full_export_btn.pack(anchor="w",pady=(0,4))
         ttk.Progressbar(full,maximum=100,variable=self.full_progress,length=430).pack(anchor="w",pady=(2,1))
         full_timing=ttk.Frame(full)
@@ -632,20 +706,20 @@ class Suite(tk.Tk):
         ttk.Label(full,textvariable=self.workflow_full_percent,font=("Segoe UI",9,"bold")).pack(anchor="e")
         ttk.Label(full,textvariable=self.full_status,wraplength=700).pack(anchor="w",pady=(1,2))
         ttk.Label(full,textvariable=self.full_detail,wraplength=700,foreground="#555").pack(anchor="w",pady=(0,3))
-        self.workflow_stop_full_btn=ttk.Button(full,text="Stop Full Match",command=self._stop_full_match,state="disabled")
+        self.workflow_stop_full_btn=self._icon_button(full,text="Stop Full Match",command=self._stop_full_match,state="disabled")
         self.workflow_stop_full_btn.pack(anchor="w")
 
         review=ttk.LabelFrame(right,text="4. Review outputs",padding=(9,7))
         review.pack(fill="both",expand=True,pady=(6,0))
         row=ttk.Frame(review)
         row.pack(fill="x")
-        ttk.Label(row,text="Match folder",font=("Segoe UI",9,"bold")).pack(side="left")
+        self._icon_label(row,"Match folder","folder-open",size=16,font=("Segoe UI",9,"bold")).pack(side="left")
         self.workflow_stage_status["review"]=tk.StringVar(value="Not checked")
         ttk.Label(row,textvariable=self.workflow_stage_status["review"],font=("Segoe UI",9,"bold")).pack(side="right")
         self.workflow_stage_detail["review"]=tk.StringVar(value="")
         ttk.Label(review,textvariable=self.workflow_stage_detail["review"],wraplength=700,foreground="#555").pack(anchor="w",pady=(2,5))
         ttk.Label(review,text="Open the match folder to inspect the generated clips, Combined Highlights, Full Match and thumbnail files.",wraplength=700).pack(anchor="w",pady=(0,6))
-        self.workflow_stage_buttons["review"]=ttk.Button(review,text="Open match folder",command=self._workflow_open_match_folder)
+        self.workflow_stage_buttons["review"]=self._icon_button(review,text="Open match folder",command=self._workflow_open_match_folder)
         self.workflow_stage_buttons["review"].pack(anchor="w")
 
     def _build_workflow_settings_tab(self,parent):
@@ -687,7 +761,7 @@ class Suite(tk.Tk):
                  "the automatic follow-on after you press Create Combined Highlights.",
             wraplength=1100,foreground="#555"
         ).pack(anchor="w",pady=(5,8))
-        ttk.Button(
+        self._icon_button(
             parent,text="Save Workflow settings",command=self._save_workflow_settings
         ).pack(anchor="w",pady=(0,4))
     def _save_workflow_settings(self):
@@ -923,14 +997,14 @@ class Suite(tk.Tk):
         footer=ttk.Frame(cam)
         footer.pack(side="bottom",fill="x",pady=(6,0))
         ttk.Separator(footer).pack(fill="x",pady=(0,5))
-        ttk.Button(
+        self._icon_button(
             footer,text="← Back to Match Workflow",
             command=lambda:self._select_main_page(self.workflow_page)
         ).pack(side="right")
 
         heading=ttk.Frame(cam)
         heading.pack(fill="x")
-        ttk.Label(heading,text="Camera Download",font=("Segoe UI",14,"bold")).pack(side="left",anchor="w")
+        self._icon_label(heading,"Camera Download","download",size=23,font=("Segoe UI",14,"bold")).pack(side="left",anchor="w")
         ttk.Label(
             cam,
             text="Connect to your XbotGo Falcon, find recordings and download them to your match folder.",
@@ -943,7 +1017,7 @@ class Suite(tk.Tk):
         controls.columnconfigure(4,weight=2)
         ttk.Label(controls,text="Save under").grid(row=0,column=0,sticky="w",padx=(2,5),pady=3)
         ttk.Entry(controls,textvariable=self.dest).grid(row=0,column=1,sticky="ew",pady=3)
-        ttk.Button(controls,text="Browse…",command=self._browse_dest).grid(row=0,column=2,padx=(5,12),pady=3)
+        self._icon_button(controls,text="Browse…",command=self._browse_dest).grid(row=0,column=2,padx=(5,12),pady=3)
         ttk.Label(controls,text="Match folder").grid(row=0,column=3,sticky="w",padx=(2,5),pady=3)
         ttk.Entry(controls,textvariable=self.match_name).grid(row=0,column=4,sticky="ew",pady=3)
         self.folder_label=ttk.Label(
@@ -988,7 +1062,7 @@ class Suite(tk.Tk):
         ttk.Label(hi,text="Select a downloaded Falcon recording (.mp4)",font=("Segoe UI",10,"bold")).pack(anchor="w")
         row=ttk.Frame(hi); row.pack(fill="x",pady=(5,6))
         ttk.Entry(row,textvariable=self.video).pack(side="left",fill="x",expand=True)
-        ttk.Button(row,text="Browse…",command=self._browse_video).pack(side="left",padx=8)
+        self._icon_button(row,text="Browse…",command=self._browse_video).pack(side="left",padx=8)
 
         name_row=ttk.Frame(hi); name_row.pack(fill="x",pady=(0,6))
         ttk.Label(name_row,text="Match / Video name").pack(side="left")
@@ -997,15 +1071,15 @@ class Suite(tk.Tk):
         ttk.Label(hi,textvariable=self.highlight_filename_preview,foreground="#555").pack(anchor="w",pady=(0,4))
 
         ttk.Separator(hi).pack(fill="x",pady=6)
-        ttk.Label(hi,text="Create marker-based highlight clips",font=("Segoe UI",10,"bold")).pack(anchor="w")
+        self._icon_label(hi,"Create marker-based highlight clips","scissors",size=18,font=("Segoe UI",10,"bold")).pack(anchor="w")
         ttk.Label(hi,text="Clips are written to the configured Highlights Clips folder.").pack(anchor="w")
         action_row=ttk.Frame(hi); action_row.pack(fill="x",pady=7)
-        ttk.Button(action_row,text="Preview planned highlights",command=self._preview_highlights).pack(side="left")
-        ttk.Button(action_row,text="Play selected preview",command=self._play_highlight_preview).pack(side="left",padx=8)
-        ttk.Button(action_row,text="Edit marker points…",command=self._edit_marker_points).pack(side="left",padx=8)
-        self.make_btn=ttk.Button(action_row,text="Create highlight clips",command=self._make_highlights)
+        self._icon_button(action_row,text="Preview planned highlights",command=self._preview_highlights).pack(side="left")
+        self._icon_button(action_row,text="Play selected preview",command=self._play_highlight_preview).pack(side="left",padx=8)
+        self._icon_button(action_row,text="Edit marker points…",command=self._edit_marker_points).pack(side="left",padx=8)
+        self.make_btn=self._icon_button(action_row,text="Create highlight clips",command=self._make_highlights)
         self.make_btn.pack(side="left")
-        self.stop_clip_btn=ttk.Button(action_row,text="Stop clips",command=self._stop_clip_generation,state="disabled")
+        self.stop_clip_btn=self._icon_button(action_row,text="Stop clips",command=self._stop_clip_generation,state="disabled")
         self.stop_clip_btn.pack(side="left",padx=(8,0))
         ttk.Label(hi,text="Planned clips (preview before generating)").pack(anchor="w",pady=(3,2))
         self.preview_tree=ttk.Treeview(hi,columns=("number","start","end","markers"),show="headings",height=6)
@@ -1025,12 +1099,12 @@ class Suite(tk.Tk):
         ttk.Label(clip_timing,textvariable=self.clip_eta).pack(side="right")
         ttk.Label(hi,textvariable=self.clip_status,wraplength=1100).pack(anchor="w",pady=(4,2))
         ttk.Separator(hi).pack(fill="x",pady=7)
-        ttk.Label(hi,text="Combined Highlights",font=("Segoe UI",10,"bold")).pack(anchor="w")
+        self._icon_label(hi,"Combined Highlights","film",size=18,font=("Segoe UI",10,"bold")).pack(anchor="w")
         ttk.Label(hi,text="Exports the generated individual clips using the shared Match / Video name above.").pack(anchor="w",pady=2)
         export_row=ttk.Frame(hi); export_row.pack(fill="x",pady=3)
-        self.export_btn=ttk.Button(export_row,text="Export combined highlights",command=self._export_combined)
+        self.export_btn=self._icon_button(export_row,text="Export combined highlights",command=self._export_combined)
         self.export_btn.pack(side="left")
-        self.stop_export_btn=ttk.Button(export_row,text="Stop highlights",command=self._stop_combined_export,state="disabled")
+        self.stop_export_btn=self._icon_button(export_row,text="Stop highlights",command=self._stop_combined_export,state="disabled")
         self.stop_export_btn.pack(side="left",padx=8)
         ttk.Progressbar(hi,maximum=100,variable=self.export_progress).pack(fill="x",pady=4)
         export_timing=ttk.Frame(hi); export_timing.pack(fill="x")
@@ -1041,13 +1115,13 @@ class Suite(tk.Tk):
         self._update_filename_preview()
 
     def _build_full_match_tab(self, prod):
-        ttk.Label(prod,text="Full Match Generation",font=("Segoe UI",14,"bold")).pack(anchor="w",pady=(0,6))
+        self._icon_label(prod,"Full Match Generation","file-video",size=23,font=("Segoe UI",14,"bold")).pack(anchor="w",pady=(0,6))
         ttk.Label(prod,text="Choose a Falcon recording and Match / Video name specifically for this Full Match export.",wraplength=1100).pack(anchor="w",pady=(0,10))
 
         ttk.Label(prod,text="Select a downloaded Falcon recording (.mp4)",font=("Segoe UI",10,"bold")).pack(anchor="w")
         source_row=ttk.Frame(prod); source_row.pack(fill="x",pady=(5,8))
         ttk.Entry(source_row,textvariable=self.full_video).pack(side="left",fill="x",expand=True)
-        ttk.Button(source_row,text="Browse…",command=self._browse_full_video).pack(side="left",padx=8)
+        self._icon_button(source_row,text="Browse…",command=self._browse_full_video).pack(side="left",padx=8)
 
         ttk.Label(prod,text="Match / Video name",font=("Segoe UI",10,"bold")).pack(anchor="w")
         ttk.Entry(prod,textvariable=self.full_video_base_name).pack(fill="x",pady=(5,3))
@@ -1061,9 +1135,9 @@ class Suite(tk.Tk):
         ttk.Label(prod,text="Full Match export",font=("Segoe UI",12,"bold")).pack(anchor="w")
         ttk.Label(prod,text="Configure intros, outro, audio and output quality in Settings → Full Match Generation.",wraplength=1100).pack(anchor="w",pady=(4,8))
         full_action_row=ttk.Frame(prod); full_action_row.pack(anchor="w",fill="x",pady=5)
-        self.full_export_btn=ttk.Button(full_action_row,text="Export Full Match",command=self._export_full_match)
+        self.full_export_btn=self._icon_button(full_action_row,text="Export Full Match",command=self._export_full_match)
         self.full_export_btn.pack(side="left")
-        self.full_stop_btn=ttk.Button(full_action_row,text="Stop Full Match",command=self._stop_full_match,state="disabled")
+        self.full_stop_btn=self._icon_button(full_action_row,text="Stop Full Match",command=self._stop_full_match,state="disabled")
         self.full_stop_btn.pack(side="left",padx=8)
         self.full_percent_label=ttk.Label(prod,text="0%",font=("Segoe UI",11,"bold")); self.full_percent_label.pack(anchor="e")
         self.full_progressbar=ttk.Progressbar(prod,maximum=100,variable=self.full_progress,mode="determinate")
@@ -1112,7 +1186,7 @@ class Suite(tk.Tk):
         self.thumbnail_duration=tk.DoubleVar(value=0.0)
         source_row=ttk.Frame(page); source_row.pack(fill="x",pady=(0,8))
         ttk.Entry(source_row,textvariable=self.thumbnail_source).pack(side="left",fill="x",expand=True)
-        ttk.Button(source_row,text="Browse…",command=self._browse_thumbnail_video).pack(side="left",padx=8)
+        self._icon_button(source_row,text="Browse…",command=self._browse_thumbnail_video).pack(side="left",padx=8)
         self.thumbnail_preview_label=ttk.Label(page,text="Choose a video, then select Preview selected frame.",anchor="center")
         self.thumbnail_preview_label.pack(fill="both",expand=True,padx=4,pady=8)
         time_row=ttk.Frame(page); time_row.pack(fill="x",pady=(4,2))
@@ -1126,18 +1200,18 @@ class Suite(tk.Tk):
         time_entry.bind("<Return>",self._apply_thumbnail_time)
         time_entry.bind("<FocusOut>",self._apply_thumbnail_time)
         action_row=ttk.Frame(page); action_row.pack(fill="x",pady=8)
-        ttk.Button(action_row,text="Preview selected frame",command=self._preview_thumbnail_frame).pack(side="left")
-        ttk.Button(action_row,text="Generate JPG",command=self._save_thumbnail_frame).pack(side="left",padx=8)
+        self._icon_button(action_row,text="Preview selected frame",command=self._preview_thumbnail_frame).pack(side="left")
+        self._icon_button(action_row,text="Generate JPG",command=self._save_thumbnail_frame).pack(side="left",padx=8)
         ttk.Label(page,text="The JPG is saved beside the selected video. This is a separate manual operation.",foreground="#666").pack(anchor="w")
         self._thumb_photo=None
 
     def _build_logs_tab(self, logs):
         self._add_page_heading(logs, "Logs", "Application and camera-download diagnostics. Use Select all to copy details when troubleshooting.")
-        ttk.Label(logs,text=f"Detailed diagnostics are also saved to: {self.log_path}",wraplength=1100).pack(anchor="w",pady=(2,8))
+        self._icon_label(logs,f"Detailed diagnostics are also saved to: {self.log_path}","file-text",size=18,wraplength=1100).pack(anchor="w",pady=(2,8))
         log_actions=ttk.Frame(logs); log_actions.pack(fill="x",pady=(0,6))
-        ttk.Button(log_actions,text="Select all",command=self._select_all_log_display).pack(side="left")
-        ttk.Button(log_actions,text="Clear display",command=self._clear_log_display).pack(side="left",padx=8)
-        ttk.Button(log_actions,text="Open log file",command=lambda:self._open_path(self.log_path)).pack(side="left")
+        self._icon_button(log_actions,text="Select all",command=self._select_all_log_display).pack(side="left")
+        self._icon_button(log_actions,text="Clear display",command=self._clear_log_display).pack(side="left",padx=8)
+        self._icon_button(log_actions,text="Open log file",command=lambda:self._open_path(self.log_path)).pack(side="left")
         log_frame=ttk.Frame(logs); log_frame.pack(fill="both",expand=True)
         self.log_text=tk.Text(log_frame,height=24,wrap="word",state="disabled")
         log_scroll=ttk.Scrollbar(log_frame,orient="vertical",command=self.log_text.yview)
@@ -1147,7 +1221,7 @@ class Suite(tk.Tk):
     def _build_settings_tab(self, settings):
         settings_nb=ttk.Notebook(settings); settings_nb.pack(fill="both",expand=True)
         appearance_settings=ttk.Frame(settings_nb,padding=16)
-        settings_nb.add(appearance_settings,text="Appearance")
+        settings_nb.add(appearance_settings,text="Appearance",**self._tab_icon_options("sun-moon"))
         ttk.Label(appearance_settings,text="Application appearance",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=2,sticky="w",pady=(0,10))
         ttk.Label(appearance_settings,text="Choose the colour theme used throughout the application.").grid(row=1,column=0,sticky="w",pady=6)
         theme_box=ttk.Combobox(appearance_settings,textvariable=self.ui_theme,state="readonly",values=["Light","Dark"],width=18)
@@ -1158,11 +1232,11 @@ class Suite(tk.Tk):
         hi_settings=ttk.Frame(settings_nb,padding=16); export_settings=ttk.Frame(settings_nb,padding=16); full_settings=ttk.Frame(settings_nb,padding=16)
         workflow_settings=ttk.Frame(settings_nb,padding=16)
         # Put Match Workflow first so the follow-on behaviour is easy to find.
-        settings_nb.add(workflow_settings,text="Match Workflow")
-        settings_nb.add(camera_settings,text="Camera Download")
-        settings_nb.add(hi_settings,text="Highlight Generation")
-        settings_nb.add(export_settings,text="Combined Highlights")
-        settings_nb.add(full_settings,text="Full Match Generation")
+        settings_nb.add(workflow_settings,text="Match Workflow",**self._tab_icon_options("workflow"))
+        settings_nb.add(camera_settings,text="Camera Download",**self._tab_icon_options("download"))
+        settings_nb.add(hi_settings,text="Highlight Generation",**self._tab_icon_options("scissors"))
+        settings_nb.add(export_settings,text="Combined Highlights",**self._tab_icon_options("film"))
+        settings_nb.add(full_settings,text="Full Match Generation",**self._tab_icon_options("file-video"))
         ttk.Label(camera_settings,text="Camera Download preferences",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
         downloader=self.downloader_panel
         ttk.Label(camera_settings,text="Days back to search").grid(row=1,column=0,sticky="w",pady=6)
@@ -1179,7 +1253,7 @@ class Suite(tk.Tk):
         lang_box=ttk.Combobox(camera_settings,textvariable=downloader.lang_var,state="readonly",values=["Italiano","English"],width=18)
         lang_box.grid(row=4,column=1,sticky="w",padx=8)
         lang_box.bind("<<ComboboxSelected>>",downloader._change_lang)
-        ttk.Button(camera_settings,text="Save Camera Download settings",command=downloader.save_settings).grid(row=5,column=1,sticky="w",pady=10)
+        self._icon_button(camera_settings,text="Save Camera Download settings",command=downloader.save_settings).grid(row=5,column=1,sticky="w",pady=10)
         camera_settings.columnconfigure(1,weight=1)
 
         ttk.Label(hi_settings,text="Highlight generation settings",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
@@ -1197,7 +1271,7 @@ class Suite(tk.Tk):
         ttk.Checkbutton(hi_settings,text="Require Falcon track file",variable=self.highlight_require_track).grid(row=7,column=1,sticky="w",pady=4)
         ttk.Checkbutton(hi_settings,text="Overwrite existing highlight clips",variable=self.highlight_overwrite).grid(row=8,column=1,sticky="w",pady=4)
         ttk.Label(hi_settings,text="Falcon click markers are used to plan clips. A start marker can optionally be included.",wraplength=750).grid(row=9,column=0,columnspan=3,sticky="w",pady=(8,12))
-        ttk.Button(hi_settings,text="Save highlight settings",command=self._save_highlight_settings).grid(row=10,column=1,sticky="w",pady=6)
+        self._icon_button(hi_settings,text="Save highlight settings",command=self._save_highlight_settings).grid(row=10,column=1,sticky="w",pady=6)
         hi_settings.columnconfigure(1,weight=1)
 
         ttk.Label(export_settings,text="Combined highlights export settings",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
@@ -1210,7 +1284,7 @@ class Suite(tk.Tk):
         for row,(label,var,kind) in enumerate(export_fields,start=1):
             ttk.Label(export_settings,text=label).grid(row=row,column=0,sticky="w",pady=5)
             ttk.Entry(export_settings,textvariable=var).grid(row=row,column=1,sticky="ew",padx=8)
-            ttk.Button(export_settings,text="Browse…",command=lambda v=var,k=kind:self._browse_setting_file(v,k)).grid(row=row,column=2,padx=4)
+            self._icon_button(export_settings,text="Browse…",command=lambda v=var,k=kind:self._browse_setting_file(v,k)).grid(row=row,column=2,padx=4)
         ttk.Checkbutton(export_settings,text="Enable background music",variable=self.combined_music_enabled).grid(row=5,column=1,sticky="w",pady=4)
         ttk.Checkbutton(export_settings,text="Include original match audio",variable=self.combined_original_audio).grid(row=6,column=1,sticky="w",pady=4)
         ttk.Checkbutton(export_settings,text="Delete individual clips after successful export",variable=self.combined_cleanup).grid(row=7,column=1,sticky="w",pady=4)
@@ -1230,7 +1304,7 @@ class Suite(tk.Tk):
             else:
                 ttk.Entry(export_settings,textvariable=var,width=14).grid(row=row,column=1,sticky="w",padx=8)
         ttk.Label(export_settings,text="Default video bitrate is 27,500 kbps (27.5 Mbps), with a 30 Mbps peak limit. Audio is AAC 192 kbps at 44.1 kHz. GPU encoding is off by default to preserve the existing libx264 output. Enable it to test NVENC: only final H.264 encoding moves to the GPU; transitions, scaling and audio mixing stay on the CPU. Encoder quality can differ, so compare the result before adopting it.",wraplength=850).grid(row=15,column=0,columnspan=3,sticky="w",pady=(8,10))
-        ttk.Button(export_settings,text="Save combined export settings",command=self._save_combined_settings).grid(row=16,column=1,sticky="w",pady=6)
+        self._icon_button(export_settings,text="Save combined export settings",command=self._save_combined_settings).grid(row=16,column=1,sticky="w",pady=6)
         export_settings.columnconfigure(1,weight=1)
 
         ttk.Label(full_settings,text="Full Match export settings",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,10))
@@ -1238,7 +1312,7 @@ class Suite(tk.Tk):
         for row,(label,var,kind) in enumerate(full_fields,start=1):
             ttk.Label(full_settings,text=label).grid(row=row,column=0,sticky="w",pady=5)
             ttk.Entry(full_settings,textvariable=var).grid(row=row,column=1,sticky="ew",padx=8)
-            ttk.Button(full_settings,text="Browse…",command=lambda v=var,k=kind:self._browse_setting_file(v,k)).grid(row=row,column=2,padx=4)
+            self._icon_button(full_settings,text="Browse…",command=lambda v=var,k=kind:self._browse_setting_file(v,k)).grid(row=row,column=2,padx=4)
         ttk.Label(full_settings,text="Audio mode").grid(row=5,column=0,sticky="w",pady=5)
         ttk.Combobox(full_settings,textvariable=self.full_audio_mode,state="readonly",values=["none","original","background"],width=18).grid(row=5,column=1,sticky="w",padx=8)
         ttk.Label(full_settings,text="Video output mode").grid(row=6,column=0,sticky="w",pady=5)
@@ -1247,7 +1321,7 @@ class Suite(tk.Tk):
             ttk.Label(full_settings,text=label).grid(row=row,column=0,sticky="w",pady=5)
             ttk.Entry(full_settings,textvariable=var,width=22).grid(row=row,column=1,sticky="w",padx=8)
         ttk.Label(full_settings,text="Original Quality preserves the Falcon video stream where compatible. YouTube Optimised uses the tested NVDEC/NVENC workflow where available, with a YouTube-compatible 4K/30fps, yuv420p and Rec.709 SDR MP4. The target bitrate defaults to 27,700 kbps.",wraplength=850).grid(row=12,column=0,columnspan=3,sticky="w",pady=(8,10))
-        ttk.Button(full_settings,text="Save Full Match settings",command=self._save_full_settings).grid(row=13,column=1,sticky="w",pady=6)
+        self._icon_button(full_settings,text="Save Full Match settings",command=self._save_full_settings).grid(row=13,column=1,sticky="w",pady=6)
         full_settings.columnconfigure(1,weight=1)
 
         self._build_workflow_settings_tab(workflow_settings)
@@ -1479,8 +1553,8 @@ class Suite(tk.Tk):
             if page is not None:
                 self._select_main_page(page)
                 self._workflow_refresh()
-        ttk.Button(actions,text="Stay on Camera Download",command=lambda:close_to()).pack(side="right")
-        ttk.Button(actions,text="Return to Match Workflow",command=lambda:close_to(self.workflow_page)).pack(side="right",padx=(0,8))
+        self._icon_button(actions,text="Stay on Camera Download",command=lambda:close_to()).pack(side="right")
+        self._icon_button(actions,text="Return to Match Workflow",command=lambda:close_to(self.workflow_page)).pack(side="right",padx=(0,8))
         dialog.protocol("WM_DELETE_WINDOW",lambda:close_to())
         dialog.update_idletasks()
         x=self.winfo_rootx()+(self.winfo_width()-dialog.winfo_width())//2
@@ -1810,16 +1884,16 @@ class Suite(tk.Tk):
     def _show_export_complete(self,title,video_path,thumb_path=None):
         win=tk.Toplevel(self); win.title(title); win.transient(self); win.grab_set(); win.resizable(False,False)
         body=ttk.Frame(win,padding=18); body.pack(fill="both",expand=True)
-        ttk.Label(body,text="✓  Export completed successfully",font=("Segoe UI",13,"bold"),foreground="#16803c").pack(anchor="w",pady=(0,12))
+        self._icon_label(body,"Export completed successfully","circle-check",size=22,font=("Segoe UI",13,"bold"),foreground="#16803c").pack(anchor="w",pady=(0,12))
         ttk.Label(body,text="Video saved",font=("Segoe UI",10,"bold")).pack(anchor="w")
         ttk.Label(body,text=str(video_path),wraplength=620).pack(anchor="w",pady=(2,10))
         if thumb_path:
             ttk.Label(body,text="Thumbnail saved",font=("Segoe UI",10,"bold")).pack(anchor="w")
             ttk.Label(body,text=str(thumb_path),wraplength=620).pack(anchor="w",pady=(2,12))
         actions=ttk.Frame(body); actions.pack(fill="x",pady=(6,0))
-        ttk.Button(actions,text="Open video",command=lambda:self._open_path(video_path)).pack(side="left")
-        ttk.Button(actions,text="Open output folder",command=lambda:self._open_path(video_path.parent)).pack(side="left",padx=8)
-        ttk.Button(actions,text="Close",command=win.destroy).pack(side="right")
+        self._icon_button(actions,text="Open video",command=lambda:self._open_path(video_path)).pack(side="left")
+        self._icon_button(actions,text="Open output folder",command=lambda:self._open_path(video_path.parent)).pack(side="left",padx=8)
+        self._icon_button(actions,text="Close",command=win.destroy).pack(side="right")
         win.update_idletasks(); x=self.winfo_rootx()+(self.winfo_width()-win.winfo_width())//2; y=self.winfo_rooty()+(self.winfo_height()-win.winfo_height())//2
         win.geometry(f"+{x}+{y}")
 
@@ -2051,7 +2125,7 @@ class Suite(tk.Tk):
             ("Save and close",lambda:save_markers(True),1,2),
         ]
         for label,command,row_index,column in action_specs:
-            ttk.Button(actions,text=label,command=command,width=18).grid(
+            self._icon_button(actions,text=label,command=command,width=18).grid(
                 row=row_index,column=column,sticky="ew",padx=3,pady=3
             )
         refresh()
