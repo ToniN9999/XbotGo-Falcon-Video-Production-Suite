@@ -236,7 +236,7 @@ class SuiteWindow(QMainWindow):
     def _navigation_icon(self, key):
         if key not in LUCIDE_ICONS:
             return QIcon()
-        return QIcon(svg_pixmap(icon_svg(key, color="#dbe5f5", stroke_width=2.0), 26))
+        return QIcon(svg_pixmap(icon_svg(key, color=self.colors["accent"], stroke_width=2.0), 26))
 
     def _scroll_page(self):
         scroll = QScrollArea()
