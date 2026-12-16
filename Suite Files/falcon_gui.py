@@ -577,7 +577,7 @@ class App(ttk.Frame):
         win.resizable(False,False)
         win.grab_set()
         body=ttk.Frame(win,padding=18); body.pack(fill="both",expand=True)
-        ttk.Label(body,text="Camera connection interrupted",font=("Segoe UI",12,"bold"),image=self._tk_icon("triangle-alert",22),compound="left").pack(anchor="w",pady=(0,8))
+        self._icon_label(body,"Camera connection interrupted","triangle-alert",size=22,font=("Segoe UI",12,"bold")).pack(anchor="w",pady=(0,8))
         ttk.Label(body,text=f"The download of {filename} was interrupted.\n\nCheck that the Falcon is powered on, close to the Wi-Fi router and connected to the same network.\n\nAttempt: {attempt}\nDetails: {reason}",wraplength=520,justify="left").pack(anchor="w")
         actions=ttk.Frame(body); actions.pack(fill="x",pady=(16,0))
         def finish(retry):
