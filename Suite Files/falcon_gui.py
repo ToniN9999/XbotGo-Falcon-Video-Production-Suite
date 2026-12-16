@@ -128,16 +128,24 @@ class App(ttk.Frame):
         self.after(100, self._poll)
 
     def _tk_icon(self, name, size=17):
-        if name not in self._icon_images:
-            self._icon_images[name] = tk_photo_image(self, name, size=size, color="#526b84")
-        return self._icon_images[name]
+        key = (name, size)
+        if key not in self._icon_images:
+            self._icon_images[key] = tk_photo_image(self, name, size=size, color="#526b84")
+        return self._icon_images[key]
 
     def _icon_button(self, parent, icon_name, **kwargs):
-        image = self._tk_icon(icon_name)
+        image = self._tk_icon(icon_name, 17)
         if image is not None:
             kwargs["image"] = image
             kwargs["compound"] = "left"
         return ttk.Button(parent, **kwargs)
+
+    def _icon_label(self, parent, text, icon_name, size=17, **kwargs):
+        image = self._tk_icon(icon_name, size)
+        if image is not None:
+            kwargs["image"] = image
+            kwargs["compound"] = "left"
+        return ttk.Label(parent, text=text, **kwargs)
 
     # ------------------------------------------------------------------ UI
     def _build(self):
@@ -194,7 +202,6 @@ class App(ttk.Frame):
 
         bottom = ttk.Frame(self, padding=8)
         bottom.pack(fill="x")
-        self._icon_label = lambda parent, text, name: ttk.Label(parent, text=text, image=self._tk_icon(name), compound="left")
         self._icon_label(bottom, "Camera discovery progress", "wifi").pack(anchor="w")
         self.discovery_var = tk.StringVar(master=self, value="Not searching")
         ttk.Label(bottom, textvariable=self.discovery_var).pack(anchor="w")
