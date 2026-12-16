@@ -28,7 +28,7 @@ APP_ICON_PATH = BRANDING_DIR / "XbotGO_App_Icon.ico"
 LOGO_MARK_PATH = BRANDING_DIR / "XbotGO_App_Icon_512.png"
 FULL_LOGO_PATH = BRANDING_DIR / "XbotGO_About_Logo.png"
 APP_NAME = "XbotGO Football Match Production Suite"
-APP_VERSION = "4.1.6"
+APP_VERSION = "4.1.7"
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -106,6 +106,7 @@ class Card(QFrame):
         glyph.setFixedSize(42, 42)
         glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
         icon_name = "sun-moon" if symbol == "theme" else symbol
+        glyph.setProperty("lucideIconName", icon_name)
         if icon_name in LUCIDE_ICONS:
             glyph.setPixmap(svg_pixmap(icon_svg(icon_name, color="#dbe5f5"), 28))
         else:
@@ -472,8 +473,16 @@ class SuiteWindow(QMainWindow):
 
     def _apply_theme(self):
         c = self.colors
-        if hasattr(self, "theme_card_glyph") and self.theme_card_glyph is not None:
-            self.theme_card_glyph.setPixmap(svg_pixmap(icon_svg("sun-moon", color=c["accent"], stroke_width=2.0), 30))
+        # Re-render all card icons with the active theme accent so Light mode
+        # retains contrast; the sidebar remains navy and keeps pale Lucide icons.
+        for glyph in self.findChildren(QLabel, "cardGlyph"):
+            icon_name = glyph.property("lucideIconName")
+            if icon_name in LUCIDE_ICONS:
+                icon_size = 30 if icon_name == "sun-moon" else 28
+                glyph.setPixmap(svg_pixmap(
+                    icon_svg(icon_name, color=c["accent"], stroke_width=2.0),
+                    icon_size
+                ))
         self.setStyleSheet(f"""
             QMainWindow, QWidget {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             #sidebar {{ background: {c['sidebar']}; }}
