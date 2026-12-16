@@ -255,14 +255,43 @@ class Suite(tk.Tk):
         if image is not None:
             kwargs["image"] = image
             kwargs.setdefault("compound", "left")
-        return ttk.Button(parent, **kwargs)
+        button = ttk.Button(parent, **kwargs)
+        if icon_name:
+            button._lucide_icon_name = icon_name
+            button._lucide_icon_size = 17
+        return button
 
     def _icon_label(self, parent, text, icon_name, size=20, **kwargs):
         image = self._tk_icon(icon_name, size)
         if image is not None:
             kwargs["image"] = image
             kwargs["compound"] = "left"
-        return ttk.Label(parent, text=text, **kwargs)
+        label = ttk.Label(parent, text=text, **kwargs)
+        label._lucide_icon_name = icon_name
+        label._lucide_icon_size = size
+        return label
+
+    def _refresh_lucide_icons(self):
+        """Rebuild icon images after a Light/Dark theme change."""
+        def refresh(widget):
+            name = getattr(widget, "_lucide_icon_name", None)
+            size = getattr(widget, "_lucide_icon_size", 17)
+            if name:
+                image = self._tk_icon(name, size)
+                if image is not None:
+                    try:
+                        widget.configure(image=image, compound="left")
+                    except tk.TclError:
+                        pass
+            for child in widget.winfo_children():
+                refresh(child)
+        refresh(self)
+        notebook = getattr(self, "settings_notebook", None)
+        for index, icon_name in enumerate(getattr(self, "settings_tab_icons", [])):
+            if notebook is not None:
+                image = self._tk_icon(icon_name, 18)
+                if image is not None:
+                    notebook.tab(index, image=image, compound="left")
 
     def _tab_icon_options(self, icon_name):
         image = self._tk_icon(icon_name, 18)
@@ -373,6 +402,9 @@ class Suite(tk.Tk):
         cfg["ui_theme"]=theme
         write_config(cfg)
         self._apply_theme()
+        self._refresh_lucide_icons()
+        if self.downloader_panel is not None and hasattr(self.downloader_panel, "set_icon_color"):
+            self.downloader_panel.set_icon_color("#edf1f7" if theme == "Dark" else "#202938")
         self.logger.info("Appearance theme changed to %s.",theme)
 
     def _apply_theme(self):
@@ -429,6 +461,9 @@ class Suite(tk.Tk):
             for child in widget.winfo_children():
                 recolour(child)
         recolour(self)
+        self._refresh_lucide_icons()
+        if self.downloader_panel is not None and hasattr(self.downloader_panel, "set_icon_color"):
+            self.downloader_panel.set_icon_color("#edf1f7" if dark else "#202938")
 
     def _add_page_heading(self, parent, title, subtitle):
         """Use a shared Lucide icon and consistent title treatment on each page."""
@@ -1220,6 +1255,8 @@ class Suite(tk.Tk):
 
     def _build_settings_tab(self, settings):
         settings_nb=ttk.Notebook(settings); settings_nb.pack(fill="both",expand=True)
+        self.settings_notebook = settings_nb
+        self.settings_tab_icons = ["sun-moon", "workflow", "download", "scissors", "film", "file-video"]
         appearance_settings=ttk.Frame(settings_nb,padding=16)
         settings_nb.add(appearance_settings,text="Appearance",**self._tab_icon_options("sun-moon"))
         ttk.Label(appearance_settings,text="Application appearance",font=("Segoe UI",12,"bold")).grid(row=0,column=0,columnspan=2,sticky="w",pady=(0,10))
