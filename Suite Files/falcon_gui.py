@@ -18,6 +18,7 @@ import threading
 import traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from lucide_icons import tk_photo_image
 
 import falcon_i18n
 import falcon_sync as fs
@@ -74,6 +75,7 @@ class App(ttk.Frame):
             master = tk.Tk()
         self.root = master.winfo_toplevel()
         super().__init__(master)
+        self._icon_images = {}
         if self._owns_root:
             self.pack(fill="both", expand=True)
         self.destination_provider = destination_provider
@@ -125,6 +127,18 @@ class App(ttk.Frame):
             self.root.title(T("title"))
         self.after(100, self._poll)
 
+    def _tk_icon(self, name, size=17):
+        if name not in self._icon_images:
+            self._icon_images[name] = tk_photo_image(self, name, size=size, color="#526b84")
+        return self._icon_images[name]
+
+    def _icon_button(self, parent, icon_name, **kwargs):
+        image = self._tk_icon(icon_name)
+        if image is not None:
+            kwargs["image"] = image
+            kwargs["compound"] = "left"
+        return ttk.Button(parent, **kwargs)
+
     # ------------------------------------------------------------------ UI
     def _build(self):
         if self._owns_root:
@@ -137,7 +151,7 @@ class App(ttk.Frame):
         if self.destination_provider is None:
             ttk.Label(top, text=T("dest")).grid(row=0, column=0, sticky="w", **pad)
             ttk.Entry(top, textvariable=self.dest_var).grid(row=0, column=1, columnspan=6, sticky="ew", **pad)
-            ttk.Button(top, text=T("browse"), command=self._browse).grid(row=0, column=7, **pad)
+            self._icon_button(top, "folder-open", text=T("browse"), command=self._browse).grid(row=0, column=7, **pad)
             ttk.Label(top, text=T("days_back")).grid(row=1, column=0, sticky="w", **pad)
             ttk.Spinbox(top, from_=1, to=730, width=6, textvariable=self.days_var).grid(row=1, column=1, sticky="w", **pad)
             ttk.Label(top, text=T("camera_ip")).grid(row=1, column=2, sticky="e", **pad)
@@ -156,11 +170,11 @@ class App(ttk.Frame):
 
         buttons = ttk.Frame(self, padding=(8, 0))
         buttons.pack(fill="x")
-        self.btn_search = ttk.Button(buttons, text=T("btn_search"), command=self._search)
-        self.btn_all = ttk.Button(buttons, text=T("btn_missing"), command=lambda: self._download(False))
-        self.btn_sel = ttk.Button(buttons, text=T("btn_selected"), command=lambda: self._download(True))
-        self.btn_stop = ttk.Button(buttons, text=T("btn_stop"), command=self._stop)
-        self.btn_open = ttk.Button(buttons, text=T("btn_open"), command=self._open_dest)
+        self.btn_search = self._icon_button(buttons, "search", text=T("btn_search"), command=self._search)
+        self.btn_all = self._icon_button(buttons, "download", text=T("btn_missing"), command=lambda: self._download(False))
+        self.btn_sel = self._icon_button(buttons, "list-checks", text=T("btn_selected"), command=lambda: self._download(True))
+        self.btn_stop = self._icon_button(buttons, "circle-stop", text=T("btn_stop"), command=self._stop)
+        self.btn_open = self._icon_button(buttons, "folder-open", text=T("btn_open"), command=self._open_dest)
         for b in (self.btn_search, self.btn_all, self.btn_sel, self.btn_stop):
             b.pack(side="left", padx=4, pady=6)
         self.btn_open.pack(side="right", padx=4, pady=6)
@@ -180,16 +194,17 @@ class App(ttk.Frame):
 
         bottom = ttk.Frame(self, padding=8)
         bottom.pack(fill="x")
-        ttk.Label(bottom, text="Camera discovery progress").pack(anchor="w")
+        self._icon_label = lambda parent, text, name: ttk.Label(parent, text=text, image=self._tk_icon(name), compound="left")
+        self._icon_label(bottom, "Camera discovery progress", "wifi").pack(anchor="w")
         self.discovery_var = tk.StringVar(master=self, value="Not searching")
         ttk.Label(bottom, textvariable=self.discovery_var).pack(anchor="w")
         self.bar_discovery = ttk.Progressbar(bottom, maximum=1000)
         self.bar_discovery.pack(fill="x", pady=(2, 5))
         ttk.Label(bottom, textvariable=self.file_var).pack(fill="x")
-        ttk.Label(bottom, text="Current file transfer progress").pack(anchor="w", pady=(3, 0))
+        self._icon_label(bottom, "Current file transfer progress", "download").pack(anchor="w", pady=(3, 0))
         self.bar_file = ttk.Progressbar(bottom, maximum=1000)
         self.bar_file.pack(fill="x", pady=(2, 5))
-        ttk.Label(bottom, text="Overall selected video progress (MP4 files)").pack(anchor="w")
+        self._icon_label(bottom, "Overall selected video progress (MP4 files)", "file-video").pack(anchor="w")
         self.bar_total = ttk.Progressbar(bottom, maximum=1000)
         self.bar_total.pack(fill="x", pady=(2, 5))
         ttk.Label(bottom, textvariable=self.status_var, wraplength=1100).pack(fill="x")
@@ -555,7 +570,7 @@ class App(ttk.Frame):
         win.resizable(False,False)
         win.grab_set()
         body=ttk.Frame(win,padding=18); body.pack(fill="both",expand=True)
-        ttk.Label(body,text="Camera connection interrupted",font=("Segoe UI",12,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(body,text="Camera connection interrupted",font=("Segoe UI",12,"bold"),image=self._tk_icon("triangle-alert",22),compound="left").pack(anchor="w",pady=(0,8))
         ttk.Label(body,text=f"The download of {filename} was interrupted.\n\nCheck that the Falcon is powered on, close to the Wi-Fi router and connected to the same network.\n\nAttempt: {attempt}\nDetails: {reason}",wraplength=520,justify="left").pack(anchor="w")
         actions=ttk.Frame(body); actions.pack(fill="x",pady=(16,0))
         def finish(retry):
@@ -566,8 +581,8 @@ class App(ttk.Frame):
             try: win.grab_release()
             except tk.TclError: pass
             win.destroy()
-        ttk.Button(actions,text="Try Again",command=lambda:finish(True)).pack(side="left")
-        ttk.Button(actions,text="Cancel Download",command=lambda:finish(False)).pack(side="right")
+        self._icon_button(actions,"refresh-cw",text="Try Again",command=lambda:finish(True)).pack(side="left")
+        self._icon_button(actions,"circle-x",text="Cancel Download",command=lambda:finish(False)).pack(side="right")
         win.protocol("WM_DELETE_WINDOW",lambda:finish(False))
         win.update_idletasks()
         x=self.root.winfo_rootx()+(self.root.winfo_width()-win.winfo_width())//2
