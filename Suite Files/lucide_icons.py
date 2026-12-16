@@ -103,6 +103,8 @@ def icon_for_label(label: str) -> str | None:
         return "list-checks"
     if "log file" in text:
         return "file-text"
+    if "open video" in text:
+        return "play"
     if "folder" in text or "directory" in text:
         return "folder-open"
     if "return" in text or "workflow" in text:
@@ -123,8 +125,6 @@ def icon_for_label(label: str) -> str | None:
         return "file-video"
     if "thumbnail" in text or "jpg" in text or "image" in text:
         return "image-plus"
-    if "open video" in text:
-        return "play"
     if "open" in text:
         return "external-link"
     if "close" in text:
