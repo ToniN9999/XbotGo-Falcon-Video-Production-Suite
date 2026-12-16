@@ -47,6 +47,8 @@ Tkinter production workspace
   marker editing, save, stop, output-folder and log actions.
 - Buttons retain their original text, command callbacks, state handling and
   widget layout. Icons are decorative and do not alter button behaviour.
+- Tkinter icons are regenerated when Light/Dark appearance changes, including
+  the embedded Falcon downloader controls.
 - Added icons to the export-complete dialog.
 
 Embedded Falcon downloader
