@@ -402,9 +402,6 @@ class Suite(tk.Tk):
         cfg["ui_theme"]=theme
         write_config(cfg)
         self._apply_theme()
-        self._refresh_lucide_icons()
-        if self.downloader_panel is not None and hasattr(self.downloader_panel, "set_icon_color"):
-            self.downloader_panel.set_icon_color("#edf1f7" if theme == "Dark" else "#202938")
         self.logger.info("Appearance theme changed to %s.",theme)
 
     def _apply_theme(self):
