@@ -534,11 +534,12 @@ class HighlightGenerationPage(QWidget):
         progress_layout.addWidget(self.status_label)
         root.addWidget(progress_card)
 
-        for control in (self.before_spin, self.after_spin, self.merge_spin, self.track_spin):
-            control.valueChanged.connect(self._settings_changed)
-        self.output_edit.textChanged.connect(self._settings_changed)
-        self.include_start_check.toggled.connect(self._settings_changed)
-        self.require_track_check.toggled.connect(self._settings_changed)
+        for control in (self.before_spin, self.after_spin, self.merge_spin, self.output_edit, self.overwrite_check):
+            signal = control.valueChanged if hasattr(control, "valueChanged") else control.textChanged
+            signal.connect(self._settings_changed)
+        self.track_spin.valueChanged.connect(self._marker_validation_changed)
+        self.include_start_check.toggled.connect(self._marker_validation_changed)
+        self.require_track_check.toggled.connect(self._marker_validation_changed)
         self.overwrite_check.toggled.connect(self._settings_changed)
         self.source_edit.textChanged.connect(self._source_changed)
         self.plan_table.itemSelectionChanged.connect(self._update_actions)
@@ -617,6 +618,16 @@ class HighlightGenerationPage(QWidget):
         self._plan = None
         self.plan_summary.setText("Settings changed. Preview the clip plan again before generating.")
         self._update_actions()
+
+    def _marker_validation_changed(self, *_args) -> None:
+        self._settings_changed()
+        if self._review is not None:
+            self._review = None
+            self._set_sidecar_status(None)
+            self._populate_plan(None)
+            self.status_label.setText(
+                "Marker inclusion or track-validation settings changed. Reload markers before previewing."
+            )
 
     def _source_changed(self, *_args) -> None:
         self._review = None
@@ -801,6 +812,14 @@ class HighlightGenerationPage(QWidget):
         self._set_running(True)
 
     def _set_running(self, running: bool) -> None:
+        self.source_edit.setEnabled(not running)
+        self.browse_button.setEnabled(not running)
+        for control in (
+            self.before_spin, self.after_spin, self.merge_spin, self.track_spin,
+            self.output_edit, self.output_browse, self.include_start_check,
+            self.require_track_check, self.overwrite_check,
+        ):
+            control.setEnabled(not running)
         self.load_button.setEnabled(not running)
         self.edit_button.setEnabled(not running and self._review is not None)
         self.preview_button.setEnabled(not running and self._review is not None)
