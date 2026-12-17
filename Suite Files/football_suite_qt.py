@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QSize, QByteArray
-from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor
+from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor, QPalette
 from PySide6.QtSvg import QSvgRenderer
 from lucide_icons import LUCIDE_ICONS, icon_svg
 from PySide6.QtWidgets import (
@@ -131,6 +131,9 @@ class SuiteWindow(QMainWindow):
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
         self.legacy_process = None
         self.page_widgets = {}
+        self.page_surfaces = {}
+        self.app_root = None
+        self.content_wrap = None
         self.about_logo_label = None
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(APP_ICON_PATH)))
@@ -143,6 +146,8 @@ class SuiteWindow(QMainWindow):
 
     def _build_shell(self):
         root = QWidget()
+        root.setObjectName("appRoot")
+        self.app_root = root
         root_layout = QHBoxLayout(root)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
@@ -202,6 +207,8 @@ class SuiteWindow(QMainWindow):
         root_layout.addWidget(self.sidebar)
 
         content_wrap = QWidget()
+        content_wrap.setObjectName("contentWrap")
+        self.content_wrap = content_wrap
         content_layout = QVBoxLayout(content_wrap)
         content_layout.setContentsMargins(30, 24, 30, 22)
         content_layout.setSpacing(18)
@@ -224,6 +231,7 @@ class SuiteWindow(QMainWindow):
         content_layout.addLayout(header)
 
         self.stack = QStackedWidget()
+        self.stack.setObjectName("pageStack")
         content_layout.addWidget(self.stack, 1)
         status = QFrame()
         status.setObjectName("statusBar")
@@ -243,15 +251,18 @@ class SuiteWindow(QMainWindow):
 
     def _scroll_page(self, page_name):
         scroll = QScrollArea()
+        scroll.setObjectName("pageScroll")
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         page = QWidget()
+        page.setObjectName("pageSurface")
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 8, 8)
         layout.setSpacing(18)
         scroll.setWidget(page)
         self.stack.addWidget(scroll)
         self.page_widgets[page_name] = scroll
+        self.page_surfaces[page_name] = (scroll, scroll.viewport(), page)
         return layout
 
     def _section_title(self, layout, title, subtitle=None):
@@ -499,9 +510,27 @@ class SuiteWindow(QMainWindow):
                     icon_svg(icon_name, color=c["accent"], stroke_width=2.0),
                     icon_size
                 ))
+        # Explicitly paint the application canvas. Transparent child widgets are
+        # still used for layout, but each top-level surface gets the active theme
+        # colour instead of allowing the native window background to show through.
+        surface_widgets = [self.app_root, self.content_wrap, self.stack]
+        for scroll, viewport, page in self.page_surfaces.values():
+            surface_widgets.extend((scroll, viewport, page))
+        for widget in surface_widgets:
+            if widget is None:
+                continue
+            palette = widget.palette()
+            palette.setColor(QPalette.ColorRole.Window, QColor(c["window"]))
+            widget.setPalette(palette)
+            widget.setAutoFillBackground(True)
+            widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+
         self.setStyleSheet(f"""
-            QMainWindow {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
+            QMainWindow {{ background-color: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             QWidget {{ background: transparent; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
+            QWidget#appRoot, QWidget#contentWrap, QStackedWidget#pageStack,
+            QScrollArea#pageScroll, QScrollArea#pageScroll QWidget#qt_scrollarea_viewport,
+            QWidget#pageSurface {{ background-color: {c['window']}; }}
             #sidebar {{ background: {c['sidebar']}; }}
             #sidebar QWidget {{ background: transparent; }}
             #brandIcon {{ background: transparent; border: 0; }}
