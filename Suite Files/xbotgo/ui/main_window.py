@@ -22,6 +22,7 @@ from xbotgo import APP_NAME, __version__
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
+from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -112,12 +113,16 @@ class SuiteWindow(QMainWindow):
         logging_manager: LoggingManager,
         app_directory: str | Path,
         camera_service=None,
+        marker_service=None,
+        clip_service=None,
         task_manager=None,
     ) -> None:
         super().__init__()
         self.config_manager = config
         self.logging_manager = logging_manager
         self.camera_service = camera_service
+        self.marker_service = marker_service
+        self.clip_service = clip_service
         self.task_manager = task_manager
         self.app_directory = Path(app_directory).resolve()
         self.branding_directory = self.app_directory / "assets" / "branding"
@@ -306,7 +311,11 @@ class SuiteWindow(QMainWindow):
         ]:
             card = Card(title, description, glyph)
             target = MILESTONES[title][0]
-            label = QLabel("Native Qt page available" if title == "Camera Download" and self.camera_service is not None else f"Available in {target}")
+            available = (
+                (title == "Camera Download" and self.camera_service is not None)
+                or (title == "Highlight Generation" and self.marker_service is not None and self.clip_service is not None)
+            )
+            label = QLabel("Native Qt page available" if available else f"Available in {target}")
             label.setObjectName("milestoneLabel")
             card.layout().addWidget(label)
             cards.addWidget(card, 1)
@@ -316,7 +325,7 @@ class SuiteWindow(QMainWindow):
         for number, (name, title, detail) in enumerate([
             ("4.2", "Architecture foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
             ("4.3", "Camera Download", "Native Falcon discovery, recording list, resumable downloads and sidecar transfer."),
-            ("4.4", "Highlights", "Marker editing, clip generation and Combined Highlights."),
+            ("4.4", "Highlights", "Marker editing, clip planning and individual highlight clip generation."),
             ("4.5", "Full Match", "Native Full Match export and settings."),
             ("4.6", "Match Workflow", "Connect the individually tested services."),
         ], start=1):
@@ -345,7 +354,7 @@ class SuiteWindow(QMainWindow):
         notice_layout.setContentsMargins(18, 14, 18, 14)
         notice_title = QLabel("Production availability")
         notice_title.setObjectName("cardTitle")
-        notice_body = QLabel("Camera Download is now being integrated as the first native V4 production feature. Highlight Generation, Combined Highlights, Full Match and the complete Match Workflow are still being migrated. Keep V3.0.3 for those production tasks until their Qt replacements pass acceptance tests.")
+        notice_body = QLabel("Camera Download and individual Highlight Generation are now available as native V4 features. Combined Highlights, Full Match and the complete Match Workflow are still being migrated. Keep V3.0.3 for those production tasks until their Qt replacements pass acceptance tests.")
         notice_body.setObjectName("muted")
         notice_body.setWordWrap(True)
         notice_layout.addWidget(notice_title)
@@ -375,6 +384,20 @@ class SuiteWindow(QMainWindow):
                     logger=self.logging_manager.get_logger("camera"),
                 )
                 layout.addWidget(camera_page)
+            elif (
+                title == "Highlight Generation"
+                and self.marker_service is not None
+                and self.clip_service is not None
+                and self.task_manager is not None
+            ):
+                highlight_page = HighlightGenerationPage(
+                    self.config_manager,
+                    self.marker_service,
+                    self.clip_service,
+                    self.task_manager,
+                    logger=self.logging_manager.get_logger("highlights"),
+                )
+                layout.addWidget(highlight_page)
             else:
                 message = (
                     "This page is present in the V4 navigation, but its production controls will be added "
@@ -424,7 +447,7 @@ class SuiteWindow(QMainWindow):
         self._section_title(about, APP_NAME, "A native Qt match-production application for XbotGo Falcon workflows.")
         about.addWidget(Card(
             "Application version",
-            f"V{__version__} · Camera Download milestone. Other production features are being migrated in stages.",
+            f"V{__version__} · Camera Download and Highlight Generation milestones. Other production features are being migrated in stages.",
             "info",
         ))
         about.addWidget(Card(
