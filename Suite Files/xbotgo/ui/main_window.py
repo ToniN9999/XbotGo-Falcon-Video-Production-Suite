@@ -531,6 +531,7 @@ class SuiteWindow(QMainWindow):
             QListView#themeComboPopup::item:selected {{ color: white; background: {colors['accent']}; }}
             QTableWidget {{ gridline-color: {colors['border']}; alternate-background-color: {colors['surface']}; selection-background-color: {colors['accent_soft']}; selection-color: {colors['text']}; }}
             QHeaderView::section {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 0; border-bottom: 1px solid {colors['border']}; padding: 7px; font-weight: 700; }}
+            QTableWidget#recordingTable QScrollBar:vertical {{ width: 10px; margin-left: 6px; }}
             QProgressBar {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 5px; text-align: center; min-height: 14px; }}
             QProgressBar::chunk {{ background: {colors['accent']}; border-radius: 4px; }}
             QCheckBox {{ spacing: 7px; color: {colors['text']}; }}
