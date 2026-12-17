@@ -2,12 +2,9 @@
 from __future__ import annotations
 
 import logging
-import subprocess
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QProcess
-from PySide6.QtGui import QDesktopServices
-from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -272,7 +269,8 @@ class MarkerEditorDialog(QDialog):
                     str(self.review.source_video),
                 ],
             )
-            if not started[0]:
+            succeeded = started[0] if isinstance(started, tuple) else bool(started)
+            if not succeeded:
                 raise RuntimeError("FFplay could not be started.")
         except Exception as exc:
             QMessageBox.warning(self, "Could not play preview", str(exc))
@@ -451,9 +449,9 @@ class HighlightGenerationPage(QWidget):
         settings_title.setObjectName("cardTitle")
         settings_layout.addWidget(settings_title)
 
-        self.before_spin = self._number_setting(10, 600, 10)
-        self.after_spin = self._number_setting(3, 600, 3)
-        self.merge_spin = self._number_setting(8, 600, 8)
+        self.before_spin = self._number_setting(10, 600, 1)
+        self.after_spin = self._number_setting(3, 600, 1)
+        self.merge_spin = self._number_setting(8, 600, 1)
         self.track_spin = self._number_setting(0.15, 10, 2, step=0.01)
         settings_grid = QVBoxLayout()
         for label, control in (
@@ -755,7 +753,8 @@ class HighlightGenerationPage(QWidget):
                     "-t", f"{job.duration_seconds:.3f}", str(self._plan.source_video),
                 ],
             )
-            if not started[0]:
+            succeeded = started[0] if isinstance(started, tuple) else bool(started)
+            if not succeeded:
                 raise RuntimeError("FFplay could not be started.")
         except Exception as exc:
             QMessageBox.warning(self, "Could not play preview", str(exc))
