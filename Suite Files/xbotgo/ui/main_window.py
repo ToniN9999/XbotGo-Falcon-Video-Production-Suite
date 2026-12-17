@@ -48,7 +48,7 @@ DARK = {
 }
 
 MILESTONES = {
-    "Camera Download": ("V4.3.2", "Native camera discovery, recording list, download, resume and sidecar transfer."),
+    "Camera Download": ("V4.3.4", "Native camera discovery, recording list, download, resume and sidecar transfer."),
     "Highlight Generation": ("V4.4.0", "Marker review and editing, clip planning and individual clip generation."),
     "Full Match Generation": ("V4.5.0", "Native Full Match export, quality profiles, audio, graphics and encoder selection."),
     "Thumbnail Frame Picker": ("V4.7.0", "Background frame probing, preview and JPG output."),
@@ -444,7 +444,14 @@ class SuiteWindow(QMainWindow):
             lines = self.logging_manager.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             return "No V4 log entries yet."
-        return "\n".join(reversed(lines[-150:])) or "No V4 log entries yet."
+        visible_lines = []
+        for line in reversed(lines[-150:]):
+            fields = line.split(" | ", 3)
+            if len(fields) == 4:
+                timestamp, level, logger_name, message = fields
+                line = f"{timestamp:<19} | {level:<8} | {logger_name:<24} | {message}"
+            visible_lines.append(line)
+        return "\n".join(visible_lines) or "No V4 log entries yet."
 
     def refresh_logs(self) -> None:
         latest = self._read_log_tail()
@@ -514,6 +521,7 @@ class SuiteWindow(QMainWindow):
             #pageTitle {{ font-size: 21pt; font-weight: 700; }}
             #sectionTitle {{ font-size: 15pt; font-weight: 700; }}
             #muted {{ color: {colors['muted']}; }}
+            #cameraHint {{ color: {colors['muted']}; font-size: 9pt; padding-left: 4px; }}
             #card {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 13px; }}
             #cardGlyph {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 9px; }}
             #cardTitle {{ font-size: 11pt; font-weight: 700; }}
@@ -540,3 +548,16 @@ class SuiteWindow(QMainWindow):
             QScrollArea {{ border: none; background: transparent; }}
             QScrollArea QWidget {{ background: transparent; }}
         """)
+        # Reapply compact button geometry after the application-wide
+        # stylesheet, which otherwise imposes the standard 34px button height.
+        camera_page = self.findChild(CameraDownloadPage)
+        if camera_page is not None:
+            reference_height = camera_page.browse_button.height() or 30
+            for button in camera_page.camera_buttons:
+                button.setStyleSheet(
+                    "QPushButton { padding: 0px 9px; min-height: 0px; max-height: 30px; }"
+                )
+                button.setMinimumHeight(0)
+                button.setMaximumHeight(reference_height)
+                button.setFixedHeight(reference_height)
+                button.ensurePolished()
