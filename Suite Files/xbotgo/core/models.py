@@ -34,6 +34,9 @@ class Recording:
     match_name: str | None = None
     local_path: Path | None = None
     is_downloaded: bool = False
+    day: str = ""
+    match_id: int | None = None
+    sidecar_files: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -112,3 +115,39 @@ class TaskSnapshot:
     started_at: datetime | None = None
     finished_at: datetime | None = None
     resource_key: str | None = None
+
+
+@dataclass(frozen=True)
+class CameraSearchResult:
+    camera: CameraConnection | None
+    recordings: tuple[Recording, ...] = ()
+    searched_days: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class DownloadItemResult:
+    filename: str
+    status: str
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class DownloadBatchResult:
+    destination: Path
+    items: tuple[DownloadItemResult, ...]
+
+    @property
+    def succeeded_count(self) -> int:
+        return sum(item.status in ("downloaded", "already_present") for item in self.items)
+
+    @property
+    def failed_count(self) -> int:
+        return sum(item.status == "failed" for item in self.items)
+
+    @property
+    def downloaded_files(self) -> tuple[Path, ...]:
+        return tuple(
+            self.destination / item.filename
+            for item in self.items
+            if item.status == "downloaded"
+        )
