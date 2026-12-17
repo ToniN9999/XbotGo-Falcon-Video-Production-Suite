@@ -62,8 +62,9 @@ class CameraDownloadPageTests(unittest.TestCase):
                 )
                 self.assertEqual(page.search_button.property("compactCameraButton"), True)
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
-                self.assertEqual(page.search_button.height(), 32)
-                self.assertEqual(page.open_folder_button.height(), 32)
+                self.assertEqual(page.search_button.height(), 30)
+                self.assertEqual(page.open_folder_button.height(), 30)
+                self.assertEqual(page.findChild(QPushButton, "Browse").height(), 30)
                 self.assertEqual(
                     page.recording_table.horizontalHeader().sectionResizeMode(2),
                     page.recording_table.horizontalHeader().ResizeMode.Stretch,
@@ -72,6 +73,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                     page.recording_table.horizontalHeader().sectionResizeMode(5),
                     page.recording_table.horizontalHeader().ResizeMode.Stretch,
                 )
+                self.assertEqual(page.recording_table.objectName(), "recordingTable")
                 self.assertEqual(window.log_refresh_timer.interval(), 1000)
                 window.navigate("Logs")
                 self.assertTrue(window.log_refresh_timer.isActive())
