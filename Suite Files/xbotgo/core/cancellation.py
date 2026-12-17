@@ -23,6 +23,14 @@ class CancellationToken:
     def is_cancelled(self) -> bool:
         return self._event.is_set()
 
+    def is_set(self) -> bool:
+        """Compatibility with existing engine APIs that accept threading.Event."""
+        return self._event.is_set()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        """Wait for cancellation; mirrors threading.Event.wait."""
+        return self._event.wait(timeout)
+
     def raise_if_cancelled(self) -> None:
         if self.is_cancelled:
             raise TaskCancelled("Operation cancelled.")
