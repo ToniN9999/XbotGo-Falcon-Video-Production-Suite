@@ -22,7 +22,13 @@ def run(argv: Sequence[str] | None = None) -> int:
     app_directory = Path(__file__).resolve().parents[1]
     services = build_services(app_directory)
     services.logging.get_logger("application").info("Starting native Qt interface.")
-    window = SuiteWindow(services.config, services.logging, services.app_directory)
+    window = SuiteWindow(
+        services.config,
+        services.logging,
+        services.app_directory,
+        camera_service=services.camera,
+        task_manager=services.tasks,
+    )
     app.aboutToQuit.connect(services.tasks.cancel_all)
     app.aboutToQuit.connect(services.logging.close)
     window.show()
