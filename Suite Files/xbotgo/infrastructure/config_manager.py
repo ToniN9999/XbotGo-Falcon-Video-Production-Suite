@@ -18,7 +18,7 @@ CURRENT_SCHEMA_VERSION = 1
 DEFAULT_CONFIG: dict[str, Any] = {
     "schema_version": CURRENT_SCHEMA_VERSION,
     "ui_theme": "Light",
-    "recording_destination": "",
+    "recording_destination": str(Path.home() / "Videos" / "Football Recordings"),
     "download": {
         "days_back": 7,
         "data_suffixes": [".cover", ".mark", ".track", ".vdata", "_common_debug_file.tar.gz"],
