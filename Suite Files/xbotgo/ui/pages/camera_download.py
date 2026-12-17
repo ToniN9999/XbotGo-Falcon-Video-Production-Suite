@@ -292,15 +292,17 @@ class CameraDownloadPage(QWidget):
         self.days_spin.setValue(max(1, min(730, int(settings.get("days", 7) or 7))))
         self.ip_edit.setText(str(settings.get("ip", "") or ""))
         self.rescan_check.setChecked(bool(settings.get("rescan", False)))
+        self.settings_status_label.setText("Settings loaded")
+        self.settings_status_label.setToolTip(f"Configuration file: {self.config_manager.path}")
         self._update_action_states()
 
-    def _save_settings(self) -> bool:
+    def _save_settings(self, *, require_destination: bool = False) -> bool:
         destination = self.destination_edit.text().strip()
-        if not destination:
+        if require_destination and not destination:
             QMessageBox.warning(self, "Destination required", "Choose a folder for the downloaded recordings.")
             return False
         values = {
-            "dest": str(Path(destination).expanduser()),
+            "dest": str(Path(destination).expanduser()) if destination else "",
             "days": self.days_spin.value(),
             "ip": self.ip_edit.text().strip(),
             "rescan": self.rescan_check.isChecked(),
@@ -308,8 +310,11 @@ class CameraDownloadPage(QWidget):
         try:
             self.config_manager.update_section("download_gui", values)
         except OSError as exc:
+            self.settings_status_label.setText("Save failed")
             QMessageBox.warning(self, "Settings not saved", f"Could not save Camera Download settings:\n{exc}")
             return False
+        self.settings_status_label.setText("Settings saved")
+        self.settings_status_label.setToolTip(f"Saved to: {self.config_manager.path}")
         return True
 
     def _browse_destination(self) -> None:
@@ -319,6 +324,7 @@ class CameraDownloadPage(QWidget):
         chosen = QFileDialog.getExistingDirectory(self, "Choose download destination", start)
         if chosen:
             self.destination_edit.setText(chosen)
+            self._save_settings()
 
     def _destination(self) -> Path:
         return Path(self.destination_edit.text().strip()).expanduser()
@@ -326,7 +332,7 @@ class CameraDownloadPage(QWidget):
     def search_recordings(self) -> None:
         if self._active_task_id:
             return
-        if not self._save_settings():
+        if not self._save_settings(require_destination=True):
             return
 
         self._camera = None
@@ -356,23 +362,57 @@ class CameraDownloadPage(QWidget):
         if not self._camera:
             QMessageBox.information(self, "Search first", "Search for the Falcon and load its recordings before downloading.")
             return
-        if not self._save_settings():
+        if not self._save_settings(require_destination=True):
             return
 
         if only_missing:
             selected = [item for item in self._recordings if not item.is_downloaded]
         else:
-            rows = sorted({index.row() for index in self.recording_table.selectionModel().selectedRows()})
-            selected = [self._recordings[row] for row in rows if 0 <= row < len(self._recordings)]
+            selected = self._selected_recordings()
 
         if not selected:
             message = "Select at least one recording." if not only_missing else "There are no missing recordings to download."
             self.status_label.setText(message)
             return
 
+        self._start_download_batch(selected, resuming=False)
+
+    def _selected_recordings(self) -> list[Recording]:
+        rows = sorted({index.row() for index in self.recording_table.selectionModel().selectedRows()})
+        return [self._recordings[row] for row in rows if 0 <= row < len(self._recordings)]
+
+    def _has_partial_download(self, recording: Recording) -> bool:
+        destination = self._destination()
+        paths = [destination / f"{recording.filename}.part"]
+        paths.extend(destination / ".data" / f"{name}.part" for name in recording.sidecar_files)
+        for path in paths:
+            try:
+                if path.is_file() and path.stat().st_size > 0:
+                    return True
+            except OSError:
+                continue
+        return False
+
+    def resume_selected(self) -> None:
+        if self._active_task_id:
+            return
+        if not self._camera:
+            self.status_label.setText("Search for the Falcon and select a recording first.")
+            return
+        if not self._save_settings(require_destination=True):
+            return
+        selected = [item for item in self._selected_recordings() if self._has_partial_download(item)]
+        if not selected:
+            self.status_label.setText("Select a recording with a partial download to resume.")
+            return
+        self._start_download_batch(selected, resuming=True)
+
+    def _start_download_batch(self, selected: list[Recording], *, resuming: bool) -> None:
         self.transfer_progress.setValue(0)
-        self.transfer_status.setText("Preparing downloads")
-        self.status_label.setText(f"Starting {len(selected)} selected recording download(s).")
+        self.transfer_status.setText("Preparing to resume" if resuming else "Preparing downloads")
+        self.timing_label.setText("Elapsed 00:00 · ETA calculating")
+        action = "Resuming" if resuming else "Starting"
+        self.status_label.setText(f"{action} {len(selected)} recording download(s).")
         self._start_task(
             "camera-download",
             lambda cancel, report: self.camera_service.download_recordings(
