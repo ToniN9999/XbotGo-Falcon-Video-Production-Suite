@@ -532,8 +532,8 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.setColumnWidth(5, 100)
         self.plan_table.verticalHeader().setDefaultSectionSize(30)
         header.setFixedHeight(36)
-        # Show ten planned clips at once; further clips scroll inside the table.
-        self.plan_table.setFixedHeight(36 + (10 * 30) + 4)
+        # Show eight planned clips at once; further clips scroll inside the table.
+        self.plan_table.setFixedHeight(36 + (8 * 30) + 4)
         self.plan_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.plan_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         plan_layout.addWidget(self.plan_table, 1)
@@ -576,8 +576,10 @@ class HighlightGenerationPage(QWidget):
             settings_grid.addLayout(row)
         settings_layout.addLayout(settings_grid)
 
+        output_folder_layout = QVBoxLayout()
+        output_folder_layout.setSpacing(2)
         self.output_label = QLabel("Output folder")
-        settings_layout.addWidget(self.output_label)
+        output_folder_layout.addWidget(self.output_label)
         output_row = QHBoxLayout()
         self.output_edit = QLineEdit()
         self.output_edit.setPlaceholderText("Highlights Clips")
@@ -589,7 +591,9 @@ class HighlightGenerationPage(QWidget):
         self.output_browse.clicked.connect(self._browse_output)
         output_row.addWidget(self.output_edit, 1)
         output_row.addWidget(self.output_browse)
-        settings_layout.addLayout(output_row)
+        output_folder_layout.addLayout(output_row)
+        settings_layout.addLayout(output_folder_layout)
+        self.output_folder_layout = output_folder_layout
 
         self.include_start_check = QCheckBox("Include start markers")
         self.require_track_check = QCheckBox("Require track validation")
