@@ -114,10 +114,9 @@ class ClipServiceTests(unittest.TestCase):
             self.assertFalse(engine.run_kwargs["console_output"])
             self.assertTrue(callable(engine.run_kwargs["log_callback"]))
             engine.run_kwargs["log_callback"]("Logged through application")
-            self.assertEqual(
-                reporter.messages,
-                [("INFO", "Creating test clip"), ("INFO", "Logged through application")],
-            )
+            self.assertEqual(reporter.messages[0], ("INFO", "Creating test clip"))
+            self.assertIn("Highlight clip generation finished:", reporter.messages[1][1])
+            self.assertEqual(reporter.messages[2], ("INFO", "Logged through application"))
             self.assertEqual(result.output_directory, (root / "Highlights Clips").resolve())
 
     def test_rejects_negative_clip_settings(self):
