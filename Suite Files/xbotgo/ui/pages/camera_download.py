@@ -13,12 +13,10 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
     QFrame,
-    QDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QSpinBox,
@@ -28,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from xbotgo.ui.dialogs import show_themed_action_dialog, show_themed_message
 from xbotgo.core.errors import ActiveTaskConflict, ValidationError
 from xbotgo.core.models import (
     CameraSearchResult,
@@ -333,7 +332,7 @@ class CameraDownloadPage(QWidget):
     def _save_settings(self, *, require_destination: bool = False) -> bool:
         destination = self.destination_edit.text().strip()
         if require_destination and not destination:
-            QMessageBox.warning(self, "Destination required", "Choose a folder for the downloaded recordings.")
+            show_themed_message(self, "Destination required", "Choose a folder for the downloaded recordings.", kind="warning")
             return False
         values = {
             "dest": str(Path(destination).expanduser()) if destination else "",
@@ -345,7 +344,7 @@ class CameraDownloadPage(QWidget):
             self.config_manager.update_section("download_gui", values)
         except OSError as exc:
             self.settings_status_label.setText("Save failed")
-            QMessageBox.warning(self, "Settings not saved", f"Could not save Camera Download settings:\n{exc}")
+            show_themed_message(self, "Settings not saved", f"Could not save Camera Download settings:\n{exc}", kind="error")
             return False
         self.settings_status_label.setText("Settings saved")
         self.settings_status_label.setToolTip(f"Saved to: {self.config_manager.path}")
@@ -394,7 +393,7 @@ class CameraDownloadPage(QWidget):
         if self._active_task_id:
             return
         if not self._camera:
-            QMessageBox.information(self, "Search first", "Search for the Falcon and load its recordings before downloading.")
+            show_themed_message(self, "Search first", "Search for the Falcon and load its recordings before downloading.")
             return
         if not self._save_settings(require_destination=True):
             return
@@ -478,7 +477,7 @@ class CameraDownloadPage(QWidget):
     def open_destination(self) -> None:
         destination = self._destination()
         if not destination.is_dir():
-            QMessageBox.information(self, "Folder not found", "The destination folder has not been created yet.")
+            show_themed_message(self, "Folder not found", "The destination folder has not been created yet.")
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(destination.resolve())))
 
@@ -641,51 +640,17 @@ class CameraDownloadPage(QWidget):
         accept_text: str = "OK",
         reject_text: str | None = None,
     ) -> bool:
-        colors = getattr(self.window(), "colors", {})
-        surface = colors.get("surface", "#ffffff")
-        text_color = colors.get("text", "#172033")
-        border = colors.get("border", "#dce3ec")
-        accent_soft = colors.get("accent_soft", "#e7f0f8")
-
-        dialog = QDialog(self)
-        dialog.setWindowTitle(title)
-        dialog.setModal(True)
-        dialog.setMinimumWidth(610)
-        dialog.setStyleSheet(f"""
-            QDialog {{ background-color: {surface}; color: {text_color}; }}
-            QLabel {{ color: {text_color}; }}
-            QPushButton#primaryButton, QPushButton#secondaryButton {{
-                background: {accent_soft}; color: {text_color};
-                border: 1px solid {border}; border-radius: 8px;
-                padding: 8px 16px; min-height: 32px; font-weight: 600;
-            }}
-        """)
-        layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(24, 22, 24, 20)
-        layout.setSpacing(22)
-        message_label = QLabel(message)
-        message_label.setWordWrap(True)
-        message_label.setMinimumWidth(550)
-        message_label.setMaximumWidth(680)
-        message_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(message_label)
-
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        if reject_text:
-            reject_button = QPushButton(reject_text)
-            reject_button.setObjectName("secondaryButton")
-            reject_button.clicked.connect(dialog.reject)
-            buttons.addWidget(reject_button)
-            reject_button.setDefault(True)
-        accept_button = QPushButton(accept_text)
-        accept_button.setObjectName("primaryButton")
-        accept_button.clicked.connect(dialog.accept)
-        buttons.addWidget(accept_button)
-        layout.addLayout(buttons)
-        dialog.adjustSize()
-        dialog.resize(max(610, dialog.sizeHint().width()), dialog.sizeHint().height())
-        return dialog.exec() == QDialog.DialogCode.Accepted
+        kind = "warning" if reject_text else (
+            "success" if "complete" in title.casefold() else "info"
+        )
+        return show_themed_action_dialog(
+            self,
+            title,
+            message,
+            accept_text=accept_text,
+            reject_text=reject_text,
+            kind=kind,
+        )
 
     def _on_task_log(self, task_id: str, level: str, message: str) -> None:
         if task_id != self._active_task_id:
