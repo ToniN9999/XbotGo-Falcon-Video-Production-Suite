@@ -59,7 +59,7 @@ class FakeFalconEngine:
         return forced_ip or "192.168.1.238"
 
     def find_days(self, ip, days, only_date=None, log=None, cancel=None):
-        return ["20261217"]
+        return [self.recording["day"]]
 
     def scan_day(self, ip, day, progress=None, cancel=None, method_callback=None,
                  diagnostic_callback=None, config_path=None):
