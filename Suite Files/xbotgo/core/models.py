@@ -133,6 +133,7 @@ class TaskProgress:
     message: str = ""
     elapsed_seconds: float | None = None
     remaining_seconds: float | None = None
+    overall_fraction: float | None = None
 
 
 @dataclass(frozen=True)
