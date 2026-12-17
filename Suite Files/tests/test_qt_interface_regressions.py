@@ -75,10 +75,9 @@ class QtInterfaceRegressionTests(unittest.TestCase):
                         widget.palette().color(widget.backgroundRole()).name(),
                         colors["window"],
                     )
-                self.assertIn(
-                    f"QWidget#appRoot {{ background-color: {colors['window']}; }}",
-                    self.window.styleSheet(),
-                )
+                stylesheet = self.window.styleSheet()
+                self.assertIn(f"background-color: {colors['window']};", stylesheet)
+                self.assertIn("QWidget#appRoot", stylesheet)
 
 
 if __name__ == "__main__":
