@@ -190,6 +190,7 @@ class CameraDownloadPage(QWidget):
         # including Browse and Open folder.
         for button in self.findChildren(QPushButton):
             button.setProperty("compactCameraButton", True)
+            button.setFixedHeight(38)
 
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
@@ -234,6 +235,8 @@ class CameraDownloadPage(QWidget):
         self.recording_table.verticalHeader().setDefaultSectionSize(34)
         self.recording_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.recording_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        # Stretch the final column so the table grid always fills its card.
+        header.setStretchLastSection(True)
         # The current table showed five data rows. Show three by default and
         # let the table itself scroll when more recordings are available.
         self.recording_table.setFixedHeight(36 + (3 * 34) + 4)
