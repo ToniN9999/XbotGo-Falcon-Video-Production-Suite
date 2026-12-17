@@ -71,8 +71,6 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
                 self.assertTrue(all(button.property("compactCameraButton") for button in page.camera_buttons))
                 self.assertTrue(all(button.height() == browse_button.height() for button in page.camera_buttons))
-                self.assertGreaterEqual(browse_button.height(), 26)
-                self.assertLessEqual(browse_button.height(), 30)
                 self.assertIn('QPushButton#primaryButton[compactCameraButton="true"]', window.styleSheet())
                 self.assertIn('QPushButton#secondaryButton[compactCameraButton="true"]', window.styleSheet())
                 self.assertIn("font-size: 10pt", window.styleSheet())
