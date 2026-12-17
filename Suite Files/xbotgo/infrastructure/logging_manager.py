@@ -23,7 +23,7 @@ class LoggingManager:
             self.log_path, maxBytes=5 * 1024 * 1024, backupCount=4, encoding="utf-8"
         )
         handler.setFormatter(logging.Formatter(
-            "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+            "%(asctime)s | %(levelname)-8s | %(name)-24s | %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
         ))
         self.logger.addHandler(handler)
