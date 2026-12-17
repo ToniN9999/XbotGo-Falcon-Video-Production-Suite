@@ -23,6 +23,7 @@ from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.ui.dialogs import show_themed_message
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
+from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -50,8 +51,8 @@ DARK = {
 
 MILESTONES = {
     "Camera Download": ("V4.3.6", "Native camera discovery, recording list, download, resume and sidecar transfer."),
-    "Highlight Generation": ("V4.4.3", "Marker review and editing, clip planning and individual clip generation."),
-    "Full Match Generation": ("V4.5.0", "Native Full Match export, quality profiles, audio, graphics and encoder selection."),
+    "Highlight Generation": ("V4.5.0", "Individual clips, embedded preview and Combined Highlights with Home/Away intro/outro profiles."),
+    "Full Match Generation": ("V4.6.0", "Native Full Match export, quality profiles, audio, graphics and encoder selection."),
     "Thumbnail Frame Picker": ("V4.7.0", "Background frame probing, preview and JPG output."),
 }
 
@@ -115,6 +116,7 @@ class SuiteWindow(QMainWindow):
         camera_service=None,
         marker_service=None,
         clip_service=None,
+        combined_highlights_service=None,
         task_manager=None,
     ) -> None:
         super().__init__()
@@ -123,7 +125,10 @@ class SuiteWindow(QMainWindow):
         self.camera_service = camera_service
         self.marker_service = marker_service
         self.clip_service = clip_service
+        self.combined_highlights_service = combined_highlights_service
         self.task_manager = task_manager
+        self.highlight_page = None
+        self.production_settings = None
         self.app_directory = Path(app_directory).resolve()
         self.branding_directory = self.app_directory / "assets" / "branding"
         self.theme_name = config.get("ui_theme", "Light")
@@ -315,14 +320,53 @@ class SuiteWindow(QMainWindow):
             card.layout().addWidget(label)
             cards.addWidget(card, 1)
         dashboard.addLayout(cards)
+
+        venue_card = QFrame()
+        venue_card.setObjectName("card")
+        venue_layout = QVBoxLayout(venue_card)
+        venue_layout.setContentsMargins(16, 14, 16, 14)
+        venue_layout.setSpacing(8)
+        venue_title = QLabel("Active match venue")
+        venue_title.setObjectName("cardTitle")
+        venue_layout.addWidget(venue_title)
+        venue_description = QLabel(
+            "Choose Home or Away once for this match. Combined Highlights and future export stages use the matching intro and outro profile."
+        )
+        venue_description.setObjectName("muted")
+        venue_description.setWordWrap(True)
+        venue_layout.addWidget(venue_description)
+        venue_row = QHBoxLayout()
+        self.venue_home_button = QPushButton("Home")
+        self.venue_away_button = QPushButton("Away")
+        for button in (self.venue_home_button, self.venue_away_button):
+            button.setCheckable(True)
+            button.setObjectName("venueButton")
+            button.setFixedHeight(38)
+        self.venue_home_button.clicked.connect(lambda: self.set_active_venue("home"))
+        self.venue_away_button.clicked.connect(lambda: self.set_active_venue("away"))
+        venue_row.addWidget(self.venue_home_button)
+        venue_row.addWidget(self.venue_away_button)
+        venue_row.addStretch(1)
+        self.venue_status_label = QLabel()
+        self.venue_status_label.setObjectName("muted")
+        venue_row.addWidget(self.venue_status_label)
+        venue_layout.addLayout(venue_row)
+        dashboard.addWidget(venue_card)
+        self.set_active_venue(
+            str(self.config_manager.section("workflow").get("venue", "home")),
+            save=False,
+        )
+
         self._section_title(dashboard, "Migration order", "Each feature will be connected to its own service before the workflow combines them.")
         timeline = QVBoxLayout()
         for number, (name, title, detail) in enumerate([
             ("4.2", "Architecture foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
             ("4.3", "Camera Download", "Native Falcon discovery, recording list, resumable downloads and sidecar transfer."),
-            ("4.4", "Highlights", "Marker editing, clip planning and individual highlight clip generation."),
-            ("4.5", "Full Match", "Native Full Match export and settings."),
-            ("4.6", "Match Workflow", "Connect the individually tested services."),
+            ("4.4", "Individual Highlights", "Marker editing, clip planning and individual clip generation."),
+            ("4.5", "Combined Highlights", "Join generated clips with the active Home/Away intro and outro profile."),
+            ("4.6", "Full Match", "Native Full Match export and settings."),
+            ("4.7", "Thumbnail Frame Picker", "Embedded frame preview and JPG output."),
+            ("4.8", "Match Workflow", "Connect the individually tested services."),
         ], start=1):
             line = QHBoxLayout()
             marker = QLabel(number.__format__("02d"))
@@ -349,7 +393,7 @@ class SuiteWindow(QMainWindow):
         notice_layout.setContentsMargins(18, 14, 18, 14)
         notice_title = QLabel("Production availability")
         notice_title.setObjectName("cardTitle")
-        notice_body = QLabel("Camera Download and individual Highlight Generation are now available as native V4 features. Combined Highlights, Full Match and the complete Match Workflow are still being migrated. Keep V3.0.3 for those production tasks until their Qt replacements pass acceptance tests.")
+        notice_body = QLabel("Camera Download and Highlight Generation are available as native V4 features. Combined Highlights is being added to the Highlight Generation workflow. Keep V3.0.3 for Full Match production until its Qt replacement passes acceptance tests.")
         notice_body.setObjectName("muted")
         notice_body.setWordWrap(True)
         notice_layout.addWidget(notice_title)
@@ -395,7 +439,12 @@ class SuiteWindow(QMainWindow):
                     self.marker_service,
                     self.clip_service,
                     self.task_manager,
+                    combined_highlights_service=self.combined_highlights_service,
                     logger=self.logging_manager.get_logger("highlights"),
+                )
+                self.highlight_page = highlight_page
+                highlight_page.set_active_venue(
+                    str(self.config_manager.section("workflow").get("venue", "home"))
                 )
                 layout.addWidget(highlight_page)
             else:
@@ -418,11 +467,11 @@ class SuiteWindow(QMainWindow):
         combo.currentTextChanged.connect(self.set_theme)
         theme_card.layout().addWidget(combo)
         settings.addWidget(theme_card)
-        settings.addWidget(Card(
-            "Production settings",
-            "Camera Download preferences are available on the Camera Download page. Individual Highlight Generation settings are available on its native page. Combined Highlights and Full Match settings will be migrated separately.",
-            "settings",
-        ))
+        self.production_settings = ProductionSettingsWidget(
+            self.config_manager,
+            logger=self.logging_manager.get_logger("settings.production"),
+        )
+        settings.addWidget(self.production_settings)
         settings.addStretch(1)
 
         logs = self._scroll_page("Logs")
@@ -481,6 +530,29 @@ class SuiteWindow(QMainWindow):
         if self.log_view.toPlainText() != latest:
             self.log_view.setPlainText(latest)
             self.log_view.moveCursor(QTextCursor.MoveOperation.Start)
+
+    def set_active_venue(self, venue: str, *, save: bool = True) -> None:
+        selected = str(venue).strip().casefold()
+        if selected not in {"home", "away"}:
+            selected = "home"
+        self.venue_home_button.setChecked(selected == "home")
+        self.venue_away_button.setChecked(selected == "away")
+        self.venue_status_label.setText(f"{selected.title()} profile active")
+        if save:
+            try:
+                self.config_manager.update_section("workflow", {"venue": selected})
+            except OSError as exc:
+                self.logging_manager.get_logger("workflow").exception(
+                    "Could not save the active match venue."
+                )
+                show_themed_message(
+                    self,
+                    "Venue selection not saved",
+                    str(exc),
+                    kind="warning",
+                )
+        if self.highlight_page is not None:
+            self.highlight_page.set_active_venue(selected)
 
     def navigate(self, title: str) -> None:
         page = self.page_widgets[title]
@@ -545,6 +617,11 @@ class SuiteWindow(QMainWindow):
             QPushButton#navButton {{ background: transparent; color: {colors['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
             QPushButton#navButton:hover {{ background: #1b3150; }}
             QPushButton#navButton:checked {{ background: #365879; color: white; font-weight: 700; }}
+            QPushButton#venueButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 7px 24px; font-weight: 700; }}
+            QPushButton#venueButton:checked {{ background: {colors['accent']}; color: white; border-color: {colors['accent']}; }}
+            QPushButton#venueButton:hover {{ border-color: {colors['accent']}; }}
+            QWidget#surfaceAlt {{ background: {colors['surface_alt']}; border: 1px solid {colors['border']}; border-radius: 9px; }}
+            #videoPreviewFrame {{ background: #080d18; border: 1px solid {colors['border']}; border-radius: 8px; }}
             #buildLabel {{ color: {colors['muted']}; font-size: 8pt; font-weight: 700; letter-spacing: 1px; padding: 6px 9px; border: 1px solid {colors['border']}; border-radius: 7px; }}
             #pageTitle {{ font-size: 21pt; font-weight: 700; }}
             #sectionTitle {{ font-size: 15pt; font-weight: 700; }}
