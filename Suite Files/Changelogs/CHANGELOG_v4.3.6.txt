@@ -1,0 +1,10 @@
+# V4.3.6
+
+## Camera Download
+- Replaced height-copy logic with a single compact style rule for all seven controls.
+- Explicitly target primary and secondary button object names to give the compact rule sufficient Qt stylesheet specificity over the global button rule.
+- Compact controls use 5px vertical padding, 26px minimum height and 30px maximum height.
+- Retained the 10pt Falcon power/Wi-Fi instruction and six-row recordings table.
+
+## Versioning
+- Updated application package, VERSION.txt, Camera Download milestone and Windows launcher to V4.3.6.

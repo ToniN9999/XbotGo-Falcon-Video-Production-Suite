@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from xbotgo.core.errors import ConfigurationError
+from xbotgo.infrastructure.config_manager import ConfigManager
+
+
+class ConfigManagerTests(unittest.TestCase):
+    def test_legacy_config_is_merged_without_being_rewritten_on_load(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            original = {
+                "ui_theme": "Dark",
+                "full_match": {"source_video": "D:/Matches/source.mp4", "custom_engine_key": 17},
+                "user_extension": {"keep": True},
+            }
+            original_text = json.dumps(original)
+            path.write_text(original_text, encoding="utf-8")
+
+            manager = ConfigManager(path)
+            result = manager.load()
+
+            self.assertEqual(result["ui_theme"], "Dark")
+            self.assertEqual(result["full_match"]["source_video"], "D:/Matches/source.mp4")
+            self.assertEqual(result["full_match"]["custom_engine_key"], 17)
+            self.assertEqual(result["user_extension"], {"keep": True})
+            self.assertIn("highlights", result)
+            self.assertEqual(path.read_text(encoding="utf-8"), original_text)
+
+    def test_save_preserves_unknown_keys_and_backs_up_legacy_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            path.write_text(json.dumps({"ui_theme": "Dark", "custom": "keep"}), encoding="utf-8")
+
+            manager = ConfigManager(path)
+            manager.load()
+            manager.set_value("ui_theme", "Light")
+
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["schema_version"], 1)
+            self.assertEqual(saved["ui_theme"], "Light")
+            self.assertEqual(saved["custom"], "keep")
+            self.assertTrue(list(Path(temporary).glob("*.bak")))
+
+    def test_malformed_file_is_not_overwritten(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            path.write_text("{invalid json", encoding="utf-8")
+            manager = ConfigManager(path)
+
+            loaded = manager.load()
+
+            self.assertEqual(loaded["ui_theme"], "Light")
+            self.assertEqual(path.read_text(encoding="utf-8"), "{invalid json")
+            self.assertTrue(manager.warnings)
+
+    def test_saving_after_malformed_config_keeps_a_recovery_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            malformed = "{not valid json"
+            path.write_text(malformed, encoding="utf-8")
+
+            manager = ConfigManager(path)
+            manager.load()
+            manager.set_value("ui_theme", "Dark")
+
+            backups = list(Path(temporary).glob("*.invalid-*.bak"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_text(encoding="utf-8"), malformed)
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ui_theme"], "Dark")
+
+    def test_default_recording_destination_matches_existing_application(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            manager = ConfigManager(Path(temporary) / "new-config.json")
+            loaded = manager.load()
+            self.assertEqual(
+                loaded["recording_destination"],
+                str(Path.home() / "Videos" / "Football Recordings"),
+            )
+
+    def test_future_schema_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "config.json"
+            path.write_text(json.dumps({"schema_version": 99}), encoding="utf-8")
+            with self.assertRaises(ConfigurationError):
+                ConfigManager(path).load()
+
+
+if __name__ == "__main__":
+    unittest.main()

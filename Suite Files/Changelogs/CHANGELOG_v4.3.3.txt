@@ -1,0 +1,9 @@
+# V4.3.3
+
+## Camera Download
+- Set every Camera Download button to a consistent 30px height, matching the Browse control.
+- Applied a local compact sizing rule so the global button stylesheet cannot expand the action buttons.
+- Added a 6px visual gutter before the Falcon recordings table's vertical scrollbar.
+
+## Versioning
+- Updated the Python package version, VERSION.txt and Windows launcher to V4.3.3.

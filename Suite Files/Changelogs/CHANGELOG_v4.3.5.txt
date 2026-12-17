@@ -1,0 +1,10 @@
+# V4.3.5
+
+## Camera Download
+- Replaced the startup-time fixed button sizing with a deferred layout pass when Camera Download is opened.
+- All action buttons now use the actual rendered Browse height as their reference.
+- Removed the compact-button stylesheet override that could shrink the visible button presentation.
+- Increased the Falcon power/Wi-Fi instruction from 9pt to 10pt to match the progress-card guidance.
+
+## Versioning
+- Updated the application package, VERSION.txt, Camera Download milestone and Windows launcher to V4.3.5.

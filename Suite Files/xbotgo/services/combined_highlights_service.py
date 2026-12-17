@@ -1,0 +1,201 @@
+"""Manifest-safe Combined Highlights export using the established Falcon exporter."""
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+from typing import Any
+
+import falcon_combined_export as combined_engine
+import falcon_highlights as highlights_engine
+
+from xbotgo.core.errors import TaskCancelled, ValidationError
+from xbotgo.core.models import ExportResult
+
+
+class CombinedHighlightsService:
+    """Combine only the selected match's generated clips and venue-specific graphics."""
+
+    PROFILE_ASSETS = ("intro_1", "intro_2", "outro")
+
+    def __init__(
+        self,
+        config_path: str | Path,
+        media_tools,
+        logger: logging.Logger | None = None,
+        engine=None,
+    ) -> None:
+        self.config_manager = config_path if hasattr(config_path, "section") else None
+        raw_path = getattr(config_path, "path", config_path)
+        self.config_path = Path(raw_path).expanduser().resolve()
+        self.media_tools = media_tools
+        self.logger = logger or logging.getLogger("xbotgo.combined")
+        self.engine = engine or combined_engine
+
+    def output_directory(self, source_video: str | Path) -> Path:
+        video = Path(source_video).expanduser().resolve()
+        highlight_settings = self._read_config_section("highlights")
+        setting = Path(str(highlight_settings.get("output_folder", "Highlights Clips"))).expanduser()
+        return (setting if setting.is_absolute() else video.parent / setting).resolve()
+
+    def output_path(self, source_video: str | Path) -> Path:
+        video = Path(source_video).expanduser().resolve()
+        match_root = video.parent.parent if video.parent.name.casefold() == "raw files" else video.parent
+        return match_root / f"Highlights - {video.stem}.mp4"
+
+    def available_clips(self, source_video: str | Path) -> tuple[Path, ...]:
+        """Return valid clips recorded in this source MP4's manifest, never arbitrary MP4s."""
+        video = Path(source_video).expanduser().resolve()
+        if video.suffix.casefold() != ".mp4" or not video.is_file():
+            return ()
+        clips_dir = self.output_directory(video)
+        manifest_path = clips_dir / f"{highlights_engine.safe_stem(video.stem)}_highlights_manifest.json"
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return ()
+        if not isinstance(manifest, dict):
+            return ()
+        try:
+            manifest_source = Path(str(manifest.get("source_video", ""))).expanduser().resolve()
+        except (OSError, ValueError, TypeError):
+            return ()
+        if manifest_source != video:
+            return ()
+
+        expected_prefix = highlights_engine.safe_stem(video.stem) + "_highlight_"
+        valid: list[Path] = []
+        for item in manifest.get("clips", ()):
+            if not isinstance(item, dict) or item.get("status") not in {"created", "already_exists"}:
+                continue
+            raw_path = item.get("output_path")
+            if not raw_path:
+                continue
+            candidate = Path(str(raw_path)).expanduser()
+            try:
+                candidate = candidate.resolve()
+                if (
+                    candidate.suffix.casefold() != ".mp4"
+                    or not candidate.name.startswith(expected_prefix)
+                    or candidate.parent != clips_dir
+                    or not candidate.is_file()
+                ):
+                    continue
+            except (OSError, ValueError):
+                continue
+            valid.append(candidate)
+        return tuple(sorted(set(valid), key=lambda item: item.name.casefold()))
+
+    def resolved_settings(self, venue: str) -> dict[str, Any]:
+        selected = str(venue).strip().casefold()
+        if selected not in {"home", "away"}:
+            raise ValidationError("Choose Home or Away before creating Combined Highlights.")
+        config = self._read_config_section("combined_highlights")
+        profiles = config.get("profiles", {})
+        profile = profiles.get(selected, {}) if isinstance(profiles, dict) else {}
+        profile = profile if isinstance(profile, dict) else {}
+        assets: dict[str, str] = {}
+        for key in self.PROFILE_ASSETS:
+            # Existing installations may only have the older shared paths.
+            value = str(profile.get(key, "") or config.get(key, "")).strip()
+            assets[key] = value
+        settings = dict(config)
+        settings.update(assets)
+        settings["venue"] = selected
+        return settings
+
+    def export(
+        self,
+        source_video: str | Path,
+        venue: str,
+        cancel,
+        report,
+    ) -> ExportResult:
+        video = Path(source_video).expanduser().resolve()
+        if video.suffix.casefold() != ".mp4" or not video.is_file():
+            raise ValidationError(f"Select an existing Falcon MP4 recording: {video}")
+
+        clips_dir = self.output_directory(video)
+        clips = self.available_clips(video)
+        if not clips:
+            manifest = clips_dir / f"{highlights_engine.safe_stem(video.stem)}_highlights_manifest.json"
+            raise ValidationError(
+                "No completed individual clips for this recording were found. "
+                f"Generate the clips first and verify their manifest:\\n{manifest}"
+            )
+
+        settings = self.resolved_settings(venue)
+        ffmpeg = self.media_tools.require("ffmpeg")
+        ffprobe = self.media_tools.require("ffprobe")
+        output = self.output_path(video)
+
+        for key, label in (("intro_1", "Match intro"), ("intro_2", "Squad intro"), ("outro", "Outro")):
+            raw = str(settings.get(key, "")).strip()
+            if raw and not Path(raw).expanduser().is_file():
+                raise ValidationError(f"{label} for the {venue.title()} profile was not found: {raw}")
+        if not any(str(settings.get(key, "")).strip() for key in self.PROFILE_ASSETS):
+            report.log(
+                "WARNING",
+                f"No {venue.title()} intro/outro assets are configured; exporting the highlight clips without graphics.",
+            )
+        if settings.get("music_enabled") and not Path(str(settings.get("music_file", ""))).expanduser().is_file():
+            raise ValidationError("Background music is enabled, but its configured MP3 file is missing.")
+
+        report.log(
+            "INFO",
+            f"Combined Highlights: {len(clips)} manifest-verified clip(s), {venue.title()} profile, output {output}.",
+        )
+
+        def on_progress(fraction: float, message: str = "") -> None:
+            report.progress(
+                fraction,
+                "Combined Highlights export",
+                message or "Rendering Combined Highlights.",
+                overall_fraction=fraction,
+            )
+
+        def on_status(message: str) -> None:
+            text = str(message).strip()
+            if not text:
+                return
+            level = "WARNING" if text.upper().startswith("WARNING:") else "INFO"
+            report.log(level, text)
+            report.progress(None, "Combined Highlights export", text)
+
+        try:
+            result = self.engine.export(
+                clips_dir,
+                output,
+                settings,
+                progress=on_progress,
+                status=on_status,
+                cancel_event=cancel,
+                ffmpeg_path=ffmpeg,
+                ffprobe_path=ffprobe,
+                clip_paths=clips,
+            )
+        except self.engine.ExportCancelled as exc:
+            raise TaskCancelled(str(exc)) from exc
+        except self.engine.ExportError as exc:
+            raise ValidationError(str(exc)) from exc
+
+        thumbnail = Path(result).with_suffix(".jpg")
+        report.log("INFO", f"Combined Highlights export finished: {result}")
+        return ExportResult(
+            output_video=Path(result),
+            thumbnail=thumbnail if thumbnail.is_file() else None,
+            verified=True,
+            metadata={"venue": venue.casefold(), "clip_count": len(clips)},
+        )
+
+    def _read_config_section(self, name: str) -> dict[str, Any]:
+        if self.config_manager is not None:
+            return self.config_manager.section(name)
+        if not self.config_path.is_file():
+            return {}
+        try:
+            data = json.loads(self.config_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            raise ValidationError(f"Could not read suite settings: {exc}") from exc
+        section = data.get(name, {}) if isinstance(data, dict) else {}
+        return dict(section) if isinstance(section, dict) else {}

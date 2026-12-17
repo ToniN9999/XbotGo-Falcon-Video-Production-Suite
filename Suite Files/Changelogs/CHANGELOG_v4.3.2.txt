@@ -1,0 +1,18 @@
+# V4.3.2
+
+## Camera Download
+- Restored five visible Falcon recording rows.
+- Kept vertical scrolling inside the recordings table and only when required.
+- Split the remaining table width between Recording and Match instead of stretching Status.
+- Reduced Camera Download buttons to a compact 32px height with a specific stylesheet rule to prevent the general button style overriding it.
+
+## Logs
+- Increased log viewer height to approximately 580px.
+- Display newest log entries at the top.
+- Refresh immediately when opening Logs.
+- Poll for file changes every second while Logs is selected; stop polling when leaving the tab.
+- Retained manual Refresh logs control.
+
+## Versioning
+- Updated Python package version, VERSION.txt, and Windows launcher to V4.3.2.
+- Launcher text now matches the application version it starts.

@@ -1,0 +1,14 @@
+# V4.3.4
+
+## Camera Download
+- Corrected the compact-button sizing pass to explicitly include action buttons before they are reparented into their layouts.
+- Reapplied sizing after the main window theme stylesheet, using Browse as the fixed 30px reference height.
+- Added the Falcon power/Wi-Fi startup note below the action buttons.
+- Increased the visible recordings table from five to six rows; overflow continues to scroll within the table.
+
+## Logs
+- Fixed-width log level and logger-name fields align pipe separators and message text.
+- The Logs viewer pads historical entries to the same columns for consistent display.
+
+## Versioning
+- Updated the application package, VERSION.txt and Windows launcher to V4.3.4.

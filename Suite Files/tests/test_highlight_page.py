@@ -1,0 +1,220 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton
+from PySide6.QtTest import QTest
+
+from xbotgo.core.models import MarkerEvent, MarkerReviewResult
+from xbotgo.infrastructure.config_manager import ConfigManager
+from xbotgo.infrastructure.logging_manager import LoggingManager
+from xbotgo.infrastructure.media_toolchain import MediaToolchain
+from xbotgo.services.camera_service import CameraService
+from xbotgo.services.clip_service import ClipService
+from xbotgo.services.marker_service import MarkerService
+from xbotgo.ui.main_window import SuiteWindow
+from xbotgo.ui.pages.camera_download import CameraDownloadPage
+from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage, MarkerEditorDialog
+from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
+from test_camera_service import FakeFalconEngine
+from xbotgo.workers.task_manager import TaskManager
+
+
+class HighlightGenerationPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_native_highlight_page_is_registered_and_loads_saved_settings(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            config.update_section("highlights", {
+                "before_seconds": 12,
+                "after_seconds": 4,
+                "highlight_merge_gap_seconds": 6,
+                "track_max_match_delta_seconds": 0.2,
+                "output_folder": "Match Highlights",
+                "include_start_marker": True,
+                "require_track_file": False,
+                "overwrite": False,
+            })
+            logging_manager = LoggingManager(root / "logs")
+            logging_manager.configure()
+            media_tools = MediaToolchain(root)
+            markers = MarkerService(config.path, media_tools)
+            clips = ClipService(config.path, media_tools)
+            camera = CameraService(config.path, engine=FakeFalconEngine())
+            tasks = TaskManager()
+            window = SuiteWindow(
+                config,
+                logging_manager,
+                root,
+                camera_service=camera,
+                marker_service=markers,
+                clip_service=clips,
+                task_manager=tasks,
+            )
+            try:
+                page = window.findChild(HighlightGenerationPage)
+                camera_page = window.findChild(CameraDownloadPage)
+                self.assertIsNotNone(page)
+                self.assertIsNotNone(camera_page)
+                self.assertIsNotNone(window.production_settings)
+                self.assertIsInstance(window.production_settings, ProductionSettingsWidget)
+                window.show()
+                window.navigate("Camera Download")
+                self.app.processEvents()
+                camera_button_height = camera_page.search_button.height()
+                self.assertEqual(camera_page.browse_button.height(), camera_button_height)
+                window.navigate("Highlight Generation")
+                self.app.processEvents()
+                self.assertEqual(page.load_button.height(), camera_button_height)
+                self.assertGreaterEqual(camera_button_height, 36)
+                self.assertEqual(page.browse_button.height(), camera_button_height)
+                self.assertEqual(page.edit_button.height(), camera_button_height)
+                self.assertEqual(page.preview_button.height(), camera_button_height)
+                self.assertEqual(page.generate_button.height(), camera_button_height)
+                self.assertEqual(page.combined_button.height(), camera_button_height)
+                self.assertEqual(page.plan_table.height(), 280)
+                self.assertFalse(hasattr(page, "save_settings_button"))
+                self.assertTrue(hasattr(page, "preview_panel"))
+                self.assertFalse(page.combined_button.isEnabled())
+                settings = window.production_settings
+                hints = [label.text() for label in settings.findChildren(QLabel)]
+                self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
+                self.assertEqual(settings.before_spin.value(), 12)
+                settings.before_spin.setValue(13)
+                QTest.qWait(550)
+                self.assertEqual(config.section("highlights")["before_seconds"], 13)
+                self.assertEqual(settings.status_label.text(), "Settings saved")
+                self.assertIsNotNone(settings.findChild(QLabel, "outputFolderLabel"))
+                self.assertIn("QCheckBox::indicator", window.styleSheet())
+                self.assertIn("checkbox_check.svg", window.styleSheet())
+                window.set_active_venue("away")
+                self.assertEqual(config.section("workflow")["venue"], "away")
+                self.assertEqual(page._active_venue, "away")
+                window.set_active_venue("home")
+                self.assertEqual(config.section("workflow")["venue"], "home")
+                self.assertFalse(page.load_button.icon().isNull())
+                self.assertFalse(page.edit_button.icon().isNull())
+                self.assertFalse(page.preview_button.icon().isNull())
+                self.assertFalse(page.play_button.icon().isNull())
+                self.assertFalse(page.generate_button.icon().isNull())
+                browse_buttons = [
+                    button for button in page.findChildren(QPushButton)
+                    if button.text() == "Browse"
+                ]
+                self.assertTrue(browse_buttons)
+                self.assertTrue(all(not button.icon().isNull() for button in browse_buttons))
+                self.assertGreaterEqual(page.plan_table.columnWidth(1), 100)
+                self.assertGreaterEqual(page.plan_table.columnWidth(2), 100)
+                self.assertGreaterEqual(page.plan_table.columnWidth(5), 95)
+                self.assertEqual(
+                    window.page_widgets["Highlight Generation"].verticalScrollBarPolicy(),
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+                )
+                self.assertIsNone(window.findChild(QFrame, "statusBar"))
+                self.assertIn("Highlight Generation", window.page_widgets)
+                self.assertEqual(settings.before_spin.value(), 13)
+                self.assertEqual(settings.after_spin.value(), 4)
+                self.assertEqual(settings.merge_spin.value(), 6)
+                self.assertAlmostEqual(settings.track_spin.value(), 0.2)
+                self.assertEqual(settings.highlight_output.text(), "Match Highlights")
+                self.assertTrue(settings.include_start.isChecked())
+                self.assertFalse(settings.require_track.isChecked())
+                self.assertTrue(page.load_button.isEnabled())
+                self.assertFalse(page.generate_button.isEnabled())
+                self.assertEqual(page.plan_table.rowCount(), 0)
+                window.navigate("Settings")
+                settings.before_spin.setValue(14)
+                self.assertEqual(config.section("highlights")["before_seconds"], 13)
+                window.navigate("Logs")
+                self.assertEqual(config.section("highlights")["before_seconds"], 14)
+                window.navigate("Highlight Generation")
+                self.assertEqual(window.header_title.text(), "Highlight Generation")
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(2000)
+                logging_manager.close()
+
+
+
+class MarkerEditorRestoreTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_save_and_close_after_restore_does_not_recreate_edit_overlay(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            window = SuiteWindow(config, logger, root)
+            video = root / "match.mp4"
+            video.write_bytes(b"test")
+            original = MarkerEvent("1", "click", 12.0)
+            edited = MarkerEvent("1", "click", 15.0)
+            review = MarkerReviewResult(
+                source_video=video,
+                duration_seconds=60.0,
+                marker_file=root / ".data" / "match.mark",
+                track_file=root / ".data" / "match.track",
+                edits_file=root / ".data" / "match.mark.edits.json",
+                using_edited_markers=True,
+                markers=(edited,),
+            )
+
+            class FakeMediaTools:
+                pass
+
+            class FakeMarkerService:
+                def __init__(self):
+                    self.save_calls = 0
+
+                def restore_original(self, _source):
+                    return replace(review, using_edited_markers=False, markers=(original,))
+
+                def save_edits(self, _source, _markers):
+                    self.save_calls += 1
+                    raise AssertionError("Save and close after restore must not write an edit overlay.")
+
+            marker_service = FakeMarkerService()
+            try:
+                dialog = MarkerEditorDialog(
+                    review,
+                    marker_service,
+                    FakeMediaTools(),
+                    {"before_seconds": 10, "after_seconds": 3},
+                    window,
+                )
+                self.assertIn("QDialog, QInputDialog {", dialog.styleSheet())
+                self.assertFalse(dialog.edit_button.icon().isNull())
+                dialog.markers = [edited]
+                dialog._has_unsaved_changes = True
+                with patch(
+                    "xbotgo.ui.pages.highlight_generation.ask_themed_question",
+                    return_value=True,
+                ):
+                    dialog._restore_original()
+                self.assertFalse(dialog.review.using_edited_markers)
+                self.assertFalse(dialog._has_unsaved_changes)
+                dialog._save(close_after=True)
+                self.assertEqual(marker_service.save_calls, 0)
+                self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+            finally:
+                window.close()
+                logger.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
