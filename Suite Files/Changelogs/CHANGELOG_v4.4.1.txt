@@ -1,0 +1,32 @@
+# V4.4.1
+
+## UI consistency
+- Standardised page and editor action buttons at 40 px.
+- Removed the redundant global page-name footer.
+- Disabled page-level vertical scrolling on Highlight Generation; its planned clips table owns the scrollbar.
+- Compacted the output-folder setting and adjusted Start, End, Status and scrollbar-gutter sizing.
+
+## Marker workflow
+- Clarified that selecting an MP4 does not validate its .mark and .track sidecars.
+- Renamed the action to **Load / validate markers** and added pending/checking/validated status text.
+- Added valid theme-aware icons to marker editor and clip-plan actions.
+- The marker editor and all marker-related input/confirmation dialogs now use the active application theme.
+- **Save and close** in the marker editor automatically refreshes the clip plan.
+- A confirmed restore deletes the edit overlay and clears the editor's unsaved state. Saving and closing afterwards does not recreate the overlay.
+
+## Dialogs
+- Added shared light/dark themed dialogs and inputs.
+- Applied them to Highlight Generation and Camera Download information, warning, error, restore and completion messages.
+
+## Generation and logs
+- Made the existing skip-completed-clips behaviour explicit: after Stop, run Generate clips again; existing outputs are skipped unless Overwrite is enabled.
+- Normalised generated log messages into the standard logger line format.
+- Removed zero-padding from marker numbers in clip planning logs.
+
+## Tests
+- Added Qt UI regression assertions for page scroll policy, button dimensions, icons, table sizing and footer removal.
+- Added a marker editor regression test for Restore original followed by Save and close.
+- Tightened track-validation rollback test to exercise the configured timestamp tolerance.
+
+## Version
+- Updated package, VERSION.txt, startup log, milestone label and Windows launcher to V4.4.1.
