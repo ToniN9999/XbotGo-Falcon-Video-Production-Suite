@@ -4,10 +4,17 @@ V4.3.0 adds the first production capability to the native Qt application: **Came
 
 ## Run the V4 application
 
-From the `Suite Files` directory:
+Double-click `Football Match Production Suite.bat` in the application root.
+
+The launcher starts the new Qt application and checks that PySide6 is installed. On a fresh Python environment, install the dependency once from the application root:
 
 ```powershell
-py -m pip install -r requirements.txt
+py -m pip install -r ".\\Suite Files\\requirements.txt"
+```
+
+You can also launch directly from the `Suite Files` directory with:
+
+```powershell
 py main.py
 ```
 
