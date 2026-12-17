@@ -49,7 +49,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 self.assertEqual(page.resume_button.text(), "Resume selected")
                 self.assertFalse(page.resume_button.isEnabled())
-                expected_table_height = 36 + (3 * 34) + 4
+                expected_table_height = 36 + (5 * 34) + 4
                 self.assertEqual(page.recording_table.minimumHeight(), expected_table_height)
                 self.assertEqual(page.recording_table.maximumHeight(), expected_table_height)
                 self.assertEqual(
@@ -62,10 +62,21 @@ class CameraDownloadPageTests(unittest.TestCase):
                 )
                 self.assertEqual(page.search_button.property("compactCameraButton"), True)
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
-                self.assertEqual(page.search_button.height(), 38)
-                self.assertEqual(page.open_folder_button.height(), 38)
-                self.assertTrue(page.recording_table.horizontalHeader().stretchLastSection())
-                self.assertEqual(page.recording_table.columnWidth(5), 360)
+                self.assertEqual(page.search_button.height(), 32)
+                self.assertEqual(page.open_folder_button.height(), 32)
+                self.assertEqual(
+                    page.recording_table.horizontalHeader().sectionResizeMode(2),
+                    page.recording_table.horizontalHeader().ResizeMode.Stretch,
+                )
+                self.assertEqual(
+                    page.recording_table.horizontalHeader().sectionResizeMode(5),
+                    page.recording_table.horizontalHeader().ResizeMode.Stretch,
+                )
+                self.assertEqual(window.log_refresh_timer.interval(), 1000)
+                window.navigate("Logs")
+                self.assertTrue(window.log_refresh_timer.isActive())
+                window.navigate("Camera Download")
+                self.assertFalse(window.log_refresh_timer.isActive())
 
                 # Editing Camera Download preferences saves them immediately.
                 destination = root / "Raw Files"
