@@ -120,6 +120,7 @@ class MarkerServiceTests(unittest.TestCase):
             )
             data = json.loads(config.read_text(encoding="utf-8"))
             data["highlights"]["require_track_file"] = True
+            data["highlights"]["track_max_match_delta_seconds"] = 0.01
             config.write_text(json.dumps(data), encoding="utf-8")
             service = MarkerService(config, FakeMediaTools())
             initial = service.load(video)
@@ -138,7 +139,7 @@ class MarkerServiceTests(unittest.TestCase):
             invalid[0] = type(invalid[0])(
                 marker_id=invalid[0].marker_id,
                 marker_type=invalid[0].marker_type,
-                timestamp_seconds=120.0,
+                timestamp_seconds=14.1,
             )
             with self.assertRaises(highlights.FalconHighlightsError):
                 service.save_edits(video, invalid)
