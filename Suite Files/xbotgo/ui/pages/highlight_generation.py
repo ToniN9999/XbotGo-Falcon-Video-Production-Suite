@@ -394,6 +394,27 @@ class HighlightGenerationPage(QWidget):
         self.task_manager.task_failed.connect(self._on_task_failed)
         self.task_manager.task_log.connect(self._on_task_log)
 
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        # Reapply a common action height after Qt has polished and laid out the page.
+        QTimer.singleShot(0, self._sync_action_button_heights)
+
+    def _sync_action_button_heights(self) -> None:
+        standard_height = self.browse_button.height()
+        if standard_height <= 0:
+            standard_height = self.browse_button.sizeHint().height()
+        for button in (
+            self.browse_button,
+            self.output_browse,
+            self.load_button,
+            self.edit_button,
+            self.preview_button,
+            self.play_button,
+            self.generate_button,
+            self.stop_button,
+        ):
+            button.setFixedHeight(standard_height)
+
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
