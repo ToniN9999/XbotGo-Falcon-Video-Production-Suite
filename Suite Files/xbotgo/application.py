@@ -27,6 +27,8 @@ def run(argv: Sequence[str] | None = None) -> int:
         services.logging,
         services.app_directory,
         camera_service=services.camera,
+        marker_service=services.markers,
+        clip_service=services.clips,
         task_manager=services.tasks,
     )
     app.aboutToQuit.connect(services.tasks.cancel_all)
