@@ -452,6 +452,10 @@ class CameraDownloadPage(QWidget):
         self.search_button.setEnabled(not running)
         self.download_missing_button.setEnabled(not running and bool(self._recordings))
         self.download_selected_button.setEnabled(not running and bool(self._recordings))
+        has_partial_selection = any(
+            self._has_partial_download(item) for item in self._selected_recordings()
+        )
+        self.resume_button.setEnabled(not running and has_partial_selection)
         self.stop_button.setEnabled(running)
 
     def _update_action_states(self) -> None:
@@ -495,6 +499,16 @@ class CameraDownloadPage(QWidget):
                 self.transfer_status.setText(progress.stage)
                 if progress.message:
                     self.status_label.setText(progress.message)
+                if progress.elapsed_seconds is not None:
+                    elapsed = _format_duration(progress.elapsed_seconds)
+                    if self._active_operation == "camera-download":
+                        remaining = (
+                            f"~{_format_duration(progress.remaining_seconds)}"
+                            if progress.remaining_seconds is not None else "calculating"
+                        )
+                        self.timing_label.setText(f"Elapsed {elapsed} · ETA {remaining}")
+                    else:
+                        self.timing_label.setText(f"Elapsed {elapsed}")
                 if progress.fraction is not None:
                     value = int(max(0.0, min(1.0, progress.fraction)) * 1000)
                     self.transfer_progress.setValue(value)
@@ -519,6 +533,11 @@ class CameraDownloadPage(QWidget):
             return
         if isinstance(result, CameraSearchResult):
             self._camera = result.camera
+            if self._camera is not None:
+                # The Falcon may receive a new DHCP address; remember the
+                # verified address so the next search tries it first.
+                self.ip_edit.setText(self._camera.ip_address)
+                self._save_settings()
             self._recordings = list(result.recordings)
             self._populate_recordings()
             if self._camera is None:
@@ -555,6 +574,13 @@ class CameraDownloadPage(QWidget):
             self.status_label.setText(
                 f"Download finished: {result.succeeded_count} successful, {result.failed_count} failed."
             )
+            summary = (
+                f"Successful: {result.succeeded_count}\n"
+                f"Failed: {result.failed_count}\n\n"
+                f"Saved to:\n{result.destination}"
+            )
+            title = "Download complete" if result.failed_count == 0 else "Download finished with errors"
+            self._show_themed_dialog(title, summary, accept_text="OK")
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
         if task_id == self._active_task_id:
@@ -565,14 +591,67 @@ class CameraDownloadPage(QWidget):
             if prompt is not None:
                 prompt.resolve(False)
             return
-        answer = QMessageBox.question(
-            self,
+        answer = self._show_themed_dialog(
             prompt.title,
             prompt.message,
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+            accept_text="Try again",
+            reject_text="Cancel",
         )
-        prompt.resolve(answer == QMessageBox.StandardButton.Yes)
+        prompt.resolve(answer)
+
+    def _show_themed_dialog(
+        self,
+        title: str,
+        message: str,
+        *,
+        accept_text: str = "OK",
+        reject_text: str | None = None,
+    ) -> bool:
+        colors = getattr(self.window(), "colors", {})
+        surface = colors.get("surface", "#ffffff")
+        text_color = colors.get("text", "#172033")
+        border = colors.get("border", "#dce3ec")
+        accent_soft = colors.get("accent_soft", "#e7f0f8")
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setModal(True)
+        dialog.setMinimumWidth(610)
+        dialog.setStyleSheet(f"""
+            QDialog {{ background-color: {surface}; color: {text_color}; }}
+            QLabel {{ color: {text_color}; }}
+            QPushButton#primaryButton, QPushButton#secondaryButton {{
+                background: {accent_soft}; color: {text_color};
+                border: 1px solid {border}; border-radius: 8px;
+                padding: 8px 16px; min-height: 32px; font-weight: 600;
+            }}
+        """)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(24, 22, 24, 20)
+        layout.setSpacing(22)
+        message_label = QLabel(message)
+        message_label.setWordWrap(True)
+        message_label.setMinimumWidth(550)
+        message_label.setMaximumWidth(680)
+        message_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(message_label)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        if reject_text:
+            reject_button = QPushButton(reject_text)
+            reject_button.setObjectName("secondaryButton")
+            reject_button.clicked.connect(dialog.reject)
+            buttons.addWidget(reject_button)
+            reject_button.setDefault(True)
+        accept_button = QPushButton(accept_text)
+        accept_button.setObjectName("primaryButton")
+        accept_button.clicked.connect(dialog.accept)
+        buttons.addWidget(accept_button)
+        layout.addLayout(buttons)
+        dialog.adjustSize()
+        dialog.resize(max(610, dialog.sizeHint().width()), dialog.sizeHint().height())
+        return dialog.exec() == QDialog.DialogCode.Accepted
 
     def _on_task_log(self, task_id: str, level: str, message: str) -> None:
         if task_id != self._active_task_id:
