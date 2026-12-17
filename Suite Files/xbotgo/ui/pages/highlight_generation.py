@@ -666,6 +666,7 @@ class HighlightGenerationPage(QWidget):
     def _source_changed(self, *_args) -> None:
         self._review = None
         self._plan = None
+        self.preview_panel.stop()
         self._set_sidecar_status(None)
         self._populate_plan(None)
         self._update_actions()
@@ -827,6 +828,56 @@ class HighlightGenerationPage(QWidget):
             resource_key=f"highlight-source:{video.resolve()}",
         )
 
+    def create_combined_highlights(self) -> None:
+        if self._active_task_id:
+            return
+        if self.combined_highlights_service is None:
+            show_themed_message(
+                self, "Combined Highlights unavailable",
+                "The Combined Highlights service is not available in this build.",
+                kind="warning",
+            )
+            return
+        source = Path(self.source_edit.text().strip()).expanduser()
+        if not source.is_file() or source.suffix.casefold() != ".mp4":
+            show_themed_message(self, "Select a recording", "Choose the match MP4 before creating Combined Highlights.")
+            return
+        venue = self._active_venue
+        clips = self.combined_highlights_service.available_clips(source)
+        if not clips:
+            show_themed_message(
+                self,
+                "Individual clips not found",
+                "Generate the individual highlight clips for this recording first. "
+                "Only clips listed in this recording's manifest will be combined.",
+                kind="warning",
+            )
+            return
+        output = self.combined_highlights_service.output_path(source)
+        if output.exists() and not ask_themed_question(
+            self,
+            "Replace Combined Highlights",
+            f"{output.name} already exists. Replace the existing MP4 and thumbnail?",
+            accept_text="Replace",
+            reject_text="Cancel",
+        ):
+            return
+        self.preview_panel.stop()
+        self.current_progress.setValue(0)
+        self.current_progress_label.setText("0%")
+        self.overall_progress.setValue(0)
+        self.overall_progress_label.setText("0%")
+        self.current_elapsed_label.setText("Elapsed 00:00")
+        self.overall_elapsed_label.setText("Elapsed 00:00 · Remaining estimating")
+        self.status_label.setText(f"Starting Combined Highlights export using the {venue.title()} profile.")
+        self._start_task(
+            "combined-highlights",
+            lambda cancel, report: self.combined_highlights_service.export(
+                source, venue, cancel, report
+            ),
+            resource_key=f"combined-highlights:{source}",
+        )
+
     def stop_task(self) -> None:
         if self._active_task_id:
             self.task_manager.cancel(self._active_task_id)
@@ -845,12 +896,6 @@ class HighlightGenerationPage(QWidget):
     def _set_running(self, running: bool) -> None:
         self.source_edit.setEnabled(not running)
         self.browse_button.setEnabled(not running)
-        for control in (
-            self.before_spin, self.after_spin, self.merge_spin, self.track_spin,
-            self.output_edit, self.output_browse, self.include_start_check,
-            self.require_track_check, self.overwrite_check,
-        ):
-            control.setEnabled(not running)
         self.load_button.setEnabled(not running)
         self.edit_button.setEnabled(not running and self._review is not None)
         self.preview_button.setEnabled(not running and self._review is not None)
@@ -913,6 +958,8 @@ class HighlightGenerationPage(QWidget):
                     self.overall_progress.setValue(overall_value)
                     self.overall_progress_label.setText(f"{overall_fraction * 100:.0f}%")
                 else:
+                    self.current_progress.setValue(value)
+                    self.current_progress_label.setText(f"{progress.fraction * 100:.0f}%")
                     self.overall_progress.setValue(value)
                     self.overall_progress_label.setText(f"{progress.fraction * 100:.0f}%")
             if progress.message:
@@ -959,6 +1006,26 @@ class HighlightGenerationPage(QWidget):
             self.overall_progress.setValue(1000)
             self.overall_progress_label.setText("100%")
             self.status_label.setText("Clip plan ready. Review the clips before generating.")
+            return
+        if isinstance(result, ExportResult):
+            self.current_progress.setValue(1000)
+            self.overall_progress.setValue(1000)
+            self.current_progress_label.setText("100%")
+            self.overall_progress_label.setText("100%")
+            venue = str(result.metadata.get("venue", self._active_venue)).title()
+            self.status_label.setText(
+                f"Combined Highlights completed using the {venue} profile: {result.output_video}"
+            )
+            thumbnail_line = f"\\n\\nThumbnail: {result.thumbnail}" if result.thumbnail else ""
+            show_themed_message(
+                self,
+                "Combined Highlights complete",
+                f"Venue profile: {venue}\\n"
+                f"Clips combined: {result.metadata.get('clip_count', '—')}\\n\\n"
+                f"Saved video:\\n{result.output_video}{thumbnail_line}",
+                kind="success",
+            )
+            self._update_actions()
             return
         if isinstance(result, ClipGenerationResult):
             self.current_progress.setValue(1000)
