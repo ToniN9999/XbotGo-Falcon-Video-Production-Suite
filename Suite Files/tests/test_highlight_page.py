@@ -156,7 +156,7 @@ class MarkerEditorRestoreTests(unittest.TestCase):
                     {"before_seconds": 10, "after_seconds": 3},
                     window,
                 )
-                self.assertIn("QDialog {", dialog.styleSheet())
+                self.assertIn("QDialog, QInputDialog {", dialog.styleSheet())
                 self.assertFalse(dialog.edit_button.icon().isNull())
                 dialog.markers = [edited]
                 dialog._has_unsaved_changes = True
