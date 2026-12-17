@@ -31,5 +31,6 @@ def run(argv: Sequence[str] | None = None) -> int:
     )
     app.aboutToQuit.connect(services.tasks.cancel_all)
     app.aboutToQuit.connect(services.logging.close)
-    window.show()
+    # Open maximised on the available desktop; keep the normal Windows title bar.
+    window.showMaximized()
     return app.exec()
