@@ -95,6 +95,34 @@ class FalconSignatureTests(unittest.TestCase):
             found = fs.find_days("192.168.1.238", 1, log=lambda _message: None)
         self.assertEqual(found, [day])
 
+    def test_sidecar_discovery_uses_supplied_user_config_path(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temporary:
+            config_path = Path(temporary) / "football_suite_config.json"
+            config_path.write_text(json.dumps({
+                "download": {
+                    "data_suffixes": [".mark"],
+                    "try_directory_listing": False
+                }
+            }), encoding="utf-8")
+
+            with patch.object(fs, "request", return_value=(404, {}, b"")) as request:
+                found = fs.discover_recording_data(
+                    "192.168.1.238",
+                    "20261217",
+                    "VID_20261217_101112_01_01",
+                    config_path=config_path,
+                )
+
+        self.assertEqual(found, [])
+        request.assert_called_once_with(
+            "192.168.1.238",
+            "HEAD",
+            "/20261217/.data/VID_20261217_101112_01_01.mark",
+        )
+
     def test_legacy_scan_cache_is_removed_and_not_recreated(self):
         import json
         import tempfile
