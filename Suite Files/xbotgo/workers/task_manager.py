@@ -233,5 +233,6 @@ class TaskManager(QObject):
                 if current.resource_key and self._resource_owners.get(current.resource_key) == task_id:
                     self._resource_owners.pop(current.resource_key, None)
             self._workers.pop(task_id, None)
+            self._tokens.pop(task_id, None)
         if current is not None:
             self.task_changed.emit(updated)
