@@ -94,8 +94,7 @@ Qt rendering and navigation corrections
   registered widget directly. This removes reliance on manually synchronised
   QStackedWidget indices when PAGES order and page construction order differ.
 - Added tests/test_qt_interface_regressions.py for page registration/navigation,
-  workspace-button consistency, theme-specific About logo selection and widget
-  background styling.
+  workspace-button consistency, sidebar branding and widget background styling.
 
 These are presentation/navigation corrections only. Camera, marker, FFmpeg,
 NVENC and video-export behaviour remain unchanged. Windows visual validation is
@@ -117,3 +116,23 @@ Application canvas theme correction
 - Added regression coverage for Light and Dark surface colours and selectors.
 
 No changes to production workflow, camera, marker, FFmpeg or NVENC behaviour.
+
+
+Sidebar branding refinement
+---------------------------
+- Replaced the plain XbotGO text in the top-left brand block with the exact
+  white-and-cyan XbotGO wordmark extracted from the approved Logo A artwork.
+- Kept the existing small square app mark and the FOOTBALL MATCH / PRODUCTION
+  SUITE / VERSION labels unchanged.
+- Moved the same complete dark About-page logo artwork to the bottom of the
+  permanently navy sidebar. It is displayed at 210 x 165 pixels in a centred
+  212 x 166 pixel footer area, with its transparent surround allowing it to
+  blend into the sidebar.
+- Removed the large logo from the About content page. The three About information
+  cards now follow the product description directly and use the recovered space.
+- Added regression tests verifying the wordmark and footer logo assets load and
+  that the About page no longer contains the large logo.
+- The sidebar is navy in both themes, so the full logo remains legible without
+  an opaque black tile or a separate Light-mode logo treatment.
+
+No changes to camera, marker, FFmpeg, NVENC or video-production behaviour.
