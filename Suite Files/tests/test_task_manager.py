@@ -69,6 +69,26 @@ class TaskManagerTests(unittest.TestCase):
 
         self.assertEqual(manager.snapshot(task_id).state, TaskState.CANCELLED)
 
+    def test_worker_can_wait_for_a_qt_user_retry_decision(self) -> None:
+        manager = TaskManager()
+
+        def answer_prompt(task_id, prompt) -> None:
+            prompt.resolve(True)
+
+        manager.prompt_requested.connect(answer_prompt)
+        task_id = manager.start(
+            "camera-reconnect-prompt",
+            lambda cancel, report: report.ask_user(
+                "Connection interrupted", "Try the transfer again?", default_answer=False
+            ),
+        )
+        self._wait_for_terminal(manager, task_id)
+        manager.prompt_requested.disconnect(answer_prompt)
+
+        snapshot = manager.snapshot(task_id)
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED)
+        self.assertTrue(snapshot.result)
+
     def test_resource_key_prevents_conflicting_writers(self) -> None:
         manager = TaskManager()
         task_id = manager.start("writer", lambda cancel, report: time.sleep(0.15), resource_key="output.mp4")
