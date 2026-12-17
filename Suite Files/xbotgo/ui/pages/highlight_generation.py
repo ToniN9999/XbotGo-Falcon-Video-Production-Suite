@@ -613,7 +613,6 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.itemSelectionChanged.connect(self._update_actions)
         self._update_actions()
 
-    @staticmethod
     def _icon(self, name: str):
         return _qt_icon(name, self)
 
