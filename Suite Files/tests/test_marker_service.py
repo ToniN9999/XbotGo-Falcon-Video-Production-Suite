@@ -104,6 +104,47 @@ class MarkerServiceTests(unittest.TestCase):
                 service.save_edits(video, [])
             self.assertEqual(saved.edits_file.read_text(encoding="utf-8"), previous)
 
+    def test_failed_track_validation_rolls_back_previous_edit_overlay(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            video, mark, config, original = self._fixture(root)
+            data_dir = root / ".data"
+            track = data_dir / "match.track"
+            track.write_text(
+                "UTC00:00:00.000 fps30 Frame0\n"
+                "UTC00:00:12.500 fps30 Frame375\n"
+                "UTC00:00:42.000 fps30 Frame1260\n"
+                "UTC00:01:30.000 fps30 Frame2700\n",
+                encoding="utf-8",
+            )
+            data = json.loads(config.read_text(encoding="utf-8"))
+            data["highlights"]["require_track_file"] = True
+            config.write_text(json.dumps(data), encoding="utf-8")
+            service = MarkerService(config, FakeMediaTools())
+            initial = service.load(video)
+            self.assertEqual(initial.markers[0].track_match.frame, 375)
+
+            edited = list(initial.markers)
+            edited[0] = type(edited[0])(
+                marker_id=edited[0].marker_id,
+                marker_type=edited[0].marker_type,
+                timestamp_seconds=14.0,
+            )
+            saved = service.save_edits(video, edited)
+            original_overlay = saved.edits_file.read_bytes()
+
+            invalid = list(saved.markers)
+            invalid[0] = type(invalid[0])(
+                marker_id=invalid[0].marker_id,
+                marker_type=invalid[0].marker_type,
+                timestamp_seconds=120.0,
+            )
+            with self.assertRaises(highlights.FalconHighlightsError):
+                service.save_edits(video, invalid)
+            self.assertEqual(saved.edits_file.read_bytes(), original_overlay)
+            self.assertEqual(service.load(video).markers[0].timestamp_seconds, 14.0)
+            self.assertEqual(json.loads(mark.read_text(encoding="utf-8")), original)
+
     def test_require_track_file_is_enforced(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
