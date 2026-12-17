@@ -50,6 +50,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "write_manifest": True,
     },
     "combined_highlights": {
+        "profiles": {
+            "home": {"intro_1": "", "intro_2": "", "outro": ""},
+            "away": {"intro_1": "", "intro_2": "", "outro": ""},
+        },
         "intro_1": "",
         "intro_2": "",
         "outro": "",
@@ -81,7 +85,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "crf": 18,
         "thumbnail_time_seconds": 1.1,
     },
-    "workflow": {"after_combined": "combined_only"},
+    "workflow": {"after_combined": "combined_only", "venue": "home"},
 }
 
 
