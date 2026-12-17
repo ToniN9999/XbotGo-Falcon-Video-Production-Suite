@@ -142,7 +142,7 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             report = FakeReport()
             result = service.export(source, "away", FakeCancel(), report)
 
-            self.assertEqual(result.output_video, match_root / f"Highlights - {source.stem}.mp4")
+            self.assertEqual(result.output_video, (match_root / f"Highlights - {source.stem}.mp4").resolve())
             self.assertEqual(result.metadata["venue"], "away")
             self.assertEqual(result.metadata["clip_count"], 2)
             self.assertEqual(engine.clip_paths, tuple(clips))
