@@ -15,17 +15,22 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
-    QInputDialog,
     QHeaderView,
 )
 
+from xbotgo.ui.dialogs import (
+    apply_dialog_theme,
+    ask_themed_question,
+    dialog_colors,
+    get_themed_text,
+    show_themed_message,
+)
 from xbotgo.core.errors import ActiveTaskConflict, ValidationError
 from xbotgo.core.models import (
     ClipGenerationResult,
@@ -35,6 +40,22 @@ from xbotgo.core.models import (
     TaskSnapshot,
     TaskState,
 )
+
+
+def _qt_icon(name: str, parent: QWidget | None = None):
+    from PySide6.QtGui import QIcon, QPainter, QPixmap
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtSvg import QSvgRenderer
+    from lucide_icons import icon_svg
+
+    color = dialog_colors(parent)["accent"]
+    renderer = QSvgRenderer(QByteArray(icon_svg(name, color=color).encode("utf-8")))
+    pixmap = QPixmap(20, 20)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    renderer.render(painter)
+    painter.end()
+    return QIcon(pixmap)
 
 
 def _time_text(seconds: float | None) -> str:
@@ -93,7 +114,9 @@ class MarkerEditorDialog(QDialog):
         self.settings = dict(settings)
         self.review = review
         self.markers = list(review.markers)
+        self._has_unsaved_changes = False
         self._build_ui()
+        apply_dialog_theme(self, parent)
         self._populate()
 
     def _build_ui(self) -> None:
@@ -129,12 +152,16 @@ class MarkerEditorDialog(QDialog):
         actions = QHBoxLayout()
         self.play_button = QPushButton("Play clip")
         self.play_button.setObjectName("secondaryButton")
+        self.play_button.setIcon(_qt_icon("circle-play", self))
         self.edit_button = QPushButton("Edit time")
         self.edit_button.setObjectName("secondaryButton")
+        self.edit_button.setIcon(_qt_icon("pencil", self))
         self.add_button = QPushButton("Add click marker")
         self.add_button.setObjectName("secondaryButton")
+        self.add_button.setIcon(_qt_icon("plus-circle", self))
         self.remove_button = QPushButton("Remove")
         self.remove_button.setObjectName("secondaryButton")
+        self.remove_button.setIcon(_qt_icon("trash-2", self))
         for button in (self.play_button, self.edit_button, self.add_button, self.remove_button):
             actions.addWidget(button)
         actions.addStretch(1)
@@ -143,10 +170,13 @@ class MarkerEditorDialog(QDialog):
         footer = QHBoxLayout()
         self.restore_button = QPushButton("Restore original")
         self.restore_button.setObjectName("secondaryButton")
+        self.restore_button.setIcon(_qt_icon("rotate-ccw", self))
         self.save_button = QPushButton("Save marker edits")
         self.save_button.setObjectName("secondaryButton")
+        self.save_button.setIcon(_qt_icon("save", self))
         self.save_close_button = QPushButton("Save and close")
         self.save_close_button.setObjectName("primaryButton")
+        self.save_close_button.setIcon(_qt_icon("check", self))
         footer.addWidget(self.restore_button)
         footer.addStretch(1)
         footer.addWidget(self.save_button)
@@ -199,13 +229,13 @@ class MarkerEditorDialog(QDialog):
         self.play_button.setEnabled(selected)
         self.edit_button.setEnabled(selected)
         self.remove_button.setEnabled(selected)
-        self.restore_button.setEnabled(self.review.using_edited_markers)
+        self.restore_button.setEnabled(self.review.using_edited_markers or self._has_unsaved_changes)
 
     def _edit_selected(self) -> None:
         marker = self._selected_marker()
         if marker is None:
             return
-        value, accepted = QInputDialog.getText(
+        value, accepted = get_themed_text(
             self,
             "Edit marker time",
             "Enter seconds or HH:MM:SS.mmm:",
@@ -216,17 +246,21 @@ class MarkerEditorDialog(QDialog):
         try:
             seconds = _parse_marker_time(value)
         except ValueError as exc:
-            QMessageBox.warning(self, "Invalid marker time", str(exc))
+            show_themed_message(self, "Invalid marker time", str(exc), kind="warning")
+            return
+        if seconds > self.review.duration_seconds:
+            show_themed_message(self, "Invalid marker time", "The marker time is beyond the end of the recording.", kind="warning")
             return
         self.markers = [
             MarkerEvent(item.marker_id, item.marker_type, seconds, None)
             if item.marker_id == marker.marker_id else item
             for item in self.markers
         ]
+        self._has_unsaved_changes = True
         self._populate(marker.marker_id)
 
     def _add_marker(self) -> None:
-        value, accepted = QInputDialog.getText(
+        value, accepted = get_themed_text(
             self,
             "Add click marker",
             "Enter seconds or HH:MM:SS.mmm:",
@@ -236,11 +270,15 @@ class MarkerEditorDialog(QDialog):
         try:
             seconds = _parse_marker_time(value)
         except ValueError as exc:
-            QMessageBox.warning(self, "Invalid marker time", str(exc))
+            show_themed_message(self, "Invalid marker time", str(exc), kind="warning")
+            return
+        if seconds > self.review.duration_seconds:
+            show_themed_message(self, "Invalid marker time", "The marker time is beyond the end of the recording.", kind="warning")
             return
         next_id = max((int(item.marker_id) for item in self.markers), default=0) + 1
         marker = MarkerEvent(str(next_id), "click", seconds)
         self.markers.append(marker)
+        self._has_unsaved_changes = True
         self._populate(marker.marker_id)
 
     def _remove_selected(self) -> None:
@@ -248,6 +286,7 @@ class MarkerEditorDialog(QDialog):
         if marker is None:
             return
         self.markers = [item for item in self.markers if item.marker_id != marker.marker_id]
+        self._has_unsaved_changes = True
         self._populate()
 
     def _play_selected(self) -> None:
@@ -273,7 +312,7 @@ class MarkerEditorDialog(QDialog):
             if not succeeded:
                 raise RuntimeError("FFplay could not be started.")
         except Exception as exc:
-            QMessageBox.warning(self, "Could not play preview", str(exc))
+            show_themed_message(self, "Could not play preview", str(exc), kind="warning")
 
     def _restore_original(self) -> None:
         answer = QMessageBox.question(
@@ -295,13 +334,20 @@ class MarkerEditorDialog(QDialog):
 
     def _save(self, *, close_after: bool) -> None:
         try:
-            self.review = self.marker_service.save_edits(self.review.source_video, self.markers)
-            self.markers = list(self.review.markers)
-            self._populate()
+            if self._has_unsaved_changes:
+                self.review = self.marker_service.save_edits(self.review.source_video, self.markers)
+                self.markers = list(self.review.markers)
+                self._has_unsaved_changes = False
+                self._populate()
             if close_after:
                 self.accept()
+            elif not self._has_unsaved_changes:
+                self.description.setText(
+                    f"{len(self.markers)} marker(s) · "
+                    f"{'Edited overlay saved' if self.review.using_edited_markers else 'Original Falcon markers active'}."
+                )
         except Exception as exc:
-            QMessageBox.critical(self, "Could not save marker edits", str(exc))
+            show_themed_message(self, "Could not save marker edits", str(exc), kind="error")
 
 
 class HighlightGenerationPage(QWidget):
@@ -328,6 +374,7 @@ class HighlightGenerationPage(QWidget):
         self._active_operation: str | None = None
         self._build_ui()
         self._load_settings()
+        self._set_sidecar_status(None)
 
         self.task_manager.task_changed.connect(self._on_task_changed)
         self.task_manager.result_ready.connect(self._on_task_result)
@@ -347,7 +394,9 @@ class HighlightGenerationPage(QWidget):
         source_title = QLabel("Source recording")
         source_title.setObjectName("cardTitle")
         source_layout.addWidget(source_title)
-        source_description = QLabel("Select a downloaded Falcon MP4 and load its associated marker and track files.")
+        source_description = QLabel(
+            "Selecting an MP4 does not inspect its sidecars. Use Load / validate markers to check the matching .mark and .track files."
+        )
         source_description.setObjectName("muted")
         source_description.setWordWrap(True)
         source_layout.addWidget(source_description)
@@ -364,11 +413,11 @@ class HighlightGenerationPage(QWidget):
         source_layout.addLayout(source_row)
 
         sidecar_row = QHBoxLayout()
-        self.mp4_status = QLabel("MP4 not loaded")
-        self.mark_status = QLabel(".mark not checked")
-        self.track_status = QLabel(".track not checked")
-        self.duration_status = QLabel("Duration: —")
-        self.marker_count_status = QLabel("0 markers")
+        self.mp4_status = QLabel("No MP4 selected")
+        self.mark_status = QLabel(".mark pending")
+        self.track_status = QLabel(".track pending")
+        self.duration_status = QLabel("Duration pending")
+        self.marker_count_status = QLabel("Markers: —")
         for label in (self.mp4_status, self.mark_status, self.track_status, self.duration_status, self.marker_count_status):
             label.setObjectName("muted")
             sidecar_row.addWidget(label)
@@ -377,18 +426,18 @@ class HighlightGenerationPage(QWidget):
         root.addWidget(source_card)
 
         actions = QHBoxLayout()
-        self.load_button = QPushButton("Load / refresh markers")
+        self.load_button = QPushButton("Load / validate markers")
         self.load_button.setObjectName("secondaryButton")
         self.load_button.setIcon(self._icon("refresh-cw"))
         self.edit_button = QPushButton("Edit marker points")
         self.edit_button.setObjectName("secondaryButton")
-        self.edit_button.setIcon(self._icon("edit-3"))
+        self.edit_button.setIcon(self._icon("pencil"))
         self.preview_button = QPushButton("Preview clip plan")
         self.preview_button.setObjectName("secondaryButton")
-        self.preview_button.setIcon(self._icon("list"))
+        self.preview_button.setIcon(self._icon("list-video"))
         self.play_button = QPushButton("Play selected preview")
         self.play_button.setObjectName("secondaryButton")
-        self.play_button.setIcon(self._icon("play-circle"))
+        self.play_button.setIcon(self._icon("circle-play"))
         self.generate_button = QPushButton("Generate clips")
         self.generate_button.setObjectName("primaryButton")
         self.generate_button.setIcon(self._icon("scissors"))
@@ -396,6 +445,9 @@ class HighlightGenerationPage(QWidget):
         self.stop_button.setObjectName("secondaryButton")
         self.stop_button.setIcon(self._icon("circle-stop"))
         self.stop_button.setEnabled(False)
+        self.generate_button.setToolTip(
+            "Completed clip files are retained. Running again after Stop skips existing clips when Overwrite is off."
+        )
         for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.stop_button):
             actions.addWidget(button)
         actions.addStretch(1)
@@ -433,8 +485,18 @@ class HighlightGenerationPage(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for column in range(1, 6):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
-        self.plan_table.setMinimumHeight(245)
+        self.plan_table.setMinimumHeight(170)
         self.plan_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.plan_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        header.setMinimumSectionSize(80)
+        self.plan_table.setColumnWidth(1, 105)
+        self.plan_table.setColumnWidth(2, 105)
+        self.plan_table.setColumnWidth(3, 95)
+        self.plan_table.setColumnWidth(4, 112)
+        self.plan_table.setColumnWidth(5, 100)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in range(1, 6):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
         plan_layout.addWidget(self.plan_table, 1)
         self.plan_summary = QLabel("Load markers and preview the planned clips.")
         self.plan_summary.setObjectName("muted")
@@ -468,19 +530,25 @@ class HighlightGenerationPage(QWidget):
         settings_layout.addLayout(settings_grid)
 
         output_row = QHBoxLayout()
+        output_label = QLabel("Output folder")
         self.output_edit = QLineEdit()
         self.output_edit.setPlaceholderText("Highlights Clips")
+        self.output_edit.setMaximumWidth(220)
         self.output_browse = QPushButton("Browse")
         self.output_browse.setObjectName("secondaryButton")
+        self.output_browse.setIcon(self._icon("folder-open"))
         self.output_browse.clicked.connect(self._browse_output)
+        output_row.addWidget(output_label)
         output_row.addWidget(self.output_edit, 1)
         output_row.addWidget(self.output_browse)
-        settings_layout.addWidget(QLabel("Output folder"))
         settings_layout.addLayout(output_row)
 
         self.include_start_check = QCheckBox("Include start markers")
         self.require_track_check = QCheckBox("Require track validation")
         self.overwrite_check = QCheckBox("Overwrite existing highlight clips")
+        self.overwrite_check.setToolTip(
+            "When unchecked, already-generated clip files are skipped. After Stop, Generate clips continues with the remaining clips."
+        )
         settings_layout.addWidget(self.include_start_check)
         settings_layout.addWidget(self.require_track_check)
         settings_layout.addWidget(self.overwrite_check)
@@ -541,7 +609,6 @@ class HighlightGenerationPage(QWidget):
         self.track_spin.valueChanged.connect(self._marker_validation_changed)
         self.include_start_check.toggled.connect(self._marker_validation_changed)
         self.require_track_check.toggled.connect(self._marker_validation_changed)
-        self.overwrite_check.toggled.connect(self._settings_changed)
         self.source_edit.textChanged.connect(self._source_changed)
         self.plan_table.itemSelectionChanged.connect(self._update_actions)
         self._update_actions()
@@ -556,20 +623,8 @@ class HighlightGenerationPage(QWidget):
         control.setFixedWidth(110)
         return control
 
-    @staticmethod
-    def _icon(name: str):
-        from PySide6.QtCore import QByteArray
-        from PySide6.QtGui import QIcon, QPainter, QPixmap
-        from PySide6.QtSvg import QSvgRenderer
-        from lucide_icons import icon_svg
-
-        renderer = QSvgRenderer(QByteArray(icon_svg(name, color="#477da9").encode("utf-8")))
-        pixmap = QPixmap(20, 20)
-        pixmap.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(pixmap)
-        renderer.render(painter)
-        painter.end()
-        return QIcon(pixmap)
+    def _icon(self, name: str):
+        return _qt_icon(name, self)
 
     def _load_settings(self) -> None:
         settings = self.config_manager.section("highlights")
@@ -604,7 +659,7 @@ class HighlightGenerationPage(QWidget):
         values = self._current_settings()
         for key in ("before_seconds", "after_seconds", "highlight_merge_gap_seconds", "track_max_match_delta_seconds"):
             if float(values[key]) < 0:
-                QMessageBox.warning(self, "Invalid clip setting", f"{key.replace('_', ' ')} cannot be negative.")
+                show_themed_message(self, "Invalid clip setting", f"{key.replace('_', ' ')} cannot be negative.", kind="warning")
                 return False
         try:
             self.config_manager.update_section("highlights", values)
@@ -658,15 +713,15 @@ class HighlightGenerationPage(QWidget):
         if review is None:
             path = Path(self.source_edit.text().strip()).expanduser()
             valid = path.is_file() and path.suffix.lower() == ".mp4"
-            self.mp4_status.setText("MP4 selected" if valid else "MP4 not loaded")
-            self.mark_status.setText(".mark not checked")
-            self.track_status.setText(".track not checked")
-            self.duration_status.setText("Duration: —")
-            self.marker_count_status.setText("0 markers")
+            self.mp4_status.setText("MP4 selected · awaiting validation" if valid else "No MP4 selected")
+            self.mark_status.setText(".mark pending")
+            self.track_status.setText(".track pending")
+            self.duration_status.setText("Duration pending")
+            self.marker_count_status.setText("Markers: —")
             return
         self.mp4_status.setText("MP4 loaded")
-        self.mark_status.setText(".mark.edits active" if review.using_edited_markers else ".mark found")
-        self.track_status.setText(".track found" if review.track_file.is_file() else ".track not present")
+        self.mark_status.setText("Edited markers loaded" if review.using_edited_markers else ".mark loaded")
+        self.track_status.setText(".track validated" if review.track_file.is_file() else "Track validation skipped")
         self.duration_status.setText(f"Duration: {_clock_text(review.duration_seconds)}")
         self.marker_count_status.setText(f"{len(review.markers)} markers")
         if review.warnings:
@@ -677,11 +732,11 @@ class HighlightGenerationPage(QWidget):
             return
         video_text = self.source_edit.text().strip()
         if not video_text:
-            QMessageBox.information(self, "Select recording", "Choose a Falcon MP4 recording first.")
+            show_themed_message(self, "Select recording", "Choose a Falcon MP4 recording first.")
             return
         video = Path(video_text).expanduser()
         if not video.is_file() or video.suffix.lower() != ".mp4":
-            QMessageBox.warning(self, "Invalid recording", "Select an existing Falcon MP4 recording.")
+            show_themed_message(self, "Invalid recording", "Select an existing Falcon MP4 recording.", kind="warning")
             return
         if not self._save_settings(show_message=False):
             return
@@ -689,7 +744,11 @@ class HighlightGenerationPage(QWidget):
         self._populate_plan(None)
         self.current_progress.setValue(0)
         self.overall_progress.setValue(0)
-        self.status_label.setText("Loading marker and track files…")
+        self.mp4_status.setText("MP4 selected")
+        self.mark_status.setText("Checking .mark…")
+        self.track_status.setText("Checking .track…")
+        self.duration_status.setText("Checking duration…")
+        self.status_label.setText("Checking the marker file, matching track frames and recording duration…")
         self._start_task(
             "marker-review",
             lambda cancel, report: self._load_markers_worker(video, cancel, report),
@@ -708,7 +767,7 @@ class HighlightGenerationPage(QWidget):
         if self._active_task_id:
             return
         if self._review is None:
-            QMessageBox.information(self, "Load markers first", "Load the Falcon markers before editing them.")
+            show_themed_message(self, "Load markers first", "Load the Falcon markers before editing them.")
             return
         dialog = MarkerEditorDialog(
             self._review,
@@ -717,18 +776,20 @@ class HighlightGenerationPage(QWidget):
             self._current_settings(),
             self,
         )
-        if dialog.exec() == QDialog.DialogCode.Accepted or dialog.review != self._review:
+        result = dialog.exec()
+        if result == QDialog.DialogCode.Accepted or dialog.review != self._review:
             self._review = dialog.review
             self._plan = None
             self._set_sidecar_status(self._review)
             self._populate_plan(None)
-            self.plan_summary.setText("Marker edits changed. Preview the clip plan again.")
+            self.plan_summary.setText("Markers saved. Building an updated clip plan…")
+            self.preview_plan()
 
     def preview_plan(self) -> None:
         if self._active_task_id:
             return
         if self._review is None:
-            QMessageBox.information(self, "Load markers first", "Load the Falcon markers before previewing clips.")
+            show_themed_message(self, "Load markers first", "Load the Falcon markers before previewing clips.")
             return
         if not self._save_settings(show_message=False):
             return
@@ -751,11 +812,11 @@ class HighlightGenerationPage(QWidget):
 
     def play_selected_preview(self) -> None:
         if self._plan is None:
-            QMessageBox.information(self, "Preview the plan first", "Create a clip plan before playing a preview.")
+            show_themed_message(self, "Preview the plan first", "Create a clip plan before playing a preview.")
             return
         rows = sorted({index.row() for index in self.plan_table.selectionModel().selectedRows()})
         if not rows or rows[0] >= len(self._plan.jobs):
-            QMessageBox.information(self, "Select a clip", "Select a planned clip first.")
+            show_themed_message(self, "Select a clip", "Select a planned clip first.")
             return
         job = self._plan.jobs[rows[0]]
         try:
@@ -771,18 +832,18 @@ class HighlightGenerationPage(QWidget):
             if not succeeded:
                 raise RuntimeError("FFplay could not be started.")
         except Exception as exc:
-            QMessageBox.warning(self, "Could not play preview", str(exc))
+            show_themed_message(self, "Could not play preview", str(exc), kind="warning")
 
     def generate_clips(self) -> None:
         if self._active_task_id:
             return
         if self._review is None or self._plan is None:
-            QMessageBox.information(self, "Preview the plan first", "Load markers and preview the clip plan before generating.")
+            show_themed_message(self, "Preview the plan first", "Load markers and preview the clip plan before generating.")
             return
         if not self._save_settings(show_message=False):
             return
         if self._plan.source_video != self._review.source_video:
-            QMessageBox.warning(self, "Source changed", "Reload markers and preview the clip plan for the selected recording.")
+            show_themed_message(self, "Source changed", "Reload markers and preview the clip plan for the selected recording.", kind="warning")
             return
         self.current_progress.setValue(0)
         self.overall_progress.setValue(0)
@@ -895,7 +956,10 @@ class HighlightGenerationPage(QWidget):
             self.status_label.setText("Cancellation requested. Waiting for the current FFmpeg operation to stop.")
         if snapshot.finished_at is not None:
             if snapshot.state == TaskState.CANCELLED:
-                self.status_label.setText("Operation cancelled. Completed clips have been retained.")
+                self.status_label.setText(
+                    "Operation stopped. Completed clips are retained. Click Generate clips again to continue; "
+                    "existing outputs will be skipped unless Overwrite is enabled."
+                )
             elif snapshot.state == TaskState.FAILED:
                 self.status_label.setText(f"Operation failed: {snapshot.error or 'Unknown error'}. See Logs for details.")
             self._active_task_id = None
@@ -931,13 +995,14 @@ class HighlightGenerationPage(QWidget):
                 f"Generated {result.clip_count} clip(s). Output folder: {result.output_directory}"
             )
             self._populate_plan(self._plan)
-            QMessageBox.information(
+            show_themed_message(
                 self,
                 "Highlight clips complete",
-                f"Processed {result.clip_count} clip(s).\n\n"
-                f"Source markers: {result.source_marker_count}\n"
-                f"Markers merged: {result.merged_marker_count}\n\n"
-                f"Output folder:\n{result.output_directory}",
+                f"Processed {result.clip_count} clip(s).\\n\\n"
+                f"Source markers: {result.source_marker_count}\\n"
+                f"Markers merged: {result.merged_marker_count}\\n\\n"
+                f"Output folder:\\n{result.output_directory}",
+                kind="success",
             )
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
