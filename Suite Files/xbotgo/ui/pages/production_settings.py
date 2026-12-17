@@ -275,6 +275,11 @@ class ProductionSettingsWidget(QWidget):
             self.status_label.setText("Invalid setting")
             return
         combined = {
+            # Retire the old shared paths after importing them into the two profiles.
+            # This also lets a user intentionally clear an individual profile field.
+            "intro_1": "",
+            "intro_2": "",
+            "outro": "",
             "profiles": {
                 venue: {key: edit.text().strip() for key, edit in fields.items()}
                 for venue, fields in self.profile_edits.items()
