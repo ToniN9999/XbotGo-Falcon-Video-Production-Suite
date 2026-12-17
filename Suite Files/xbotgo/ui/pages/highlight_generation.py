@@ -1000,10 +1000,10 @@ class HighlightGenerationPage(QWidget):
             show_themed_message(
                 self,
                 "Highlight clips complete",
-                f"Processed {result.clip_count} clip(s).\\n\\n"
-                f"Source markers: {result.source_marker_count}\\n"
-                f"Markers merged: {result.merged_marker_count}\\n\\n"
-                f"Output folder:\\n{result.output_directory}",
+                f"Processed {result.clip_count} clip(s).\n\n"
+                f"Source markers: {result.source_marker_count}\n"
+                f"Markers merged: {result.merged_marker_count}\n\n"
+                f"Output folder:\n{result.output_directory}",
                 kind="success",
             )
 
