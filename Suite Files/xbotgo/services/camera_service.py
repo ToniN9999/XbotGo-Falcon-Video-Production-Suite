@@ -1,6 +1,7 @@
 """Qt-independent Falcon camera discovery, recording scan and download service."""
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import logging
 import re
@@ -36,6 +37,8 @@ class CameraService:
         self.config_path = Path(config_path).expanduser().resolve()
         self.logger = logger or logging.getLogger("xbotgo.camera")
         self.engine = engine or falcon_engine
+        # Session-only cache: no camera scan data is written into match folders.
+        self._scan_cache: dict[tuple[str, str], list[dict[str, Any]]] = {}
 
     def search_recordings(
         self,
@@ -100,30 +103,43 @@ class CameraService:
         match_cache: dict[int, Any] = {}
         total_days = len(date_folders)
 
+        today = dt.date.today().strftime("%Y%m%d")
         for day_index, day in enumerate(date_folders):
             cancel.raise_if_cancelled()
-            report.progress(
-                day_index / total_days,
-                "Scanning recording metadata",
-                f"Scanning {day} ({day_index + 1} of {total_days}).",
-            )
-
-            def scan_progress(_day: str, fraction: float, index: int = day_index) -> None:
-                overall = (index + max(0.0, min(1.0, float(fraction)))) / total_days
+            cache_key = (ip, day)
+            cached = self._scan_cache.get(cache_key)
+            if cached is not None and not rescan and day != today:
+                videos = copy.deepcopy(cached)
+                report.log("INFO", f"Using this session's cached metadata for {day}: {len(videos)} recording(s).")
                 report.progress(
-                    overall,
+                    (day_index + 1) / total_days,
                     "Scanning recording metadata",
-                    f"Scanning {day} ({int(fraction * 100)}%).",
+                    f"Using cached results for {day}.",
+                )
+            else:
+                report.progress(
+                    day_index / total_days,
+                    "Scanning recording metadata",
+                    f"Scanning {day} ({day_index + 1} of {total_days}).",
                 )
 
-            videos = self.engine.scan_day(
-                ip,
-                day,
-                progress=scan_progress,
-                cancel=cancel,
-                diagnostic_callback=log,
-                config_path=str(self.config_path),
-            )
+                def scan_progress(_day: str, fraction: float, index: int = day_index) -> None:
+                    overall = (index + max(0.0, min(1.0, float(fraction)))) / total_days
+                    report.progress(
+                        overall,
+                        "Scanning recording metadata",
+                        f"Scanning {day} ({int(fraction * 100)}%).",
+                    )
+
+                videos = self.engine.scan_day(
+                    ip,
+                    day,
+                    progress=scan_progress,
+                    cancel=cancel,
+                    diagnostic_callback=log,
+                    config_path=str(self.config_path),
+                )
+                self._scan_cache[cache_key] = copy.deepcopy(videos)
             cancel.raise_if_cancelled()
 
             for video in videos:
