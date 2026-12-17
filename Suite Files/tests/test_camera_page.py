@@ -60,22 +60,16 @@ class CameraDownloadPageTests(unittest.TestCase):
                     page.recording_table.verticalScrollBarPolicy(),
                     Qt.ScrollBarPolicy.ScrollBarAsNeeded,
                 )
+                browse_button = page.browse_button
                 self.assertEqual(page.search_button.property("compactCameraButton"), True)
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
                 self.assertTrue(all(button.minimumHeight() == browse_button.minimumHeight() for button in page.camera_buttons))
                 self.assertTrue(all(button.maximumHeight() == browse_button.maximumHeight() for button in page.camera_buttons))
-                browse_button = next(
-                    button for button in page.findChildren(type(page.search_button))
-                    if button.text() == "Browse"
+                self.assertTrue(all(button.height() == browse_button.height() for button in page.camera_buttons))
+                self.assertEqual(
+                    page.power_hint.text(),
+                    "Connect the Falcon to a power source before switching it on so it can connect to your local Wi-Fi network.",
                 )
-                self.assertEqual(page.search_button.height(), browse_button.height())
-                self.assertEqual(page.download_missing_button.height(), browse_button.height())
-                self.assertEqual(page.download_selected_button.height(), browse_button.height())
-                self.assertEqual(page.resume_button.height(), browse_button.height())
-                self.assertEqual(page.stop_button.height(), browse_button.height())
-                self.assertEqual(page.open_folder_button.height(), browse_button.height())
-                self.assertEqual(page.power_hint.text() if hasattr(page, "power_hint") else page.findChild(type(page.settings_status_label), "cameraHint").text(),
-                    "Connect the Falcon to a power source before switching it on so it can connect to your local Wi-Fi network.")
                 self.assertEqual(
                     page.recording_table.horizontalHeader().sectionResizeMode(2),
                     page.recording_table.horizontalHeader().ResizeMode.Stretch,
