@@ -1,0 +1,24 @@
+# V4.4.0
+
+## Native Highlight Generation
+- Added MarkerService for Falcon `.mark` / `.track` discovery, validation, marker review and separate edit overlays.
+- Added ClipService for marker-based clip planning and individual clip generation.
+- Added native Qt Highlight Generation page with source recording selection, sidecar status, planned clips table, clip settings, previews, progress and cancellation.
+- Added a separate marker editor dialog with edit time, add click marker, remove, play clip, save edits and restore original controls.
+- Reused the existing Falcon highlights engine for parsing, track matching, clip merging, FFmpeg commands, manifests and output cleanup.
+- Added explicit FFmpeg/FFprobe executable path support so the engine uses the V4 MediaToolchain.
+
+## Marker edit behaviour
+- The original Falcon `.mark` file is never overwritten.
+- Modified markers persist in `.mark.edits.json` beside the Falcon sidecars.
+- A confirmed Restore original deletes the edited overlay and reloads the original Falcon marker file; cancelling retains the overlay.
+
+## Progress
+- Task progress now carries separate current-item and overall fractions so clip generation can report both progress bars and estimate remaining time against the full job.
+
+## Scope
+- Combined Highlights remains out of V4.4.0 and is planned as a separate migration milestone.
+- V3.0.3 remains untouched as the production fallback.
+
+## Versioning
+- Updated the Python package, VERSION.txt and Windows launcher to V4.4.0.
