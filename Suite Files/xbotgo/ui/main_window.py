@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QTimer
 from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtCore import QByteArray
@@ -48,7 +48,7 @@ DARK = {
 }
 
 MILESTONES = {
-    "Camera Download": ("V4.3.0", "Native camera discovery, recording list, download, resume and sidecar transfer."),
+    "Camera Download": ("V4.3.2", "Native camera discovery, recording list, download, resume and sidecar transfer."),
     "Highlight Generation": ("V4.4.0", "Marker review and editing, clip planning and individual clip generation."),
     "Full Match Generation": ("V4.5.0", "Native Full Match export, quality profiles, audio, graphics and encoder selection."),
     "Thumbnail Frame Picker": ("V4.7.0", "Background frame probing, preview and JPG output."),
@@ -131,6 +131,9 @@ class SuiteWindow(QMainWindow):
         self.resize(1440, 900)
         self._build_shell()
         self._build_pages()
+        self.log_refresh_timer = QTimer(self)
+        self.log_refresh_timer.setInterval(1000)
+        self.log_refresh_timer.timeout.connect(self.refresh_logs)
         self._apply_theme()
         self.navigate("Match Workflow")
 
@@ -406,7 +409,7 @@ class SuiteWindow(QMainWindow):
         self.log_view.setObjectName("logText")
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumBlockCount(500)
-        self.log_view.setMinimumHeight(480)
+        self.log_view.setMinimumHeight(580)
         self.log_view.setPlainText(self._read_log_tail())
         log_card.layout().addWidget(self.log_view, 1)
         refresh = QPushButton("Refresh logs")
@@ -441,14 +444,22 @@ class SuiteWindow(QMainWindow):
             lines = self.logging_manager.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             return "No V4 log entries yet."
-        return "\n".join(lines[-150:]) or "No V4 log entries yet."
+        return "\n".join(reversed(lines[-150:])) or "No V4 log entries yet."
 
     def refresh_logs(self) -> None:
-        self.log_view.setPlainText(self._read_log_tail())
+        latest = self._read_log_tail()
+        if self.log_view.toPlainText() != latest:
+            self.log_view.setPlainText(latest)
+            self.log_view.moveCursor(self.log_view.textCursor().MoveOperation.Start)
 
     def navigate(self, title: str) -> None:
         page = self.page_widgets[title]
         self.stack.setCurrentWidget(page)
+        if title == "Logs":
+            self.refresh_logs()
+            self.log_refresh_timer.start()
+        else:
+            self.log_refresh_timer.stop()
         description = next(item[1] for item in PAGES if item[0] == title)
         self.header_title.setText(title)
         self.header_subtitle.setText(description)
