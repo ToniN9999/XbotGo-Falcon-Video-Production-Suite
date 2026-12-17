@@ -30,6 +30,9 @@ class CameraDownloadPageTests(unittest.TestCase):
             config.load()
             logger = LoggingManager(root / "logs")
             logger.configure()
+            formatter = logger.logger.handlers[0].formatter
+            self.assertIn("%(levelname)-8s", formatter._fmt)
+            self.assertIn("%(name)-24s", formatter._fmt)
             tasks = TaskManager()
             camera = CameraService(config.path, engine=FakeFalconEngine())
             window = SuiteWindow(
