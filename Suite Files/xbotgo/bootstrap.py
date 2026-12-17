@@ -7,6 +7,7 @@ from pathlib import Path
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.infrastructure.media_toolchain import MediaToolchain
+from xbotgo.services.camera_service import CameraService
 from xbotgo.workers.task_manager import TaskManager
 
 
@@ -17,6 +18,7 @@ class AppServices:
     logging: LoggingManager
     media_tools: MediaToolchain
     tasks: TaskManager
+    camera: CameraService
 
 
 def build_services(app_directory: str | Path | None = None) -> AppServices:
@@ -38,5 +40,6 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
 
     media_tools = MediaToolchain(app_dir)
     tasks = TaskManager()
-    logger.info("XbotGO V4.2.0 application services initialised.")
-    return AppServices(app_dir, config, logging_manager, media_tools, tasks)
+    camera = CameraService(config.path, logger.getChild("camera"))
+    logger.info("XbotGO V4.3.0 application services initialised.")
+    return AppServices(app_dir, config, logging_manager, media_tools, tasks, camera)
