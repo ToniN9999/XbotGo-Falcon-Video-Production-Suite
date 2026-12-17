@@ -100,3 +100,20 @@ Qt rendering and navigation corrections
 These are presentation/navigation corrections only. Camera, marker, FFmpeg,
 NVENC and video-export behaviour remain unchanged. Windows visual validation is
 still required.
+
+
+Application canvas theme correction
+-----------------------------------
+- The Light-mode workspace canvas now explicitly paints the intended pale grey
+  window colour (#eef2f7) behind page headings, content and cards.
+- The Dark-mode workspace canvas now explicitly paints the intended navy
+  background (#111827), rather than allowing an unpainted/transparent native
+  surface to appear black.
+- Named and registered the application root, content wrapper, page stack,
+  scroll areas, scroll viewports and individual page surfaces.
+- Applied the active theme background to each surface via both widget palette
+  and explicit Qt stylesheet selectors. Child labels and layout widgets remain
+  transparent so card surfaces show through correctly.
+- Added regression coverage for Light and Dark surface colours and selectors.
+
+No changes to production workflow, camera, marker, FFmpeg or NVENC behaviour.
