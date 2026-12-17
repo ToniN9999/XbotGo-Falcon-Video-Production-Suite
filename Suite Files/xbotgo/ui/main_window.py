@@ -1,0 +1,497 @@
+"""Native Qt shell based on the approved V4.1.7 visual design.
+
+Production pages remain intentionally non-operational in V4.2.0. Each page
+will be connected to its service in its own milestone; this shell never starts
+or imports the legacy Tkinter application.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtCore import QByteArray
+from PySide6.QtWidgets import (
+    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton,
+    QPlainTextEdit, QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
+)
+
+from lucide_icons import LUCIDE_ICONS, icon_svg
+from xbotgo import APP_NAME, __version__
+from xbotgo.infrastructure.config_manager import ConfigManager
+from xbotgo.infrastructure.logging_manager import LoggingManager
+
+PAGES = [
+    ("Match Workflow", "Production dashboard", "workflow"),
+    ("Camera Download", "Import match footage", "download"),
+    ("Highlight Generation", "Create individual clips", "scissors"),
+    ("Full Match Generation", "Render complete footage", "file-video"),
+    ("Thumbnail Frame Picker", "Choose thumbnail frames", "scan-search"),
+    ("Settings", "Application preferences", "settings"),
+    ("Logs", "Diagnostics and activity", "scroll-text"),
+    ("About", "Product information and support", "info"),
+]
+
+LIGHT = {
+    "window": "#eef2f7", "surface": "#ffffff", "surface_alt": "#f4f7fb",
+    "text": "#172033", "muted": "#64748b", "border": "#dce3ec",
+    "sidebar": "#101b35", "sidebar_text": "#dbe5f5", "accent": "#477da9",
+    "accent_soft": "#e7f0f8", "success": "#25835b",
+}
+DARK = {
+    "window": "#111827", "surface": "#1b2638", "surface_alt": "#202e43",
+    "text": "#edf2f8", "muted": "#a5b4c8", "border": "#34445b",
+    "sidebar": "#0b1428", "sidebar_text": "#dbe5f5", "accent": "#78a9d4",
+    "accent_soft": "#263d56", "success": "#5fc69a",
+}
+
+MILESTONES = {
+    "Camera Download": ("V4.3.0", "Native camera discovery, recording list, download, resume and sidecar transfer."),
+    "Highlight Generation": ("V4.4.0", "Marker review and editing, clip planning and individual clip generation."),
+    "Full Match Generation": ("V4.5.0", "Native Full Match export, quality profiles, audio, graphics and encoder selection."),
+    "Thumbnail Frame Picker": ("V4.7.0", "Background frame probing, preview and JPG output."),
+}
+
+
+def _svg_pixmap(svg_text: str, size: int | QSize = 24) -> QPixmap:
+    renderer = QSvgRenderer(QByteArray(svg_text.encode("utf-8")))
+    dimensions = QSize(size, size) if isinstance(size, int) else size
+    pixmap = QPixmap(dimensions)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    renderer.render(painter)
+    painter.end()
+    return pixmap
+
+
+def _asset_pixmap(path: Path, size: int | QSize) -> QPixmap:
+    target = QSize(size, size) if isinstance(size, int) else size
+    pixmap = QPixmap(str(path))
+    if pixmap.isNull():
+        return QPixmap(target)
+    return pixmap.scaled(
+        target,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+
+
+class Card(QFrame):
+    def __init__(self, title: str, description: str, symbol: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("card")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(9)
+        head = QHBoxLayout()
+        glyph = QLabel()
+        glyph.setObjectName("cardGlyph")
+        glyph.setFixedSize(42, 42)
+        glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon_name = "sun-moon" if symbol == "theme" else symbol
+        glyph.setProperty("lucideIconName", icon_name)
+        if icon_name in LUCIDE_ICONS:
+            glyph.setPixmap(_svg_pixmap(icon_svg(icon_name, color="#477da9"), 28))
+        heading = QLabel(title)
+        heading.setObjectName("cardTitle")
+        head.addWidget(glyph)
+        head.addWidget(heading, 1)
+        layout.addLayout(head)
+        detail = QLabel(description)
+        detail.setObjectName("muted")
+        detail.setWordWrap(True)
+        layout.addWidget(detail)
+
+
+class SuiteWindow(QMainWindow):
+    def __init__(
+        self,
+        config: ConfigManager,
+        logging_manager: LoggingManager,
+        app_directory: str | Path,
+    ) -> None:
+        super().__init__()
+        self.config_manager = config
+        self.logging_manager = logging_manager
+        self.app_directory = Path(app_directory).resolve()
+        self.branding_directory = self.app_directory / "assets" / "branding"
+        self.theme_name = config.get("ui_theme", "Light")
+        self.colors = DARK if self.theme_name == "Dark" else LIGHT
+        self.page_widgets: dict[str, QScrollArea] = {}
+        self.page_surfaces: dict[str, tuple[QScrollArea, QWidget, QWidget]] = {}
+        self.setWindowTitle(APP_NAME)
+        self.setWindowIcon(QIcon(str(self.branding_directory / "XbotGO_App_Icon.ico")))
+        self.setMinimumSize(1050, 700)
+        self.resize(1440, 900)
+        self._build_shell()
+        self._build_pages()
+        self._apply_theme()
+        self.navigate("Match Workflow")
+
+    def _navigation_icon(self, key: str) -> QIcon:
+        if key not in LUCIDE_ICONS:
+            return QIcon()
+        return QIcon(_svg_pixmap(icon_svg(key, color=self.colors["accent"], stroke_width=2.0), 26))
+
+    def _scroll_page(self, page_name: str) -> QVBoxLayout:
+        scroll = QScrollArea()
+        scroll.setObjectName("pageScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        page = QWidget()
+        page.setObjectName("pageSurface")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 8, 8)
+        layout.setSpacing(18)
+        scroll.setWidget(page)
+        self.stack.addWidget(scroll)
+        self.page_widgets[page_name] = scroll
+        self.page_surfaces[page_name] = (scroll, scroll.viewport(), page)
+        return layout
+
+    def _section_title(self, layout: QVBoxLayout, title: str, subtitle: str | None = None) -> None:
+        icons = {
+            "Start production": "workflow", "Match workflow": "workflow",
+            "Import match footage": "download", "Create individual clips": "scissors",
+            "Render complete footage": "file-video", "Choose thumbnail frames": "scan-search",
+            "Application logs": "scroll-text", "Appearance": "sun-moon",
+        }
+        row = QHBoxLayout()
+        row.setSpacing(9)
+        icon_name = icons.get(title)
+        if icon_name:
+            glyph = QLabel()
+            glyph.setFixedSize(27, 27)
+            glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            glyph.setPixmap(_svg_pixmap(icon_svg(icon_name, color=self.colors["accent"]), 24))
+            row.addWidget(glyph)
+        heading = QLabel(title)
+        heading.setObjectName("sectionTitle")
+        row.addWidget(heading, 1)
+        layout.addLayout(row)
+        if subtitle:
+            detail = QLabel(subtitle)
+            detail.setObjectName("muted")
+            detail.setWordWrap(True)
+            layout.addWidget(detail)
+
+    def _build_shell(self) -> None:
+        root = QWidget()
+        root.setObjectName("appRoot")
+        root_layout = QHBoxLayout(root)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+        self.setCentralWidget(root)
+
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(248)
+        side = QVBoxLayout(sidebar)
+        side.setContentsMargins(18, 22, 18, 20)
+        side.setSpacing(7)
+
+        brand = QHBoxLayout()
+        mark = QLabel()
+        mark.setObjectName("brandIcon")
+        mark.setFixedSize(48, 48)
+        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mark.setPixmap(_asset_pixmap(self.branding_directory / "XbotGO_App_Icon_512.png", 44))
+        brand_text = QVBoxLayout()
+        wordmark = QLabel()
+        wordmark.setObjectName("brandName")
+        wordmark.setFixedSize(112, 24)
+        wordmark.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        wordmark.setPixmap(_asset_pixmap(self.branding_directory / "XbotGO_Wordmark.png", QSize(112, 24)))
+        brand_text.addWidget(wordmark)
+        subtitle = QLabel("FOOTBALL MATCH\nPRODUCTION SUITE")
+        subtitle.setObjectName("brandSub")
+        brand_text.addWidget(subtitle)
+        version = QLabel(f"VERSION {__version__}")
+        version.setObjectName("brandVersion")
+        brand_text.addWidget(version)
+        brand.addWidget(mark)
+        brand.addSpacing(8)
+        brand.addLayout(brand_text, 1)
+        side.addLayout(brand)
+        side.addSpacing(24)
+
+        self.nav_buttons: dict[str, QPushButton] = {}
+        for group_name, items in (("PRODUCTION", PAGES[:5]), ("APPLICATION", PAGES[5:])):
+            heading = QLabel(group_name)
+            heading.setObjectName("sideSection")
+            side.addWidget(heading)
+            for title, _description, icon_key in items:
+                button = QPushButton(title)
+                button.setObjectName("navButton")
+                button.setFixedHeight(42)
+                button.setIcon(self._navigation_icon(icon_key))
+                button.setIconSize(QSize(22, 22))
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+                button.setCheckable(True)
+                button.clicked.connect(lambda checked=False, page=title: self.navigate(page))
+                self.nav_buttons[title] = button
+                side.addWidget(button)
+            side.addSpacing(16)
+        side.addStretch(1)
+
+        footer_logo = QLabel()
+        footer_logo.setObjectName("sidebarFooterLogo")
+        footer_logo.setFixedSize(212, 166)
+        footer_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        footer_logo.setPixmap(_asset_pixmap(self.branding_directory / "XbotGO_About_Logo.png", QSize(210, 165)))
+        side.addWidget(footer_logo, 0, Qt.AlignmentFlag.AlignHCenter)
+        root_layout.addWidget(sidebar)
+
+        content = QWidget()
+        content.setObjectName("contentWrap")
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(30, 24, 30, 22)
+        content_layout.setSpacing(18)
+        header = QHBoxLayout()
+        title_stack = QVBoxLayout()
+        title_stack.setSpacing(4)
+        self.header_title = QLabel()
+        self.header_title.setObjectName("pageTitle")
+        self.header_subtitle = QLabel()
+        self.header_subtitle.setObjectName("muted")
+        title_stack.addWidget(self.header_title)
+        title_stack.addWidget(self.header_subtitle)
+        header.addLayout(title_stack, 1)
+        self.build_label = QLabel("V4 DEVELOPMENT")
+        self.build_label.setObjectName("buildLabel")
+        header.addWidget(self.build_label, 0, Qt.AlignmentFlag.AlignTop)
+        content_layout.addLayout(header)
+
+        self.stack = QStackedWidget()
+        self.stack.setObjectName("pageStack")
+        content_layout.addWidget(self.stack, 1)
+        status = QFrame()
+        status.setObjectName("statusBar")
+        status_layout = QHBoxLayout(status)
+        status_layout.setContentsMargins(12, 8, 12, 8)
+        self.status_label = QLabel("Ready")
+        self.status_label.setObjectName("muted")
+        status_layout.addWidget(self.status_label)
+        status_layout.addStretch(1)
+        content_layout.addWidget(status)
+        root_layout.addWidget(content, 1)
+        self.app_root = root
+        self.content_wrap = content
+
+    def _add_feature_card(self, layout: QVBoxLayout, title: str, description: str, icon: str, milestone: str) -> None:
+        card = Card(title, description, icon)
+        planned = QLabel(f"Planned for {milestone}")
+        planned.setObjectName("milestoneLabel")
+        card.layout().addWidget(planned)
+        layout.addWidget(card)
+
+    def _build_pages(self) -> None:
+        dashboard = self._scroll_page("Match Workflow")
+        self._section_title(dashboard, "Start production", "The native V4 application is being built in tested stages.")
+        cards = QHBoxLayout()
+        cards.setSpacing(14)
+        for title, description, glyph in [
+            ("Camera Download", "Import Falcon recordings and their marker/track sidecar files.", "download"),
+            ("Highlight Generation", "Review marker events and generate individual clips.", "scissors"),
+            ("Full Match Generation", "Export a complete recording using the selected quality profile.", "file-video"),
+        ]:
+            card = Card(title, description, glyph)
+            target = MILESTONES[title][0]
+            label = QLabel(f"Available in {target}")
+            label.setObjectName("milestoneLabel")
+            card.layout().addWidget(label)
+            cards.addWidget(card, 1)
+        dashboard.addLayout(cards)
+        self._section_title(dashboard, "Migration order", "Each feature will be connected to its own service before the workflow combines them.")
+        timeline = QVBoxLayout()
+        for number, (name, title, detail) in enumerate([
+            ("4.2", "Architecture foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
+            ("4.3", "Camera Download", "Native Falcon discovery and downloads."),
+            ("4.4", "Highlights", "Marker editing, clip generation and Combined Highlights."),
+            ("4.5", "Full Match", "Native Full Match export and settings."),
+            ("4.6", "Match Workflow", "Connect the individually tested services."),
+        ], start=1):
+            line = QHBoxLayout()
+            marker = QLabel(number.__format__("02d"))
+            marker.setObjectName("timelineMarker")
+            marker.setFixedSize(36, 36)
+            marker.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            body = QVBoxLayout()
+            heading = QLabel(f"V{title if False else name}  ·  {title}")
+            heading.setObjectName("cardTitle")
+            body.addWidget(heading)
+            detail_label = QLabel(detail)
+            detail_label.setObjectName("muted")
+            detail_label.setWordWrap(True)
+            body.addWidget(detail_label)
+            line.addWidget(marker)
+            line.addLayout(body, 1)
+            timeline.addLayout(line)
+        timeline_card = Card("V4 development plan", "The order is deliberate: build and test each capability before wiring it into the workflow.", "workflow")
+        timeline_card.layout().addLayout(timeline)
+        dashboard.addWidget(timeline_card)
+        notice = QFrame()
+        notice.setObjectName("noticeCard")
+        notice_layout = QVBoxLayout(notice)
+        notice_layout.setContentsMargins(18, 14, 18, 14)
+        notice_title = QLabel("Production availability")
+        notice_title.setObjectName("cardTitle")
+        notice_body = QLabel("V4.2.0 is the application foundation only. Camera and video production features are not connected yet. Continue using V3.0.3 for actual match production until the native V4 workflows pass their acceptance tests.")
+        notice_body.setObjectName("muted")
+        notice_body.setWordWrap(True)
+        notice_layout.addWidget(notice_title)
+        notice_layout.addWidget(notice_body)
+        dashboard.addWidget(notice)
+        dashboard.addStretch(1)
+
+        for title, (milestone, detail) in MILESTONES.items():
+            layout = self._scroll_page(title)
+            subtitle = {
+                "Camera Download": "Import match footage",
+                "Highlight Generation": "Create individual clips",
+                "Full Match Generation": "Render complete footage",
+                "Thumbnail Frame Picker": "Choose thumbnail frames",
+            }[title]
+            self._section_title(layout, subtitle, detail)
+            message = (
+                "This page is present in the V4 navigation, but its production controls will be added "
+                f"and tested in {milestone}. No legacy application is launched from this page."
+            )
+            self._add_feature_card(layout, title, message, next(item[2] for item in PAGES if item[0] == title), milestone)
+            layout.addStretch(1)
+
+        settings = self._scroll_page("Settings")
+        self._section_title(settings, "Appearance", "Choose the interface theme.")
+        theme_card = Card("Colour theme", "This preference is stored in the suite configuration beside the launcher.", "theme")
+        combo = QComboBox()
+        combo.addItems(["Light", "Dark"])
+        combo.setCurrentText(self.theme_name if self.theme_name in ("Light", "Dark") else "Light")
+        combo.currentTextChanged.connect(self.set_theme)
+        theme_card.layout().addWidget(combo)
+        settings.addWidget(theme_card)
+        settings.addWidget(Card(
+            "Production settings",
+            "Camera, highlight, Combined Highlights and Full Match settings will be migrated alongside their native Qt pages.",
+            "settings",
+        ))
+        settings.addStretch(1)
+
+        logs = self._scroll_page("Logs")
+        self._section_title(logs, "Application logs", "Local diagnostics for this V4 application.")
+        log_card = Card("V4 application log", str(self.logging_manager.log_path), "scroll-text")
+        self.log_view = QPlainTextEdit()
+        self.log_view.setObjectName("logText")
+        self.log_view.setReadOnly(True)
+        self.log_view.setMaximumBlockCount(500)
+        self.log_view.setPlainText(self._read_log_tail())
+        log_card.layout().addWidget(self.log_view)
+        refresh = QPushButton("Refresh logs")
+        refresh.setObjectName("secondaryButton")
+        refresh.setIcon(self._navigation_icon("refresh-cw"))
+        refresh.clicked.connect(self.refresh_logs)
+        log_card.layout().addWidget(refresh)
+        logs.addWidget(log_card)
+        logs.addStretch(1)
+
+        about = self._scroll_page("About")
+        self._section_title(about, APP_NAME, "A native Qt match-production application for XbotGo Falcon workflows.")
+        about.addWidget(Card(
+            "Application version",
+            f"V{__version__} · Architecture foundation milestone. Production features are being migrated in stages.",
+            "info",
+        ))
+        about.addWidget(Card(
+            "Camera validation",
+            "XbotGo Falcon is the camera platform used for development and validation. Cameleon support is not claimed.",
+            "download",
+        ))
+        about.addWidget(Card(
+            "Stable production fallback",
+            "V3.0.3 remains the stable production version on the main branch while native V4 is developed and tested.",
+            "shield-check" if "shield-check" in LUCIDE_ICONS else "info",
+        ))
+        about.addStretch(1)
+
+    def _read_log_tail(self) -> str:
+        try:
+            lines = self.logging_manager.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return "No V4 log entries yet."
+        return "\n".join(lines[-150:]) or "No V4 log entries yet."
+
+    def refresh_logs(self) -> None:
+        self.log_view.setPlainText(self._read_log_tail())
+
+    def navigate(self, title: str) -> None:
+        page = self.page_widgets[title]
+        self.stack.setCurrentWidget(page)
+        description = next(item[1] for item in PAGES if item[0] == title)
+        self.header_title.setText(title)
+        self.header_subtitle.setText(description)
+        for name, button in self.nav_buttons.items():
+            button.setChecked(name == title)
+        self.status_label.setText(f"{title} selected")
+
+    def set_theme(self, theme: str) -> None:
+        if theme not in ("Light", "Dark"):
+            return
+        self.theme_name = theme
+        self.colors = DARK if theme == "Dark" else LIGHT
+        try:
+            self.config_manager.set_value("ui_theme", theme)
+        except OSError as exc:
+            self.logging_manager.get_logger("ui").exception("Could not save theme preference")
+            self.status_label.setText(f"Theme changed but could not be saved: {exc}")
+        self._apply_theme()
+        self.status_label.setText(f"{theme} theme active")
+
+    def _apply_theme(self) -> None:
+        colors = self.colors
+        for glyph in self.findChildren(QLabel, "cardGlyph"):
+            icon_name = glyph.property("lucideIconName")
+            if icon_name in LUCIDE_ICONS:
+                glyph.setPixmap(_svg_pixmap(icon_svg(icon_name, color=colors["accent"]), 28))
+        surfaces = [self.app_root, self.content_wrap, self.stack]
+        for scroll, viewport, page in self.page_surfaces.values():
+            surfaces.extend((scroll, viewport, page))
+        for widget in surfaces:
+            palette = widget.palette()
+            palette.setColor(QPalette.ColorRole.Window, QColor(colors["window"]))
+            widget.setPalette(palette)
+            widget.setAutoFillBackground(True)
+            widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setStyleSheet(f"""
+            QMainWindow {{ background-color: {colors['window']}; color: {colors['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
+            QWidget {{ background: transparent; color: {colors['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
+            QWidget#appRoot, QWidget#contentWrap, QStackedWidget#pageStack,
+            QScrollArea#pageScroll, QScrollArea#pageScroll QWidget#qt_scrollarea_viewport,
+            QWidget#pageSurface {{ background-color: {colors['window']}; }}
+            #sidebar {{ background: {colors['sidebar']}; }}
+            #sidebar QWidget {{ background: transparent; }}
+            #brandIcon, #brandName, #sidebarFooterLogo {{ background: transparent; border: 0; }}
+            #brandSub {{ background: transparent; color: #9db1cc; font-size: 6.5pt; letter-spacing: 0.7px; }}
+            #brandVersion {{ background: transparent; color: #7f96b5; font-size: 6.5pt; font-weight: 700; letter-spacing: 1px; }}
+            #sideSection {{ background: transparent; color: #91a5c0; font-size: 8pt; font-weight: 700; padding: 7px 5px 3px 5px; }}
+            QPushButton#navButton {{ background: transparent; color: {colors['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
+            QPushButton#navButton:hover {{ background: #1b3150; }}
+            QPushButton#navButton:checked {{ background: #365879; color: white; font-weight: 700; }}
+            #buildLabel {{ color: {colors['muted']}; font-size: 8pt; font-weight: 700; letter-spacing: 1px; padding: 6px 9px; border: 1px solid {colors['border']}; border-radius: 7px; }}
+            #pageTitle {{ font-size: 21pt; font-weight: 700; }}
+            #sectionTitle {{ font-size: 15pt; font-weight: 700; }}
+            #muted {{ color: {colors['muted']}; }}
+            #card {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 13px; }}
+            #cardGlyph {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 9px; }}
+            #cardTitle {{ font-size: 11pt; font-weight: 700; }}
+            #milestoneLabel {{ color: {colors['accent']}; font-size: 9pt; font-weight: 700; padding-top: 6px; }}
+            #timelineMarker {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 18px; font-weight: 700; }}
+            #noticeCard {{ background: {colors['accent_soft']}; border: 1px solid {colors['border']}; border-radius: 12px; }}
+            QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; font-weight: 600; }}
+            QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
+            QComboBox, QPlainTextEdit {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 8px; }}
+            QComboBox QAbstractItemView {{ background: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; }}
+            #statusBar {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 8px; }}
+            #logText {{ font-family: Consolas; font-size: 9pt; }}
+            QScrollArea {{ border: none; background: transparent; }}
+            QScrollArea QWidget {{ background: transparent; }}
+        """)
