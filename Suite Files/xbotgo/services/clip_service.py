@@ -102,9 +102,10 @@ class ClipService:
             total = max(1, int(count))
             overall = min(1.0, max(0.0, (int(completed) + float(fraction)) / total))
             report.progress(
-                overall,
+                float(fraction),
                 "Generating highlight clips",
                 f"Clip {index} of {count} — {fraction * 100:.0f}% complete.",
+                overall_fraction=overall,
             )
 
         try:
