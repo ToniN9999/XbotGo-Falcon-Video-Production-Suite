@@ -1,9 +1,19 @@
 name: V4 foundation tests
 
-# Deliberately manual: avoid an email for every small development push.
-# Start a run from GitHub Actions when a deliberate test is needed.
 on:
+  push:
+    branches:
+      - feature/v4.2.0-foundation
+      - development/v4-architecture
+  pull_request:
+    branches:
+      - development/v4-architecture
+      - release/v4-preview
   workflow_dispatch:
+
+concurrency:
+  group: v4-foundation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   windows-tests:
