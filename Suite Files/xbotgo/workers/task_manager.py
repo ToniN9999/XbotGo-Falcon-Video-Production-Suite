@@ -66,9 +66,12 @@ class _TaskReporter:
         message: str = "",
         elapsed_seconds: float | None = None,
         remaining_seconds: float | None = None,
+        overall_fraction: float | None = None,
     ) -> None:
         if fraction is not None:
             fraction = max(0.0, min(1.0, float(fraction)))
+        if overall_fraction is not None:
+            overall_fraction = max(0.0, min(1.0, float(overall_fraction)))
         elapsed = elapsed_seconds
         if elapsed is None:
             elapsed = time.monotonic() - self._started
@@ -77,7 +80,7 @@ class _TaskReporter:
             remaining = max(0.0, elapsed * (1.0 - fraction) / fraction)
         self.signals.progress.emit(
             self.task_id,
-            TaskProgress(fraction, str(stage), str(message), elapsed, remaining),
+            TaskProgress(fraction, str(stage), str(message), elapsed, remaining, overall_fraction),
         )
 
     def log(self, level: str, message: str) -> None:
