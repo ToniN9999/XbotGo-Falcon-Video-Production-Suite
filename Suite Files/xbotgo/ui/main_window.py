@@ -20,6 +20,7 @@ from lucide_icons import LUCIDE_ICONS, icon_svg
 from xbotgo import APP_NAME, __version__
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
+from xbotgo.ui.dialogs import show_themed_message
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
 
@@ -278,15 +279,10 @@ class SuiteWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.stack.setObjectName("pageStack")
         content_layout.addWidget(self.stack, 1)
-        status = QFrame()
-        status.setObjectName("statusBar")
-        status_layout = QHBoxLayout(status)
-        status_layout.setContentsMargins(12, 8, 12, 8)
+        # Retain an internal label for diagnostics, but do not display a
+        # footer that merely repeats the currently selected navigation page.
         self.status_label = QLabel("Ready")
-        self.status_label.setObjectName("muted")
-        status_layout.addWidget(self.status_label)
-        status_layout.addStretch(1)
-        content_layout.addWidget(status)
+        self.status_label.hide()
         root_layout.addWidget(content, 1)
         self.app_root = root
         self.content_wrap = content
@@ -363,9 +359,9 @@ class SuiteWindow(QMainWindow):
 
         for title, (milestone, detail) in MILESTONES.items():
             layout = self._scroll_page(title)
-            if title == "Camera Download":
-                # The Camera Download page is sized to fit the window; its
-                # recordings table owns the only vertical scrollbar.
+            if title in ("Camera Download", "Highlight Generation"):
+                # These pages fit the desktop workspace; internal tables own
+                # any required vertical scrollbars.
                 self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
                 self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             subtitle = {
@@ -505,7 +501,12 @@ class SuiteWindow(QMainWindow):
             self.config_manager.set_value("ui_theme", theme)
         except OSError as exc:
             self.logging_manager.get_logger("ui").exception("Could not save theme preference")
-            self.status_label.setText(f"Theme changed but could not be saved: {exc}")
+            show_themed_message(
+                self,
+                "Theme preference not saved",
+                f"The {theme} theme is active for this session, but the preference could not be saved.\\n\\n{exc}",
+                kind="warning",
+            )
         self._apply_theme()
         self.status_label.setText(f"{theme} theme active")
 
@@ -550,22 +551,22 @@ class SuiteWindow(QMainWindow):
             #milestoneLabel {{ color: {colors['accent']}; font-size: 9pt; font-weight: 700; padding-top: 6px; }}
             #timelineMarker {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 18px; font-weight: 700; }}
             #noticeCard {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 12px; }}
-            QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; min-height: 34px; font-weight: 600; }}
+            QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 6px 12px; min-height: 34px; max-height: 40px; font-weight: 600; }}
             QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
             QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
             QPushButton#primaryButton[compactCameraButton="true"],
-            QPushButton#secondaryButton[compactCameraButton="true"] {{ padding: 5px 11px; min-height: 26px; max-height: 30px; }}
+            QPushButton#secondaryButton[compactCameraButton="true"] {{ padding: 6px 12px; min-height: 34px; max-height: 40px; }}
             QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
             QComboBox QAbstractItemView, QListView#themeComboPopup {{ background-color: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; outline: 0; }}
             QListView#themeComboPopup::item {{ color: {colors['text']}; background: {colors['surface']}; padding: 8px 10px; min-height: 22px; }}
             QListView#themeComboPopup::item:selected {{ color: white; background: {colors['accent']}; }}
             QTableWidget {{ gridline-color: {colors['border']}; alternate-background-color: {colors['surface']}; selection-background-color: {colors['accent_soft']}; selection-color: {colors['text']}; }}
             QHeaderView::section {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 0; border-bottom: 1px solid {colors['border']}; padding: 7px; font-weight: 700; }}
-            QTableWidget#recordingTable QScrollBar:vertical {{ width: 10px; margin-left: 6px; }}
+            QTableWidget#recordingTable QScrollBar:vertical,
+            QTableWidget#highlightPlanTable QScrollBar:vertical {{ width: 10px; margin: 3px 2px 3px 6px; }}
             QProgressBar {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 5px; text-align: center; min-height: 14px; }}
             QProgressBar::chunk {{ background: {colors['accent']}; border-radius: 4px; }}
             QCheckBox {{ spacing: 7px; color: {colors['text']}; }}
-            #statusBar {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 8px; }}
             #logText {{ font-family: Consolas; font-size: 9pt; }}
             QScrollArea {{ border: none; background: transparent; }}
             QScrollArea QWidget {{ background: transparent; }}
