@@ -402,7 +402,6 @@ class HighlightGenerationPage(QWidget):
             standard_height = self.browse_button.sizeHint().height()
         for button in (
             self.browse_button,
-            self.output_browse,
             self.load_button,
             self.edit_button,
             self.preview_button,
@@ -614,15 +613,6 @@ class HighlightGenerationPage(QWidget):
         self._update_actions()
 
     @staticmethod
-    def _number_setting(value: float, maximum: float, decimals: int, step: float = 1.0) -> QDoubleSpinBox:
-        control = QDoubleSpinBox()
-        control.setRange(0, maximum)
-        control.setDecimals(decimals)
-        control.setSingleStep(step)
-        control.setValue(value)
-        control.setFixedWidth(110)
-        return control
-
     def _icon(self, name: str):
         return _qt_icon(name, self)
 
@@ -680,13 +670,6 @@ class HighlightGenerationPage(QWidget):
         )
         if chosen:
             self.source_edit.setText(chosen)
-
-    def _browse_output(self) -> None:
-        current = self.output_edit.text().strip()
-        start = current if Path(current).is_dir() else str(Path.home())
-        chosen = QFileDialog.getExistingDirectory(self, "Choose highlight output folder", start)
-        if chosen:
-            self.output_edit.setText(chosen)
 
     def _set_sidecar_status(self, review: MarkerReviewResult | None) -> None:
         if review is None:
