@@ -49,7 +49,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 self.assertEqual(page.resume_button.text(), "Resume selected")
                 self.assertFalse(page.resume_button.isEnabled())
-                expected_table_height = 36 + (5 * 34) + 4
+                expected_table_height = 36 + (6 * 34) + 4
                 self.assertEqual(page.recording_table.minimumHeight(), expected_table_height)
                 self.assertEqual(page.recording_table.maximumHeight(), expected_table_height)
                 self.assertEqual(
@@ -62,13 +62,20 @@ class CameraDownloadPageTests(unittest.TestCase):
                 )
                 self.assertEqual(page.search_button.property("compactCameraButton"), True)
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
+                self.assertTrue(all(button.minimumHeight() == browse_button.minimumHeight() for button in page.camera_buttons))
+                self.assertTrue(all(button.maximumHeight() == browse_button.maximumHeight() for button in page.camera_buttons))
                 browse_button = next(
                     button for button in page.findChildren(type(page.search_button))
                     if button.text() == "Browse"
                 )
-                self.assertEqual(page.search_button.height(), 30)
-                self.assertEqual(page.open_folder_button.height(), 30)
-                self.assertEqual(browse_button.height(), 30)
+                self.assertEqual(page.search_button.height(), browse_button.height())
+                self.assertEqual(page.download_missing_button.height(), browse_button.height())
+                self.assertEqual(page.download_selected_button.height(), browse_button.height())
+                self.assertEqual(page.resume_button.height(), browse_button.height())
+                self.assertEqual(page.stop_button.height(), browse_button.height())
+                self.assertEqual(page.open_folder_button.height(), browse_button.height())
+                self.assertEqual(page.power_hint.text() if hasattr(page, "power_hint") else page.findChild(type(page.settings_status_label), "cameraHint").text(),
+                    "Connect the Falcon to a power source before switching it on so it can connect to your local Wi-Fi network.")
                 self.assertEqual(
                     page.recording_table.horizontalHeader().sectionResizeMode(2),
                     page.recording_table.horizontalHeader().ResizeMode.Stretch,
