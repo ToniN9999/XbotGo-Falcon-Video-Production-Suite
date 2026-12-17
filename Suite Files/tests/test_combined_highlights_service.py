@@ -136,7 +136,7 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             service = CombinedHighlightsService(config, tools, engine=engine)
 
             available = service.available_clips(source)
-            self.assertEqual(available, tuple(clips))
+            self.assertEqual(available, tuple(path.resolve() for path in clips))
             self.assertNotIn(unrelated, available)
 
             report = FakeReport()
