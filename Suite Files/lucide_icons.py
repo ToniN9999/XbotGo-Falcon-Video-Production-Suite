@@ -91,7 +91,7 @@ def icon_for_label(label: str) -> str | None:
         return "circle-stop"
     if "save" in text:
         return "save"
-    if "preview" in text or "play" in text:
+    if "preview" in text or "play" in text.split():
         return "circle-play"
     if "edit" in text:
         return "pencil"
