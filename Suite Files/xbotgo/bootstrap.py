@@ -50,7 +50,7 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
     markers = MarkerService(config.path, media_tools, logger.getChild("markers"))
     clips = ClipService(config.path, media_tools, logger.getChild("clips"))
     combined_highlights = CombinedHighlightsService(
-        config.path, media_tools, logger=logger.getChild("combined-highlights")
+        config, media_tools, logger=logger.getChild("combined-highlights")
     )
     logger.info("XbotGO V4.5.0 application services initialised.")
     return AppServices(
