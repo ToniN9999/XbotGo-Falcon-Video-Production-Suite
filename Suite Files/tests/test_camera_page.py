@@ -62,6 +62,9 @@ class CameraDownloadPageTests(unittest.TestCase):
                 )
                 self.assertEqual(page.search_button.property("compactCameraButton"), True)
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
+                self.assertEqual(page.search_button.height(), 38)
+                self.assertEqual(page.open_folder_button.height(), 38)
+                self.assertTrue(page.recording_table.horizontalHeader().stretchLastSection())
                 self.assertEqual(page.recording_table.columnWidth(5), 360)
 
                 # Editing Camera Download preferences saves them immediately.
