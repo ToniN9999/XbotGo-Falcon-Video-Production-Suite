@@ -555,6 +555,8 @@ class SuiteWindow(QMainWindow):
             self.highlight_page.set_active_venue(selected)
 
     def navigate(self, title: str) -> None:
+        if title != "Settings" and self.production_settings is not None:
+            self.production_settings.flush_pending_save()
         page = self.page_widgets[title]
         self.stack.setCurrentWidget(page)
         if title == "Logs":
