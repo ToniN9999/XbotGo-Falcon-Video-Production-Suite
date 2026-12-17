@@ -1,0 +1,336 @@
+"""Autosaved settings for individual and combined Highlight Generation."""
+from __future__ import annotations
+
+from pathlib import Path
+import logging
+
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QDoubleSpinBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+
+class ProductionSettingsWidget(QWidget):
+    """Keep production options out of the Highlight Generation workspace."""
+
+    def __init__(self, config_manager, logger: logging.Logger | None = None, parent=None) -> None:
+        super().__init__(parent)
+        self.config_manager = config_manager
+        self.logger = logger or logging.getLogger("xbotgo.settings.production")
+        self._loading = True
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(400)
+        self._timer.timeout.connect(self._save)
+        self._build_ui()
+        self._load()
+        self._loading = False
+
+    def _card(self, title: str, description: str = ""):
+        card = QFrame()
+        card.setObjectName("card")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(9)
+        heading = QLabel(title)
+        heading.setObjectName("cardTitle")
+        layout.addWidget(heading)
+        if description:
+            detail = QLabel(description)
+            detail.setObjectName("muted")
+            detail.setWordWrap(True)
+            layout.addWidget(detail)
+        return card, layout
+
+    @staticmethod
+    def _number(value: float, maximum: float, decimals: int = 1, step: float = 1.0):
+        control = QDoubleSpinBox()
+        control.setRange(0, maximum)
+        control.setDecimals(decimals)
+        control.setSingleStep(step)
+        control.setFixedWidth(125)
+        control.setValue(value)
+        return control
+
+    def _build_ui(self) -> None:
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 8)
+        root.setSpacing(14)
+
+        clip_card, clip_layout = self._card(
+            "Individual clip settings",
+            "These options control the clips created from Falcon markers. Changes are saved automatically.",
+        )
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(14)
+        grid.setVerticalSpacing(8)
+        self.before_spin = self._number(10, 600, 1)
+        self.after_spin = self._number(3, 600, 1)
+        self.merge_spin = self._number(8, 600, 1)
+        self.track_spin = self._number(0.15, 10, 2, 0.01)
+        for row, (label, control) in enumerate((
+            ("Seconds before marker", self.before_spin),
+            ("Seconds after marker", self.after_spin),
+            ("Merge gap (seconds)", self.merge_spin),
+            ("Track tolerance (seconds)", self.track_spin),
+        )):
+            grid.addWidget(QLabel(label), row, 0)
+            grid.addWidget(control, row, 1)
+        clip_layout.addLayout(grid)
+        output_row = QHBoxLayout()
+        output_row.addWidget(QLabel("Output folder"))
+        self.highlight_output = QLineEdit()
+        self.highlight_output.setPlaceholderText("Highlights Clips")
+        output_row.addWidget(self.highlight_output, 1)
+        self.highlight_browse = QPushButton("Browse")
+        self.highlight_browse.setObjectName("secondaryButton")
+        self.highlight_browse.clicked.connect(self._browse_highlight_output)
+        output_row.addWidget(self.highlight_browse)
+        clip_layout.addLayout(output_row)
+        clip_checks = QHBoxLayout()
+        self.include_start = QCheckBox("Include start markers")
+        self.require_track = QCheckBox("Require track validation")
+        self.overwrite_clips = QCheckBox("Overwrite existing highlight clips")
+        for check in (self.include_start, self.require_track, self.overwrite_clips):
+            clip_checks.addWidget(check)
+        clip_layout.addLayout(clip_checks)
+        root.addWidget(clip_card)
+
+        profiles_card, profiles_layout = self._card(
+            "Intro and outro profiles",
+            "Configure separate video assets for Home and Away matches. The active venue is selected on Match Workflow and is shared by the export stages. "
+            "Match Intro is used first, Squad Intro second, followed by the generated highlights and the selected Outro.",
+        )
+        self.profile_edits: dict[str, dict[str, QLineEdit]] = {"home": {}, "away": {}}
+        for venue in ("home", "away"):
+            venue_frame = QFrame()
+            venue_frame.setObjectName("surfaceAlt")
+            venue_layout = QVBoxLayout(venue_frame)
+            venue_layout.setContentsMargins(12, 10, 12, 10)
+            venue_layout.setSpacing(7)
+            venue_title = QLabel(f"{venue.title()} match")
+            venue_title.setObjectName("cardTitle")
+            venue_layout.addWidget(venue_title)
+            for key, label in (
+                ("intro_1", "Match Intro"),
+                ("intro_2", "Squad Intro"),
+                ("outro", "Outro"),
+            ):
+                row = QHBoxLayout()
+                row.addWidget(QLabel(label))
+                edit = QLineEdit()
+                edit.setPlaceholderText(f"Select the {venue} {label.lower()} video")
+                browse = QPushButton("Browse")
+                browse.setObjectName("secondaryButton")
+                browse.clicked.connect(
+                    lambda _checked=False, target=edit, caption=f"Choose {venue.title()} {label}": self._browse_video(target, caption)
+                )
+                row.addWidget(edit, 1)
+                row.addWidget(browse)
+                venue_layout.addLayout(row)
+                self.profile_edits[venue][key] = edit
+            profiles_layout.addWidget(venue_frame)
+        root.addWidget(profiles_card)
+
+        export_card, export_layout = self._card(
+            "Combined Highlights export settings",
+            "These settings are applied when Create Combined Highlights is clicked. Changes are saved automatically.",
+        )
+        export_grid = QGridLayout()
+        export_grid.setHorizontalSpacing(14)
+        export_grid.setVerticalSpacing(8)
+        self.transition = QComboBox()
+        self.transition.addItems([
+            "Cross dissolve", "Fade through black", "Slide left",
+            "Slide right", "Zoom in", "Wipe", "None",
+        ])
+        self.transition_seconds = self._number(0.5, 3, 2, 0.05)
+        self.music_volume = self._number(0.35, 1, 2, 0.05)
+        self.music_fade = self._number(5, 600, 1)
+        self.thumbnail_time = self._number(1.1, 3600, 2, 0.1)
+        self.video_bitrate = self._number(27500, 100000, 0, 500)
+        for row, (label, control) in enumerate((
+            ("Transition type", self.transition),
+            ("Transition duration (seconds)", self.transition_seconds),
+            ("Music volume (0–1)", self.music_volume),
+            ("Music fade-out before restart (seconds)", self.music_fade),
+            ("JPG thumbnail capture time (seconds)", self.thumbnail_time),
+            ("Target H.264 video bitrate (kbps)", self.video_bitrate),
+        )):
+            export_grid.addWidget(QLabel(label), row, 0)
+            export_grid.addWidget(control, row, 1)
+        export_layout.addLayout(export_grid)
+        music_row = QHBoxLayout()
+        self.music_file = QLineEdit()
+        self.music_file.setPlaceholderText("Optional background music MP3")
+        music_browse = QPushButton("Browse")
+        music_browse.setObjectName("secondaryButton")
+        music_browse.clicked.connect(self._browse_music)
+        music_row.addWidget(QLabel("Background music"))
+        music_row.addWidget(self.music_file, 1)
+        music_row.addWidget(music_browse)
+        export_layout.addLayout(music_row)
+        export_checks = QHBoxLayout()
+        self.music_enabled = QCheckBox("Enable background music")
+        self.original_audio = QCheckBox("Include original clip audio")
+        self.delete_clips = QCheckBox("Delete individual clips after successful export")
+        self.gpu_encoding = QCheckBox("Use NVIDIA NVENC when compatible")
+        for check in (self.music_enabled, self.original_audio, self.delete_clips, self.gpu_encoding):
+            export_checks.addWidget(check)
+        export_layout.addLayout(export_checks)
+        root.addWidget(export_card)
+
+        status_row = QHBoxLayout()
+        hint = QLabel("Settings are automatically saved when changed.")
+        hint.setObjectName("muted")
+        self.status_label = QLabel("Settings loaded")
+        self.status_label.setObjectName("muted")
+        status_row.addWidget(hint, 1)
+        status_row.addWidget(self.status_label)
+        root.addLayout(status_row)
+        root.addStretch(1)
+
+        self._autosave_controls = [
+            self.before_spin, self.after_spin, self.merge_spin, self.track_spin,
+            self.highlight_output, self.include_start, self.require_track, self.overwrite_clips,
+            self.transition, self.transition_seconds, self.music_volume, self.music_fade,
+            self.thumbnail_time, self.video_bitrate, self.music_file, self.music_enabled,
+            self.original_audio, self.delete_clips, self.gpu_encoding,
+            *self.profile_edits["home"].values(), *self.profile_edits["away"].values(),
+        ]
+        for control in self._autosave_controls:
+            signal = (
+                control.textEdited if isinstance(control, QLineEdit)
+                else control.toggled if isinstance(control, QCheckBox)
+                else control.currentTextChanged if isinstance(control, QComboBox)
+                else control.valueChanged
+            )
+            signal.connect(self._changed)
+
+    def _load(self) -> None:
+        highlights = self.config_manager.section("highlights")
+        combined = self.config_manager.section("combined_highlights")
+        workflow = self.config_manager.section("workflow")
+        self.before_spin.setValue(float(highlights.get("before_seconds", 10)))
+        self.after_spin.setValue(float(highlights.get("after_seconds", 3)))
+        self.merge_spin.setValue(float(highlights.get("highlight_merge_gap_seconds", 8)))
+        self.track_spin.setValue(float(highlights.get("track_max_match_delta_seconds", 0.15)))
+        self.highlight_output.setText(str(highlights.get("output_folder", "Highlights Clips")))
+        self.include_start.setChecked(bool(highlights.get("include_start_marker", False)))
+        self.require_track.setChecked(bool(highlights.get("require_track_file", True)))
+        self.overwrite_clips.setChecked(bool(highlights.get("overwrite", False)))
+
+        profiles = combined.get("profiles", {})
+        profiles = profiles if isinstance(profiles, dict) else {}
+        for venue in ("home", "away"):
+            profile = profiles.get(venue, {})
+            profile = profile if isinstance(profile, dict) else {}
+            for key in ("intro_1", "intro_2", "outro"):
+                legacy_value = combined.get(key, "")
+                self.profile_edits[venue][key].setText(str(profile.get(key) or legacy_value or ""))
+
+        self.transition.setCurrentText(str(combined.get("transition", "Cross dissolve")))
+        self.transition_seconds.setValue(float(combined.get("transition_seconds", 0.5)))
+        self.music_volume.setValue(float(combined.get("music_volume", 0.35)))
+        self.music_fade.setValue(float(combined.get("music_fade_out", 5)))
+        self.thumbnail_time.setValue(float(combined.get("thumbnail_time_seconds", 1.1)))
+        self.video_bitrate.setValue(float(combined.get("video_bitrate_kbps", 27500)))
+        self.music_file.setText(str(combined.get("music_file", "")))
+        self.music_enabled.setChecked(bool(combined.get("music_enabled", False)))
+        self.original_audio.setChecked(bool(combined.get("original_audio_enabled", True)))
+        self.delete_clips.setChecked(bool(combined.get("delete_clips_after_export", False)))
+        self.gpu_encoding.setChecked(bool(combined.get("use_gpu_encoding", False)))
+
+    def _changed(self, *_args) -> None:
+        if not self._loading:
+            self.status_label.setText("Saving settings…")
+            self._timer.start()
+
+    def _save(self) -> None:
+        highlights = {
+            "before_seconds": self.before_spin.value(),
+            "after_seconds": self.after_spin.value(),
+            "highlight_merge_gap_seconds": self.merge_spin.value(),
+            "track_max_match_delta_seconds": self.track_spin.value(),
+            "output_folder": self.highlight_output.text().strip() or "Highlights Clips",
+            "marker_types": ["click"],
+            "include_start_marker": self.include_start.isChecked(),
+            "require_track_file": self.require_track.isChecked(),
+            "overwrite": self.overwrite_clips.isChecked(),
+        }
+        transition_seconds = self.transition_seconds.value()
+        bitrate = int(self.video_bitrate.value())
+        if not 0 <= transition_seconds <= 3 or not 5000 <= bitrate <= 100000:
+            self.status_label.setText("Invalid setting")
+            return
+        combined = {
+            "profiles": {
+                venue: {key: edit.text().strip() for key, edit in fields.items()}
+                for venue, fields in self.profile_edits.items()
+            },
+            "transition": self.transition.currentText(),
+            "transition_seconds": transition_seconds,
+            "music_volume": self.music_volume.value(),
+            "music_fade_out": self.music_fade.value(),
+            "thumbnail_time_seconds": self.thumbnail_time.value(),
+            "video_bitrate_kbps": bitrate,
+            "music_file": self.music_file.text().strip(),
+            "music_enabled": self.music_enabled.isChecked(),
+            "original_audio_enabled": self.original_audio.isChecked(),
+            "delete_clips_after_export": self.delete_clips.isChecked(),
+            "use_gpu_encoding": self.gpu_encoding.isChecked(),
+        }
+        try:
+            self.config_manager.update_section("highlights", highlights)
+            self.config_manager.update_section("combined_highlights", combined)
+        except OSError as exc:
+            self.status_label.setText("Settings not saved")
+            self.status_label.setToolTip(str(exc))
+            self.logger.exception("Could not save production settings.")
+            return
+        self.status_label.setText("Settings saved")
+        self.status_label.setToolTip(str(self.config_manager.path))
+
+    def flush_pending_save(self) -> None:
+        if self._timer.isActive():
+            self._timer.stop()
+            self._save()
+
+    def _browse_video(self, target: QLineEdit, caption: str) -> None:
+        current = target.text().strip()
+        start = str(Path(current).parent) if current else str(Path.home())
+        path, _ = QFileDialog.getOpenFileName(
+            self, caption, start, "Video files (*.mp4 *.mov *.m4v);;All files (*.*)"
+        )
+        if path:
+            target.setText(path)
+            self._changed()
+
+    def _browse_music(self) -> None:
+        current = self.music_file.text().strip()
+        start = str(Path(current).parent) if current else str(Path.home())
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose background music", start, "Audio files (*.mp3 *.m4a *.wav);;All files (*.*)"
+        )
+        if path:
+            self.music_file.setText(path)
+            self._changed()
+
+    def _browse_highlight_output(self) -> None:
+        current = self.highlight_output.text().strip()
+        start = current if Path(current).is_dir() else str(Path.home())
+        path = QFileDialog.getExistingDirectory(self, "Choose highlight output folder", start)
+        if path:
+            self.highlight_output.setText(path)
+            self._changed()
