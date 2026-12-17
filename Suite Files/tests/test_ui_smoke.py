@@ -23,6 +23,7 @@ class QtShellSmokeTests(unittest.TestCase):
             config.load()
             logging_manager = LoggingManager(root / "logs")
             logging_manager.configure()
+            self.addCleanup(logging_manager.close)
             window = SuiteWindow(config, logging_manager, root)
 
             self.assertEqual(len(window.nav_buttons), 8)
