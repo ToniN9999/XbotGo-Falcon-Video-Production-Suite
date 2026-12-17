@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QFrame, QPushButton
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton
+from PySide6.QtTest import QTest
 
 from xbotgo.core.models import MarkerEvent, MarkerReviewResult
 from xbotgo.infrastructure.config_manager import ConfigManager
@@ -68,13 +69,24 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 window.navigate("Camera Download")
                 self.app.processEvents()
                 camera_button_height = camera_page.search_button.height()
+                self.assertEqual(camera_page.browse_button.height(), camera_button_height)
                 window.navigate("Highlight Generation")
                 self.app.processEvents()
                 self.assertEqual(page.load_button.height(), camera_button_height)
-                self.assertEqual(camera_button_height, 32)
-                self.assertEqual(page.edit_button.height(), 32)
-                self.assertEqual(page.preview_button.height(), 32)
-                self.assertEqual(page.generate_button.height(), 32)
+                self.assertEqual(camera_button_height, 36)
+                self.assertEqual(page.browse_button.height(), camera_button_height)
+                self.assertEqual(page.output_browse.height(), camera_button_height)
+                self.assertEqual(page.edit_button.height(), camera_button_height)
+                self.assertEqual(page.preview_button.height(), camera_button_height)
+                self.assertEqual(page.generate_button.height(), camera_button_height)
+                self.assertEqual(page.plan_table.height(), 340)
+                self.assertFalse(hasattr(page, "save_settings_button"))
+                hints = [label.text() for label in page.findChildren(QLabel)]
+                self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
+                page.before_spin.setValue(13)
+                QTest.qWait(550)
+                self.assertEqual(config.section("highlights")["before_seconds"], 13)
+                self.assertEqual(page.settings_status_label.text(), "Settings saved")
                 self.assertLess(page.output_label.y(), page.output_edit.y())
                 self.assertLess(page.output_edit.y(), page.include_start_check.y())
                 option_y = page.include_start_check.y()
@@ -96,7 +108,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertGreaterEqual(page.plan_table.columnWidth(5), 95)
                 self.assertEqual(
                     window.page_widgets["Highlight Generation"].verticalScrollBarPolicy(),
-                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+                    Qt.ScrollBarPolicy.ScrollBarAsNeeded,
                 )
                 self.assertIsNone(window.findChild(QFrame, "statusBar"))
                 self.assertIn("Highlight Generation", window.page_widgets)
