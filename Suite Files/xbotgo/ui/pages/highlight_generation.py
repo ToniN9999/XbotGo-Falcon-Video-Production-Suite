@@ -4,12 +4,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QProcess, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QCheckBox,
     QDialog,
-    QDoubleSpinBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -24,6 +22,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
 )
 
+from xbotgo.ui.pages.video_preview import VideoPreviewPanel
 from xbotgo.ui.dialogs import (
     apply_dialog_theme,
     ask_themed_question,
@@ -35,6 +34,7 @@ from xbotgo.core.errors import ActiveTaskConflict, ValidationError
 from xbotgo.core.models import (
     ClipGenerationResult,
     ClipPlan,
+    ExportResult,
     MarkerEvent,
     MarkerReviewResult,
     TaskSnapshot,
@@ -366,6 +366,7 @@ class HighlightGenerationPage(QWidget):
         marker_service,
         clip_service,
         task_manager,
+        combined_highlights_service=None,
         logger: logging.Logger | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -373,20 +374,16 @@ class HighlightGenerationPage(QWidget):
         self.config_manager = config_manager
         self.marker_service = marker_service
         self.clip_service = clip_service
+        self.combined_highlights_service = combined_highlights_service
         self.task_manager = task_manager
         self.logger = logger or logging.getLogger("xbotgo.highlights.ui")
+        self._active_venue = str(self.config_manager.section("workflow").get("venue", "home")).casefold()
         self._review: MarkerReviewResult | None = None
         self._plan: ClipPlan | None = None
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
-        self._loading_settings = True
         self._build_ui()
-        self._settings_save_timer = QTimer(self)
-        self._settings_save_timer.setSingleShot(True)
-        self._settings_save_timer.setInterval(400)
-        self._settings_save_timer.timeout.connect(self._save_automatic_settings)
-        self._load_settings()
-        self._loading_settings = False
+        self._load_source()
         self._set_sidecar_status(None)
 
         self.task_manager.task_changed.connect(self._on_task_changed)
@@ -411,6 +408,7 @@ class HighlightGenerationPage(QWidget):
             self.preview_button,
             self.play_button,
             self.generate_button,
+            self.combined_button,
             self.stop_button,
         ):
             button.setFixedHeight(standard_height)
@@ -478,6 +476,12 @@ class HighlightGenerationPage(QWidget):
         self.generate_button = QPushButton("Generate clips")
         self.generate_button.setObjectName("primaryButton")
         self.generate_button.setIcon(self._icon("scissors"))
+        self.combined_button = QPushButton("Create Combined Highlights")
+        self.combined_button.setObjectName("primaryButton")
+        self.combined_button.setIcon(self._icon("film"))
+        self.combined_button.setToolTip("Join the generated clips using the active Home or Away intro/outro profile.")
+        self.combined_button.clicked.connect(self.create_combined_highlights)
+        self.combined_button.setEnabled(False)
         self.stop_button = QPushButton("Stop")
         self.stop_button.setObjectName("secondaryButton")
         self.stop_button.setIcon(self._icon("circle-stop"))
@@ -485,7 +489,7 @@ class HighlightGenerationPage(QWidget):
         self.generate_button.setToolTip(
             "Completed clip files are retained. Running again after Stop skips existing clips when Overwrite is off."
         )
-        for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.stop_button):
+        for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.combined_button, self.stop_button):
             button.setProperty("compactCameraButton", True)
             button.setFixedHeight(36)
             actions.addWidget(button)
@@ -498,6 +502,9 @@ class HighlightGenerationPage(QWidget):
         self.stop_button.clicked.connect(self.stop_task)
         root.addLayout(actions)
 
+        self.active_profile_label = QLabel()
+        self.active_profile_label.setObjectName("muted")
+        actions.addWidget(self.active_profile_label)
         main_row = QHBoxLayout()
         main_row.setSpacing(12)
         plan_card = QFrame()
@@ -541,74 +548,23 @@ class HighlightGenerationPage(QWidget):
         self.plan_summary.setObjectName("muted")
         plan_layout.addWidget(self.plan_summary)
 
-        settings_card = QFrame()
-        settings_card.setObjectName("card")
-        settings_layout = QVBoxLayout(settings_card)
-        settings_layout.setContentsMargins(14, 12, 14, 12)
-        settings_layout.setSpacing(8)
-        settings_title = QLabel("Clip settings")
-        settings_title.setObjectName("cardTitle")
-        settings_layout.addWidget(settings_title)
-        settings_info_row = QHBoxLayout()
-        settings_hint = QLabel("Settings are automatically saved when changed.")
-        settings_hint.setObjectName("muted")
-        self.settings_status_label = QLabel("Settings loaded")
-        self.settings_status_label.setObjectName("muted")
-        settings_info_row.addWidget(settings_hint, 1)
-        settings_info_row.addWidget(self.settings_status_label)
-        settings_layout.addLayout(settings_info_row)
-
-        self.before_spin = self._number_setting(10, 600, 1)
-        self.after_spin = self._number_setting(3, 600, 1)
-        self.merge_spin = self._number_setting(8, 600, 1)
-        self.track_spin = self._number_setting(0.15, 10, 2, step=0.01)
-        settings_grid = QVBoxLayout()
-        for label, control in (
-            ("Seconds before marker", self.before_spin),
-            ("Seconds after marker", self.after_spin),
-            ("Merge gap (seconds)", self.merge_spin),
-            ("Track tolerance (seconds)", self.track_spin),
-        ):
-            row = QHBoxLayout()
-            text = QLabel(label)
-            row.addWidget(text, 1)
-            row.addWidget(control)
-            settings_grid.addLayout(row)
-        settings_layout.addLayout(settings_grid)
-
-        output_folder_layout = QVBoxLayout()
-        output_folder_layout.setSpacing(2)
-        self.output_label = QLabel("Output folder")
-        output_folder_layout.addWidget(self.output_label)
-        output_row = QHBoxLayout()
-        self.output_edit = QLineEdit()
-        self.output_edit.setPlaceholderText("Highlights Clips")
-        self.output_browse = QPushButton("Browse")
-        self.output_browse.setObjectName("secondaryButton")
-        self.output_browse.setProperty("compactCameraButton", True)
-        self.output_browse.setIcon(self._icon("folder-open"))
-        self.output_browse.setFixedHeight(36)
-        self.output_browse.clicked.connect(self._browse_output)
-        output_row.addWidget(self.output_edit, 1)
-        output_row.addWidget(self.output_browse)
-        output_folder_layout.addLayout(output_row)
-        settings_layout.addLayout(output_folder_layout)
-        self.output_folder_layout = output_folder_layout
-
-        self.include_start_check = QCheckBox("Include start markers")
-        self.require_track_check = QCheckBox("Require track validation")
-        self.overwrite_check = QCheckBox("Overwrite existing highlight clips")
-        self.overwrite_check.setToolTip(
-            "When unchecked, already-generated clip files are skipped. After Stop, Generate clips continues with the remaining clips."
-        )
-        options_row = QHBoxLayout()
-        options_row.setSpacing(10)
-        options_row.addWidget(self.include_start_check)
-        options_row.addWidget(self.require_track_check)
-        options_row.addWidget(self.overwrite_check)
-        settings_layout.addLayout(options_row)
+        preview_card = QFrame()
+        preview_card.setObjectName("card")
+        preview_layout = QVBoxLayout(preview_card)
+        preview_layout.setContentsMargins(14, 12, 14, 12)
+        preview_layout.setSpacing(8)
+        preview_title = QLabel("Video preview")
+        preview_title.setObjectName("cardTitle")
+        preview_layout.addWidget(preview_title)
+        preview_description = QLabel("Select a planned clip and play it here. Use full screen for a larger view.")
+        preview_description.setObjectName("muted")
+        preview_description.setWordWrap(True)
+        preview_layout.addWidget(preview_description)
+        self.preview_panel = VideoPreviewPanel(preview_card)
+        self.preview_panel.setMinimumWidth(240)
+        preview_layout.addWidget(self.preview_panel, 1)
         main_row.addWidget(plan_card, 6)
-        main_row.addWidget(settings_card, 4)
+        main_row.addWidget(preview_card, 4)
         root.addLayout(main_row, 1)
 
         progress_card = QFrame()
@@ -653,13 +609,6 @@ class HighlightGenerationPage(QWidget):
         progress_layout.addWidget(self.status_label)
         root.addWidget(progress_card)
 
-        for control in (self.before_spin, self.after_spin, self.merge_spin):
-            control.valueChanged.connect(self._settings_changed)
-        self.output_edit.textChanged.connect(self._settings_changed)
-        self.overwrite_check.toggled.connect(self._settings_changed)
-        self.track_spin.valueChanged.connect(self._marker_validation_changed)
-        self.include_start_check.toggled.connect(self._marker_validation_changed)
-        self.require_track_check.toggled.connect(self._marker_validation_changed)
         self.source_edit.textChanged.connect(self._source_changed)
         self.plan_table.itemSelectionChanged.connect(self._update_actions)
         self._update_actions()
@@ -677,22 +626,7 @@ class HighlightGenerationPage(QWidget):
     def _icon(self, name: str):
         return _qt_icon(name, self)
 
-    def hideEvent(self, event) -> None:
-        # Flush a debounced settings change when the user switches tabs or closes the app.
-        if hasattr(self, "_settings_save_timer") and self._settings_save_timer.isActive():
-            self._save_settings(show_message=False)
-        super().hideEvent(event)
-
-    def _load_settings(self) -> None:
-        settings = self.config_manager.section("highlights")
-        self.before_spin.setValue(float(settings.get("before_seconds", 10)))
-        self.after_spin.setValue(float(settings.get("after_seconds", 3)))
-        self.merge_spin.setValue(float(settings.get("highlight_merge_gap_seconds", 8)))
-        self.track_spin.setValue(float(settings.get("track_max_match_delta_seconds", 0.15)))
-        self.output_edit.setText(str(settings.get("output_folder", "Highlights Clips")))
-        self.include_start_check.setChecked(bool(settings.get("include_start_marker", False)))
-        self.require_track_check.setChecked(bool(settings.get("require_track_file", True)))
-        self.overwrite_check.setChecked(bool(settings.get("overwrite", False)))
+    def _load_source(self) -> None:
         workflow = self.config_manager.section("workflow")
         full_match = self.config_manager.section("full_match")
         candidate = str(workflow.get("source_video", "") or full_match.get("source_video", ""))
@@ -700,62 +634,34 @@ class HighlightGenerationPage(QWidget):
             self.source_edit.setText(candidate)
 
     def _current_settings(self) -> dict:
-        return {
-            "before_seconds": self.before_spin.value(),
-            "after_seconds": self.after_spin.value(),
-            "highlight_merge_gap_seconds": self.merge_spin.value(),
-            "track_max_match_delta_seconds": self.track_spin.value(),
-            "output_folder": self.output_edit.text().strip() or "Highlights Clips",
-            "marker_types": ["click"],
-            "include_start_marker": self.include_start_check.isChecked(),
-            "require_track_file": self.require_track_check.isChecked(),
-            "overwrite": self.overwrite_check.isChecked(),
-        }
+        return self.config_manager.section("highlights")
 
     def _save_settings(self, *, show_message: bool) -> bool:
-        if hasattr(self, "_settings_save_timer"):
-            self._settings_save_timer.stop()
-        values = self._current_settings()
+        settings = self._current_settings()
         for key in ("before_seconds", "after_seconds", "highlight_merge_gap_seconds", "track_max_match_delta_seconds"):
-            if float(values[key]) < 0:
-                show_themed_message(self, "Invalid clip setting", f"{key.replace('_', ' ')} cannot be negative.", kind="warning")
+            try:
+                if float(settings.get(key, 0)) < 0:
+                    raise ValueError
+            except (TypeError, ValueError):
+                show_themed_message(
+                    self, "Invalid clip setting",
+                    f"{key.replace('_', ' ').capitalize()} must be a non-negative number.",
+                    kind="warning",
+                )
                 return False
-        try:
-            self.config_manager.update_section("highlights", values)
-        except OSError as exc:
-            self.settings_status_label.setText("Settings not saved")
-            self.settings_status_label.setToolTip(str(exc))
-            self.logger.exception("Could not save Highlight Generation settings.")
-            return False
-        self.settings_status_label.setText("Settings saved")
-        self.settings_status_label.setToolTip(str(self.config_manager.path))
-        if show_message:
-            self.status_label.setText("Clip settings saved.")
         return True
 
-    def _settings_changed(self, *_args) -> None:
-        if self._loading_settings:
-            return
-        self._plan = None
-        self.plan_summary.setText("Settings changed. Preview the clip plan again before generating.")
-        self.settings_status_label.setText("Saving settings…")
-        self._settings_save_timer.start()
-        self._update_actions()
-
-    def _save_automatic_settings(self) -> None:
-        if self._loading_settings or self._active_task_id:
-            return
-        self._save_settings(show_message=False)
-
-    def _marker_validation_changed(self, *_args) -> None:
-        self._settings_changed()
-        if self._review is not None:
-            self._review = None
-            self._set_sidecar_status(None)
-            self._populate_plan(None)
-            self.status_label.setText(
-                "Marker inclusion or track-validation settings changed. Reload markers before previewing."
+    def set_active_venue(self, venue: str) -> None:
+        selected = str(venue).strip().casefold()
+        if selected not in {"home", "away"}:
+            selected = "home"
+        self._active_venue = selected
+        if hasattr(self, "active_profile_label"):
+            self.active_profile_label.setText(f"Combined profile: {selected.title()}")
+            self.active_profile_label.setToolTip(
+                "The Home/Away choice is shared with the Match Workflow and Full Match export."
             )
+        self._update_actions()
 
     def _source_changed(self, *_args) -> None:
         self._review = None
@@ -891,20 +797,11 @@ class HighlightGenerationPage(QWidget):
             show_themed_message(self, "Select a clip", "Select a planned clip first.")
             return
         job = self._plan.jobs[rows[0]]
-        try:
-            ffplay = self.marker_service.media_tools.require("ffplay")
-            started = QProcess.startDetached(
-                str(ffplay),
-                [
-                    "-fs", "-autoexit", "-ss", f"{job.start_seconds:.3f}",
-                    "-t", f"{job.duration_seconds:.3f}", str(self._plan.source_video),
-                ],
-            )
-            succeeded = started[0] if isinstance(started, tuple) else bool(started)
-            if not succeeded:
-                raise RuntimeError("FFplay could not be started.")
-        except Exception as exc:
-            show_themed_message(self, "Could not play preview", str(exc), kind="warning")
+        self.preview_panel.play_clip(
+            self._plan.source_video,
+            job.start_seconds,
+            job.end_seconds,
+        )
 
     def generate_clips(self) -> None:
         if self._active_task_id:
@@ -959,8 +856,13 @@ class HighlightGenerationPage(QWidget):
         self.preview_button.setEnabled(not running and self._review is not None)
         self.play_button.setEnabled(not running and self._plan is not None)
         self.generate_button.setEnabled(not running and self._plan is not None)
+        has_combined_clips = False
+        source = Path(self.source_edit.text().strip()).expanduser()
+        if not running and self.combined_highlights_service is not None and source.is_file():
+            has_combined_clips = bool(self.combined_highlights_service.available_clips(source))
+        self.combined_button.setEnabled(not running and has_combined_clips)
+        self.active_profile_label.setText(f"Combined profile: {self._active_venue.title()}")
         self.stop_button.setEnabled(running)
-        self.settings_status_label.setEnabled(not running)
 
     def _update_actions(self) -> None:
         running = bool(self._active_task_id)
