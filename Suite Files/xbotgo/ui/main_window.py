@@ -365,9 +365,9 @@ class SuiteWindow(QMainWindow):
                 self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
                 self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             elif title == "Highlight Generation":
-                # Ten planned clips are visible by default. On shorter
-                # displays the page can scroll; further clips scroll in-table.
-                self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+                # Eight planned clips fit the desktop workspace; additional
+                # clips scroll inside the planned-clips table.
+                self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
                 self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             subtitle = {
                 "Camera Download": "Import match footage",
