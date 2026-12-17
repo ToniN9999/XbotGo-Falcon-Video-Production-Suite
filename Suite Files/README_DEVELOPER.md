@@ -145,3 +145,6 @@ Corrected the indentation of the Highlight Generation and Full Match filename-pr
 ## V4.0.2 preview
 
 This preview is based on V3.0.3. It carries forward the V3.0.3 session-only match selections, independent Highlight and Full Match output names, retained preferences, camera download completion choices, workflow progress reset and startup fix. It adds sidebar-only navigation and Light/Dark appearance settings. Windows GUI and end-to-end production validation are required before release.
+
+
+**Sidebar branding:** the Qt sidebar uses `XbotGO_Wordmark.png` beside the existing square app mark and places the existing complete `XbotGO_About_Logo.png` artwork at the bottom of the navy sidebar. The About page no longer embeds the large logo, leaving its three information cards directly below the page description. These are presentation-only changes.
