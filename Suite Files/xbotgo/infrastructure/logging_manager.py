@@ -31,3 +31,16 @@ class LoggingManager:
 
     def get_logger(self, name: str | None = None) -> logging.Logger:
         return logging.getLogger("xbotgo" if not name else f"xbotgo.{name}")
+
+    def close(self) -> None:
+        """Flush and close this application's file handlers.
+
+        Windows does not allow a temporary log directory to be removed while
+        its RotatingFileHandler still holds the file open.
+        """
+        for handler in list(self.logger.handlers):
+            self.logger.removeHandler(handler)
+            try:
+                handler.flush()
+            finally:
+                handler.close()
