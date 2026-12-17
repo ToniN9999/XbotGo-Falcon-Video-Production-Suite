@@ -26,8 +26,8 @@ LOG_PATH = APP_DIR / "logs" / "football_suite.log"
 BRANDING_DIR = APP_DIR / "assets" / "branding"
 APP_ICON_PATH = BRANDING_DIR / "XbotGO_App_Icon.ico"
 LOGO_MARK_PATH = BRANDING_DIR / "XbotGO_App_Icon_512.png"
+BRAND_WORDMARK_PATH = BRANDING_DIR / "XbotGO_Wordmark.png"
 FULL_LOGO_PATH = BRANDING_DIR / "XbotGO_About_Logo.png"
-LIGHT_LOGO_PATH = BRANDING_DIR / "XbotGO_About_Logo_Light.png"
 APP_NAME = "XbotGO Football Match Production Suite"
 APP_VERSION = "4.1.7"
 
@@ -134,7 +134,8 @@ class SuiteWindow(QMainWindow):
         self.page_surfaces = {}
         self.app_root = None
         self.content_wrap = None
-        self.about_logo_label = None
+        self.brand_wordmark_label = None
+        self.sidebar_footer_logo = None
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(APP_ICON_PATH)))
         self.setMinimumSize(1050, 700)
@@ -167,8 +168,12 @@ class SuiteWindow(QMainWindow):
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logo.setPixmap(asset_pixmap(LOGO_MARK_PATH, 44))
         brand_text = QVBoxLayout()
-        name = QLabel("XbotGO")
+        name = QLabel()
         name.setObjectName("brandName")
+        name.setFixedSize(112, 24)
+        name.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        name.setPixmap(asset_pixmap(BRAND_WORDMARK_PATH, QSize(112, 24)))
+        self.brand_wordmark_label = name
         sub = QLabel("FOOTBALL MATCH\nPRODUCTION SUITE")
         sub.setObjectName("brandSub")
         version = QLabel(f"VERSION {APP_VERSION}")
@@ -204,6 +209,18 @@ class SuiteWindow(QMainWindow):
                 side.addWidget(button)
             side.addSpacing(16)
         side.addStretch(1)
+
+        # Keep the same complete Logo A artwork from the About page at the
+        # bottom of the navy sidebar. Its source has a transparent surround,
+        # so it blends into the sidebar without a black tile.
+        footer_logo = QLabel()
+        footer_logo.setObjectName("sidebarFooterLogo")
+        footer_logo.setFixedSize(212, 166)
+        footer_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        footer_logo.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(210, 165)))
+        self.sidebar_footer_logo = footer_logo
+        side.addWidget(footer_logo, 0, Qt.AlignmentFlag.AlignHCenter)
+
         root_layout.addWidget(self.sidebar)
 
         content_wrap = QWidget()
@@ -374,13 +391,6 @@ class SuiteWindow(QMainWindow):
             about, "XbotGO Football Match Production Suite",
             "A community-built match production application for XbotGo camera workflows."
         )
-        logo_preview = QLabel()
-        logo_preview.setObjectName("aboutLogo")
-        logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo_preview.setFixedHeight(205)
-        self.about_logo_label = logo_preview
-        self._refresh_about_logo()
-        about.addWidget(logo_preview, 0, Qt.AlignmentFlag.AlignHCenter)
         about.addWidget(Card(
             "Application version",
             f"V{APP_VERSION} · PySide6 desktop interface. V3.0.3 on main remains the stable production baseline.",
@@ -456,17 +466,6 @@ class SuiteWindow(QMainWindow):
             button.setChecked(name == title)
         self.status_label.setText(f"{title} selected")
 
-    def _about_logo_path(self):
-        """Select the high-contrast artwork designed for the active page theme."""
-        if self.theme_name == "Light" and LIGHT_LOGO_PATH.is_file():
-            return LIGHT_LOGO_PATH
-        return FULL_LOGO_PATH
-
-    def _refresh_about_logo(self):
-        if self.about_logo_label is None:
-            return
-        self.about_logo_label.setPixmap(asset_pixmap(self._about_logo_path(), QSize(440, 205)))
-
     def open_legacy_workspace(self):
         # Keep one legacy production workspace during the Qt migration.
         if self.legacy_process is not None and self.legacy_process.poll() is None:
@@ -496,7 +495,6 @@ class SuiteWindow(QMainWindow):
             QMessageBox.warning(self, "Settings not saved", str(exc))
         self.colors = DARK if theme == "Dark" else LIGHT
         self._apply_theme()
-        self._refresh_about_logo()
 
     def _apply_theme(self):
         c = self.colors
@@ -534,7 +532,8 @@ class SuiteWindow(QMainWindow):
             #sidebar {{ background: {c['sidebar']}; }}
             #sidebar QWidget {{ background: transparent; }}
             #brandIcon {{ background: transparent; border: 0; }}
-            #brandName {{ color: white; font-size: 15pt; font-weight: 750; letter-spacing: 1px; }}
+            #brandName {{ background: transparent; border: 0; padding: 0; }}
+            #sidebarFooterLogo {{ background: transparent; border: 0; padding: 0; }}
             #brandSub {{ background: transparent; color: #9db1cc; font-size: 6.5pt; letter-spacing: 0.7px; }}
             #brandVersion {{ background: transparent; color: #7f96b5; font-size: 6.5pt; font-weight: 700; letter-spacing: 1px; }}
             #sideSection {{ background: transparent; color: #91a5c0; font-size: 8pt; font-weight: 700; padding: 7px 5px 3px 5px; }}
