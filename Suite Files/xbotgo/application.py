@@ -24,5 +24,6 @@ def run(argv: Sequence[str] | None = None) -> int:
     services.logging.get_logger("application").info("Starting native Qt interface.")
     window = SuiteWindow(services.config, services.logging, services.app_directory)
     app.aboutToQuit.connect(services.tasks.cancel_all)
+    app.aboutToQuit.connect(services.logging.close)
     window.show()
     return app.exec()
