@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.services.camera_service import CameraService
+from xbotgo.core.models import Recording
 from xbotgo.ui.main_window import SuiteWindow
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.workers.task_manager import TaskManager
@@ -45,6 +46,35 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertFalse(page.stop_button.isEnabled())
                 self.assertIn("Camera Download", window.page_widgets)
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
+                self.assertEqual(page.resume_button.text(), "Resume selected")
+                self.assertFalse(page.resume_button.isEnabled())
+
+                # Editing Camera Download preferences saves them immediately.
+                destination = root / "Raw Files"
+                destination.mkdir()
+                page.destination_edit.setText(str(destination))
+                page.days_spin.setValue(14)
+                page.ip_edit.setText("192.168.1.238")
+                page.ip_edit.editingFinished.emit()
+                saved = config.section("download_gui")
+                self.assertEqual(saved["days"], 14)
+                self.assertEqual(saved["ip"], "192.168.1.238")
+                self.assertEqual(Path(saved["dest"]), destination)
+                self.assertEqual(page.settings_status_label.text(), "Settings saved")
+
+                # Resume becomes available only when a selected row has a
+                # non-empty partial video or sidecar file.
+                recording = Recording(
+                    filename="VID_20261216_101112_01_01.mp4",
+                    day="20261216",
+                    sidecar_files=("VID_20261216_101112_01_01.mark",),
+                )
+                page._recordings = [recording]
+                page._populate_recordings()
+                partial = destination / f"{recording.filename}.part"
+                partial.write_bytes(b"partial")
+                page.recording_table.selectRow(0)
+                self.assertTrue(page.resume_button.isEnabled())
             finally:
                 window.close()
                 tasks.cancel_all()
