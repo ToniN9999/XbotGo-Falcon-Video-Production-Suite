@@ -216,3 +216,4 @@ class ConfigManager:
         self._data = payload
         self._loaded_schema = CURRENT_SCHEMA_VERSION
         self._migration_pending = False
+        self._preserve_invalid_file = False
