@@ -531,7 +531,8 @@ class SuiteWindow(QMainWindow):
             QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; min-height: 34px; font-weight: 600; }}
             QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
             QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
-            QPushButton[compactCameraButton="true"] {{ padding: 5px 11px; min-height: 26px; max-height: 30px; }}
+            QPushButton#primaryButton[compactCameraButton="true"],
+            QPushButton#secondaryButton[compactCameraButton="true"] {{ padding: 5px 11px; min-height: 26px; max-height: 30px; }}
             QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
             QComboBox QAbstractItemView, QListView#themeComboPopup {{ background-color: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; outline: 0; }}
             QListView#themeComboPopup::item {{ color: {colors['text']}; background: {colors['surface']}; padding: 8px 10px; min-height: 22px; }}
