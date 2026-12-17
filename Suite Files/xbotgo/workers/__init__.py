@@ -1,0 +1,1 @@
+"""Qt worker infrastructure for background application tasks."""
