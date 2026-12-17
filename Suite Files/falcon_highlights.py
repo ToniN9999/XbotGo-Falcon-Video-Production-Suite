@@ -474,7 +474,8 @@ def make_ffmpeg_command(
 def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run: bool,
         progress_callback=None, log_callback=None, cancel_event=None,
         ffmpeg_path: Optional[str | Path] = None,
-        ffprobe_path: Optional[str | Path] = None) -> int:
+        ffprobe_path: Optional[str | Path] = None,
+        console_output: bool = True) -> int:
     def emit(message, level="INFO"):
         text=str(message)
         if callable(log_callback):
@@ -485,7 +486,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
                 log_callback(text)
             except Exception:
                 pass
-        else:
+        elif console_output:
             print(text)
 
     def check_cancelled():
@@ -643,8 +644,15 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
             emit(f"\nCreating {output_path.name} ...")
             # FFmpeg progress is emitted as machine-readable key/value lines.
             command[1:1] = ["-progress", "pipe:1", "-nostats"]
-            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                    text=True, universal_newlines=True, bufsize=1)
+            proc = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                universal_newlines=True,
+                bufsize=1,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
             clip_duration = float(job["clip_duration_seconds"])
             last_fraction = 0.0
             lines = queue.Queue()
