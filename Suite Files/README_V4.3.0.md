@@ -9,7 +9,7 @@ Double-click `Football Match Production Suite.bat` in the application root.
 The launcher starts the new Qt application and checks that PySide6 is installed. On a fresh Python environment, install the dependency once from the application root:
 
 ```powershell
-py -m pip install -r ".\\Suite Files\\requirements.txt"
+py -m pip install -r ".\Suite Files\requirements.txt"
 ```
 
 You can also launch directly from the `Suite Files` directory with:
