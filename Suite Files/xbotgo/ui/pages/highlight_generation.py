@@ -647,6 +647,12 @@ class HighlightGenerationPage(QWidget):
     def _icon(self, name: str):
         return _qt_icon(name, self)
 
+    def hideEvent(self, event) -> None:
+        # Flush a debounced settings change when the user switches tabs or closes the app.
+        if hasattr(self, "_settings_save_timer") and self._settings_save_timer.isActive():
+            self._save_settings(show_message=False)
+        super().hideEvent(event)
+
     def _load_settings(self) -> None:
         settings = self.config_manager.section("highlights")
         self.before_spin.setValue(float(settings.get("before_seconds", 10)))
