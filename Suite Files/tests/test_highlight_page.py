@@ -20,6 +20,7 @@ from xbotgo.services.marker_service import MarkerService
 from xbotgo.ui.main_window import SuiteWindow
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage, MarkerEditorDialog
+from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
 from test_camera_service import FakeFalconEngine
 from xbotgo.workers.task_manager import TaskManager
 
@@ -65,6 +66,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 camera_page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
                 self.assertIsNotNone(camera_page)
+                self.assertIsNotNone(window.production_settings)
+                self.assertIsInstance(window.production_settings, ProductionSettingsWidget)
                 window.show()
                 window.navigate("Camera Download")
                 self.app.processEvents()
@@ -75,24 +78,24 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.load_button.height(), camera_button_height)
                 self.assertGreaterEqual(camera_button_height, 36)
                 self.assertEqual(page.browse_button.height(), camera_button_height)
-                self.assertEqual(page.output_browse.height(), camera_button_height)
                 self.assertEqual(page.edit_button.height(), camera_button_height)
                 self.assertEqual(page.preview_button.height(), camera_button_height)
                 self.assertEqual(page.generate_button.height(), camera_button_height)
+                self.assertEqual(page.combined_button.height(), camera_button_height)
                 self.assertEqual(page.plan_table.height(), 280)
-                self.assertEqual(page.output_folder_layout.spacing(), 2)
                 self.assertFalse(hasattr(page, "save_settings_button"))
-                hints = [label.text() for label in page.findChildren(QLabel)]
+                self.assertTrue(hasattr(page, "preview_panel"))
+                self.assertFalse(page.combined_button.isEnabled())
+                settings = window.production_settings
+                hints = [label.text() for label in settings.findChildren(QLabel)]
                 self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
-                page.before_spin.setValue(13)
+                self.assertEqual(settings.before_spin.value(), 12)
+                settings.before_spin.setValue(13)
                 QTest.qWait(550)
                 self.assertEqual(config.section("highlights")["before_seconds"], 13)
-                self.assertEqual(page.settings_status_label.text(), "Settings saved")
-                self.assertLess(page.output_label.y(), page.output_edit.y())
-                self.assertLess(page.output_edit.y(), page.include_start_check.y())
-                option_y = page.include_start_check.y()
-                self.assertEqual(page.require_track_check.y(), option_y)
-                self.assertEqual(page.overwrite_check.y(), option_y)
+                self.assertEqual(settings.status_label.text(), "Settings saved")
+                self.assertLess(settings.findChild(QLabel, "outputFolderLabel").y(), settings.highlight_output.y())
+                self.assertIn("QCheckBox::indicator", window.styleSheet())
                 self.assertFalse(page.load_button.icon().isNull())
                 self.assertFalse(page.edit_button.icon().isNull())
                 self.assertFalse(page.preview_button.icon().isNull())
@@ -113,13 +116,13 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 )
                 self.assertIsNone(window.findChild(QFrame, "statusBar"))
                 self.assertIn("Highlight Generation", window.page_widgets)
-                self.assertEqual(page.before_spin.value(), 13)
-                self.assertEqual(page.after_spin.value(), 4)
-                self.assertEqual(page.merge_spin.value(), 6)
-                self.assertAlmostEqual(page.track_spin.value(), 0.2)
-                self.assertEqual(page.output_edit.text(), "Match Highlights")
-                self.assertTrue(page.include_start_check.isChecked())
-                self.assertFalse(page.require_track_check.isChecked())
+                self.assertEqual(settings.before_spin.value(), 13)
+                self.assertEqual(settings.after_spin.value(), 4)
+                self.assertEqual(settings.merge_spin.value(), 6)
+                self.assertAlmostEqual(settings.track_spin.value(), 0.2)
+                self.assertEqual(settings.highlight_output.text(), "Match Highlights")
+                self.assertTrue(settings.include_start.isChecked())
+                self.assertFalse(settings.require_track.isChecked())
                 self.assertTrue(page.load_button.isEnabled())
                 self.assertFalse(page.generate_button.isEnabled())
                 self.assertEqual(page.plan_table.rowCount(), 0)
