@@ -49,10 +49,16 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 self.assertEqual(page.resume_button.text(), "Resume selected")
                 self.assertFalse(page.resume_button.isEnabled())
-                self.assertEqual(page.recording_table.height(), 36 + (3 * 34) + 4)
+                expected_table_height = 36 + (3 * 34) + 4
+                self.assertEqual(page.recording_table.minimumHeight(), expected_table_height)
+                self.assertEqual(page.recording_table.maximumHeight(), expected_table_height)
                 self.assertEqual(
                     window.page_widgets["Camera Download"].verticalScrollBarPolicy(),
-                    page.recording_table.verticalScrollBarPolicy().__class__.ScrollBarAlwaysOff,
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+                )
+                self.assertEqual(
+                    page.recording_table.verticalScrollBarPolicy(),
+                    Qt.ScrollBarPolicy.ScrollBarAsNeeded,
                 )
                 self.assertEqual(page.search_button.property("compactCameraButton"), True)
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
