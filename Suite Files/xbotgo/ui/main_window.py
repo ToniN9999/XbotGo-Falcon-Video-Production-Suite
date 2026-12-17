@@ -36,7 +36,7 @@ PAGES = [
 
 LIGHT = {
     "window": "#eef2f7", "surface": "#ffffff", "surface_alt": "#f4f7fb",
-    "text": "#172033", "muted": "#64748b", "border": "#dce3ec",
+    "text": "#172033", "muted": "#475569", "border": "#dce3ec",
     "sidebar": "#101b35", "sidebar_text": "#dbe5f5", "accent": "#477da9",
     "accent_soft": "#e7f0f8", "success": "#25835b",
 }
@@ -352,6 +352,11 @@ class SuiteWindow(QMainWindow):
 
         for title, (milestone, detail) in MILESTONES.items():
             layout = self._scroll_page(title)
+            if title == "Camera Download":
+                # The Camera Download page is sized to fit the window; its
+                # recordings table owns the only vertical scrollbar.
+                self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             subtitle = {
                 "Camera Download": "Import match footage",
                 "Highlight Generation": "Create individual clips",
@@ -506,6 +511,7 @@ class SuiteWindow(QMainWindow):
             QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; min-height: 34px; font-weight: 600; }}
             QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
             QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
+            QPushButton[compactCameraButton="true"] {{ padding: 5px 11px; min-height: 26px; max-height: 30px; }}
             QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
             QComboBox QAbstractItemView, QListView#themeComboPopup {{ background-color: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; outline: 0; }}
             QListView#themeComboPopup::item {{ color: {colors['text']}; background: {colors['surface']}; padding: 8px 10px; min-height: 22px; }}
