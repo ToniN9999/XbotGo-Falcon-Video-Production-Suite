@@ -132,6 +132,11 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(page.load_button.isEnabled())
                 self.assertFalse(page.generate_button.isEnabled())
                 self.assertEqual(page.plan_table.rowCount(), 0)
+                window.navigate("Settings")
+                settings.before_spin.setValue(14)
+                self.assertEqual(config.section("highlights")["before_seconds"], 13)
+                window.navigate("Logs")
+                self.assertEqual(config.section("highlights")["before_seconds"], 14)
                 window.navigate("Highlight Generation")
                 self.assertEqual(window.header_title.text(), "Highlight Generation")
             finally:
