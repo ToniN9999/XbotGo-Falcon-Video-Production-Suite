@@ -109,7 +109,6 @@ class ConfigManager:
         self._loaded_schema = CURRENT_SCHEMA_VERSION
         self._migration_pending = False
         self._preserve_invalid_file = False
-        self._preserve_invalid_file = False
         self.warnings: list[str] = []
 
     def load(self) -> dict[str, Any]:
