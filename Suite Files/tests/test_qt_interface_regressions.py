@@ -5,7 +5,7 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication
-from football_suite_qt import PAGES, SuiteWindow, LIGHT_LOGO_PATH, FULL_LOGO_PATH
+from football_suite_qt import PAGES, SuiteWindow, LIGHT, DARK, LIGHT_LOGO_PATH, FULL_LOGO_PATH
 
 
 class QtInterfaceRegressionTests(unittest.TestCase):
@@ -51,8 +51,34 @@ class QtInterfaceRegressionTests(unittest.TestCase):
 
     def test_labels_do_not_paint_over_card_surfaces(self):
         stylesheet = self.window.styleSheet()
-        self.assertIn("QMainWindow { background:", stylesheet)
+        self.assertIn("QMainWindow { background-color:", stylesheet)
         self.assertIn("QWidget { background: transparent;", stylesheet)
+        self.assertIn("QWidget#appRoot", stylesheet)
+        self.assertIn("QWidget#contentWrap", stylesheet)
+        self.assertIn("QWidget#pageSurface", stylesheet)
+        self.assertIn("QScrollArea#pageScroll QWidget#qt_scrollarea_viewport", stylesheet)
+
+    def test_light_and_dark_surfaces_receive_their_theme_background(self):
+        for theme, colors in (("Light", LIGHT), ("Dark", DARK)):
+            with self.subTest(theme=theme):
+                self.window.colors = colors
+                self.window._apply_theme()
+                widgets = [
+                    self.window.app_root,
+                    self.window.content_wrap,
+                    self.window.stack,
+                ]
+                for scroll, viewport, page in self.window.page_surfaces.values():
+                    widgets.extend((scroll, viewport, page))
+                for widget in widgets:
+                    self.assertEqual(
+                        widget.palette().color(widget.backgroundRole()).name(),
+                        colors["window"],
+                    )
+                self.assertIn(
+                    f"QWidget#appRoot {{ background-color: {colors['window']}; }}",
+                    self.window.styleSheet(),
+                )
 
 
 if __name__ == "__main__":
