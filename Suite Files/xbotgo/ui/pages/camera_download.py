@@ -123,6 +123,7 @@ class CameraDownloadPage(QWidget):
         self.destination_edit.setClearButtonEnabled(True)
         browse_button = QPushButton("Browse")
         browse_button.setObjectName("secondaryButton")
+        browse_button.setProperty("compactCameraButton", True)
         browse_button.setIcon(self._icon("folder-open"))
         browse_button.clicked.connect(self._browse_destination)
         destination_row.addWidget(self.destination_edit, 1)
@@ -185,6 +186,11 @@ class CameraDownloadPage(QWidget):
         self.open_folder_button.setIcon(self._icon("folder-open"))
         self.open_folder_button.clicked.connect(self.open_destination)
 
+        # Keep every button on this page compact and consistently sized,
+        # including Browse and Open folder.
+        for button in self.findChildren(QPushButton):
+            button.setProperty("compactCameraButton", True)
+
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
         actions.addWidget(self.download_selected_button)
@@ -219,15 +225,20 @@ class CameraDownloadPage(QWidget):
         self.recording_table.verticalHeader().setVisible(False)
         header = self.recording_table.horizontalHeader()
         header.setMinimumSectionSize(85)
+        header.setFixedHeight(36)
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         for column, width in {
-            0: 110, 1: 100, 2: 360, 3: 105, 4: 105, 5: 245, 6: 130,
+            0: 110, 1: 100, 2: 390, 3: 105, 4: 105, 5: 360, 6: 130,
         }.items():
             self.recording_table.setColumnWidth(column, width)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.recording_table.setMinimumHeight(250)
-        table_layout.addWidget(self.recording_table, 1)
-        root.addWidget(table_card, 1)
+        self.recording_table.verticalHeader().setDefaultSectionSize(34)
+        self.recording_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.recording_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        # The current table showed five data rows. Show three by default and
+        # let the table itself scroll when more recordings are available.
+        self.recording_table.setFixedHeight(36 + (3 * 34) + 4)
+        table_layout.addWidget(self.recording_table)
+        root.addWidget(table_card)
 
         progress_card = QFrame()
         progress_card.setObjectName("card")
@@ -479,7 +490,7 @@ class CameraDownloadPage(QWidget):
             )
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                if column in (0, 1, 3, 4):
+                if column in (0, 1, 3, 4, 6):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.recording_table.setItem(row, column, item)
         count = len(self._recordings)
