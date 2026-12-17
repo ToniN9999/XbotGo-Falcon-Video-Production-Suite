@@ -434,11 +434,6 @@ class SuiteWindow(QMainWindow):
             return "The production log will appear here after the production workspace has been run."
 
     def navigate(self, title):
-        page_indices = {
-            "Match Workflow": 0, "Camera Download": 1, "Highlight Generation": 2,
-            "Full Match Generation": 3, "Thumbnail Frame Picker": 4,
-            "About": 5, "Settings": 6, "Logs": 7,
-        }
         page = self.page_widgets.get(title)
         if page is None:
             raise KeyError(f"Unknown application page: {title}")
@@ -450,11 +445,16 @@ class SuiteWindow(QMainWindow):
             button.setChecked(name == title)
         self.status_label.setText(f"{title} selected")
 
+    def _about_logo_path(self):
+        """Select the high-contrast artwork designed for the active page theme."""
+        if self.theme_name == "Light" and LIGHT_LOGO_PATH.is_file():
+            return LIGHT_LOGO_PATH
+        return FULL_LOGO_PATH
+
     def _refresh_about_logo(self):
         if self.about_logo_label is None:
             return
-        logo_path = LIGHT_LOGO_PATH if self.theme_name == "Light" and LIGHT_LOGO_PATH.is_file() else FULL_LOGO_PATH
-        self.about_logo_label.setPixmap(asset_pixmap(logo_path, QSize(440, 205)))
+        self.about_logo_label.setPixmap(asset_pixmap(self._about_logo_path(), QSize(440, 205)))
 
     def open_legacy_workspace(self):
         # Keep one legacy production workspace during the Qt migration.
