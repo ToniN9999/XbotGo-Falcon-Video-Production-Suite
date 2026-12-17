@@ -33,7 +33,7 @@ class TaskManagerTests(unittest.TestCase):
         observed_progress = []
 
         def operation(cancel, report):
-            report.progress(0.5, "Processing", "Halfway")
+            report.progress(0.5, "Processing", "Halfway", overall_fraction=0.75)
             return "complete"
 
         manager.task_changed.connect(
@@ -47,6 +47,8 @@ class TaskManagerTests(unittest.TestCase):
         self.assertEqual(snapshot.state, TaskState.SUCCEEDED)
         self.assertEqual(snapshot.result, "complete")
         self.assertTrue(observed_progress)
+        self.assertAlmostEqual(snapshot.progress.fraction, 0.5)
+        self.assertAlmostEqual(snapshot.progress.overall_fraction, 0.75)
         self.assertFalse(manager.cancel(task_id))
 
     def test_cancellation_is_cooperative(self) -> None:
