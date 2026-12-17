@@ -478,6 +478,9 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
     def emit(message, level="INFO"):
         text=str(message)
         if callable(log_callback):
+            # Logging handlers add the timestamp/level/logger prefix. Remove
+            # decorative leading newlines so every message stays on that line.
+            text = text.strip()
             try:
                 log_callback(text)
             except Exception:
@@ -584,7 +587,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
 
     for job in jobs:
         emit(
-            f"  {job['clip_number']:03d}. marker {job['marker_index']:02d} "
+            f"Clip {job['clip_number']} | Marker {job['marker_index']} "
             f"{job['type']} at {format_time(job['time_seconds'])} "
             f"(track frame {job.get('track_frame', 'n/a')}, "
             f"match ±{job.get('track_match_delta_ms', 'n/a')} ms) "
