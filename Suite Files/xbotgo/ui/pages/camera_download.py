@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
     QFrame,
+    QDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -48,6 +49,15 @@ def _human_bytes(value: int | None) -> str:
     return f"{amount} B"
 
 
+def _format_duration(seconds: float | None) -> str:
+    if seconds is None:
+        return "—"
+    total = max(0, int(seconds))
+    hours, remainder = divmod(total, 3600)
+    minutes, secs = divmod(remainder, 60)
+    return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
+
+
 class CameraDownloadPage(QWidget):
     """Search a Falcon, review recordings and download MP4s plus sidecars."""
 
@@ -78,6 +88,13 @@ class CameraDownloadPage(QWidget):
         self.task_manager.task_failed.connect(self._on_task_failed)
         self.task_manager.prompt_requested.connect(self._on_prompt_requested)
         self.task_manager.task_log.connect(self._on_task_log)
+
+        # Save preferences when a field is edited, rather than only on Search/Download.
+        self.destination_edit.editingFinished.connect(lambda: self._save_settings())
+        self.days_spin.valueChanged.connect(lambda _value: self._save_settings())
+        self.ip_edit.editingFinished.connect(lambda: self._save_settings())
+        self.rescan_check.toggled.connect(lambda _checked: self._save_settings())
+        self.recording_table.itemSelectionChanged.connect(self._update_action_states)
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -128,6 +145,10 @@ class CameraDownloadPage(QWidget):
         options_row.addSpacing(12)
         options_row.addWidget(self.rescan_check)
         options_row.addStretch(1)
+        self.settings_status_label = QLabel("Settings loaded")
+        self.settings_status_label.setObjectName("muted")
+        self.settings_status_label.setToolTip(str(self.config_manager.path))
+        options_row.addWidget(self.settings_status_label)
         destination_layout.addLayout(options_row)
         root.addWidget(destination_card)
 
@@ -147,6 +168,12 @@ class CameraDownloadPage(QWidget):
         self.download_selected_button.setIcon(self._icon("list-checks"))
         self.download_selected_button.clicked.connect(lambda: self.download_recordings(only_missing=False))
 
+        self.resume_button = QPushButton("Resume selected")
+        self.resume_button.setObjectName("secondaryButton")
+        self.resume_button.setIcon(self._icon("refresh-cw"))
+        self.resume_button.clicked.connect(self.resume_selected)
+        self.resume_button.setEnabled(False)
+
         self.stop_button = QPushButton("Stop")
         self.stop_button.setObjectName("secondaryButton")
         self.stop_button.setIcon(self._icon("circle-stop"))
@@ -161,6 +188,7 @@ class CameraDownloadPage(QWidget):
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
         actions.addWidget(self.download_selected_button)
+        actions.addWidget(self.resume_button)
         actions.addWidget(self.stop_button)
         actions.addStretch(1)
         actions.addWidget(self.open_folder_button)
@@ -190,13 +218,13 @@ class CameraDownloadPage(QWidget):
         self.recording_table.setSortingEnabled(False)
         self.recording_table.verticalHeader().setVisible(False)
         header = self.recording_table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setMinimumSectionSize(85)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        for column, width in {
+            0: 110, 1: 100, 2: 360, 3: 105, 4: 105, 5: 245, 6: 130,
+        }.items():
+            self.recording_table.setColumnWidth(column, width)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(6, QHeaderView.ResizeMode.ResizeToContents)
         self.recording_table.setMinimumHeight(250)
         table_layout.addWidget(self.recording_table, 1)
         root.addWidget(table_card, 1)
@@ -225,6 +253,9 @@ class CameraDownloadPage(QWidget):
         self.transfer_status.setObjectName("muted")
         transfer_heading.addStretch(1)
         transfer_heading.addWidget(self.transfer_status)
+        self.timing_label = QLabel("Elapsed 00:00 · ETA —")
+        self.timing_label.setObjectName("muted")
+        transfer_heading.addWidget(self.timing_label)
         progress_layout.addLayout(transfer_heading)
         self.transfer_progress = QProgressBar()
         self.transfer_progress.setRange(0, 1000)
