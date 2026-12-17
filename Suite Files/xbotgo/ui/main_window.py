@@ -552,12 +552,21 @@ class SuiteWindow(QMainWindow):
         # stylesheet, which otherwise imposes the standard 34px button height.
         camera_page = self.findChild(CameraDownloadPage)
         if camera_page is not None:
-            reference_height = camera_page.browse_button.height() or 30
+            # Browse is the reference control. Fix it after the global theme
+            # stylesheet, then give every action button the exact same height.
+            reference_button = camera_page.browse_button
+            reference_button.setMinimumHeight(0)
+            reference_button.setMaximumHeight(30)
+            reference_button.setFixedHeight(30)
+            reference_button.setStyleSheet(
+                "QPushButton { padding: 0px 9px; min-height: 0px; max-height: 30px; }"
+            )
+            reference_height = reference_button.height() or 30
             for button in camera_page.camera_buttons:
-                button.setStyleSheet(
-                    "QPushButton { padding: 0px 9px; min-height: 0px; max-height: 30px; }"
-                )
                 button.setMinimumHeight(0)
                 button.setMaximumHeight(reference_height)
                 button.setFixedHeight(reference_height)
+                button.setStyleSheet(
+                    f"QPushButton {{ padding: 0px 9px; min-height: 0px; max-height: {reference_height}px; }}"
+                )
                 button.ensurePolished()
