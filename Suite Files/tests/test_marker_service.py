@@ -113,6 +113,7 @@ class MarkerServiceTests(unittest.TestCase):
             track.write_text(
                 "UTC00:00:00.000 fps30 Frame0\n"
                 "UTC00:00:12.500 fps30 Frame375\n"
+                "UTC00:00:14.000 fps30 Frame420\n"
                 "UTC00:00:42.000 fps30 Frame1260\n"
                 "UTC00:01:30.000 fps30 Frame2700\n",
                 encoding="utf-8",
