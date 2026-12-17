@@ -48,7 +48,7 @@ DARK = {
 }
 
 MILESTONES = {
-    "Camera Download": ("V4.3.4", "Native camera discovery, recording list, download, resume and sidecar transfer."),
+    "Camera Download": ("V4.3.5", "Native camera discovery, recording list, download, resume and sidecar transfer."),
     "Highlight Generation": ("V4.4.0", "Marker review and editing, clip planning and individual clip generation."),
     "Full Match Generation": ("V4.5.0", "Native Full Match export, quality profiles, audio, graphics and encoder selection."),
     "Thumbnail Frame Picker": ("V4.7.0", "Background frame probing, preview and JPG output."),
@@ -439,6 +439,26 @@ class SuiteWindow(QMainWindow):
         ))
         about.addStretch(1)
 
+    def _sync_camera_download_button_heights(self) -> None:
+        """Match all Camera Download buttons to Browse after the page is laid out."""
+        camera_page = self.findChild(CameraDownloadPage)
+        if camera_page is None:
+            return
+
+        reference_button = camera_page.browse_button
+        reference_button.ensurePolished()
+        reference_height = reference_button.height()
+        if reference_height <= 0:
+            reference_height = reference_button.sizeHint().height()
+        if reference_height <= 0:
+            return
+
+        for button in camera_page.camera_buttons:
+            button.setMinimumHeight(reference_height)
+            button.setMaximumHeight(reference_height)
+            button.setFixedHeight(reference_height)
+            button.updateGeometry()
+
     def _read_log_tail(self) -> str:
         try:
             lines = self.logging_manager.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -462,6 +482,10 @@ class SuiteWindow(QMainWindow):
     def navigate(self, title: str) -> None:
         page = self.page_widgets[title]
         self.stack.setCurrentWidget(page)
+        if title == "Camera Download":
+            # Wait until Qt has shown and laid out the page so Browse's actual
+            # height is available as the reference for every action button.
+            QTimer.singleShot(0, self._sync_camera_download_button_heights)
         if title == "Logs":
             self.refresh_logs()
             self.log_refresh_timer.start()
@@ -521,7 +545,7 @@ class SuiteWindow(QMainWindow):
             #pageTitle {{ font-size: 21pt; font-weight: 700; }}
             #sectionTitle {{ font-size: 15pt; font-weight: 700; }}
             #muted {{ color: {colors['muted']}; }}
-            #cameraHint {{ color: {colors['muted']}; font-size: 9pt; padding-left: 4px; }}
+            #cameraHint {{ color: {colors['muted']}; font-size: 10pt; padding-left: 4px; }}
             #card {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 13px; }}
             #cardGlyph {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 9px; }}
             #cardTitle {{ font-size: 11pt; font-weight: 700; }}
@@ -531,8 +555,6 @@ class SuiteWindow(QMainWindow):
             QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; min-height: 34px; font-weight: 600; }}
             QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
             QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
-            QPushButton#primaryButton[compactCameraButton="true"],
-            QPushButton#secondaryButton[compactCameraButton="true"] {{ padding: 1px 9px; min-height: 0px; max-height: 32px; }}
             QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
             QComboBox QAbstractItemView, QListView#themeComboPopup {{ background-color: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; outline: 0; }}
             QListView#themeComboPopup::item {{ color: {colors['text']}; background: {colors['surface']}; padding: 8px 10px; min-height: 22px; }}
@@ -548,25 +570,3 @@ class SuiteWindow(QMainWindow):
             QScrollArea {{ border: none; background: transparent; }}
             QScrollArea QWidget {{ background: transparent; }}
         """)
-        # Reapply compact button geometry after the application-wide
-        # stylesheet, which otherwise imposes the standard 34px button height.
-        camera_page = self.findChild(CameraDownloadPage)
-        if camera_page is not None:
-            # Browse is the reference control. Fix it after the global theme
-            # stylesheet, then give every action button the exact same height.
-            reference_button = camera_page.browse_button
-            reference_button.setMinimumHeight(0)
-            reference_button.setMaximumHeight(30)
-            reference_button.setFixedHeight(30)
-            reference_button.setStyleSheet(
-                "QPushButton { padding: 0px 9px; min-height: 0px; max-height: 30px; }"
-            )
-            reference_height = reference_button.height() or 30
-            for button in camera_page.camera_buttons:
-                button.setMinimumHeight(0)
-                button.setMaximumHeight(reference_height)
-                button.setFixedHeight(reference_height)
-                button.setStyleSheet(
-                    f"QPushButton {{ padding: 0px 9px; min-height: 0px; max-height: {reference_height}px; }}"
-                )
-                button.ensurePolished()
