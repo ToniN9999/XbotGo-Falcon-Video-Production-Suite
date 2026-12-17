@@ -190,7 +190,14 @@ class CameraDownloadPage(QWidget):
         # including Browse and Open folder.
         for button in self.findChildren(QPushButton):
             button.setProperty("compactCameraButton", True)
-            button.setFixedHeight(32)
+            button.setMinimumHeight(0)
+            button.setMaximumHeight(30)
+            button.setFixedHeight(30)
+            # Local sizing rule takes precedence over the general button
+            # padding/minimum-height rule in the application stylesheet.
+            button.setStyleSheet(
+                "QPushButton { padding: 0px 9px; min-height: 0px; max-height: 30px; }"
+            )
 
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
@@ -217,6 +224,7 @@ class CameraDownloadPage(QWidget):
         table_layout.addLayout(table_heading)
 
         self.recording_table = QTableWidget(0, len(self.COLUMNS))
+        self.recording_table.setObjectName("recordingTable")
         self.recording_table.setHorizontalHeaderLabels(list(self.COLUMNS))
         self.recording_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.recording_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
