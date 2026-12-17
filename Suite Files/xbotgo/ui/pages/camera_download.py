@@ -122,6 +122,7 @@ class CameraDownloadPage(QWidget):
         self.destination_edit.setPlaceholderText("Select the match's Raw Files folder")
         self.destination_edit.setClearButtonEnabled(True)
         browse_button = QPushButton("Browse")
+        self.browse_button = browse_button
         browse_button.setObjectName("secondaryButton")
         browse_button.setProperty("compactCameraButton", True)
         browse_button.setIcon(self._icon("folder-open"))
@@ -186,18 +187,13 @@ class CameraDownloadPage(QWidget):
         self.open_folder_button.setIcon(self._icon("folder-open"))
         self.open_folder_button.clicked.connect(self.open_destination)
 
-        # Keep every button on this page compact and consistently sized,
-        # including Browse and Open folder.
+        # Flag all controls for the post-theme sizing pass in SuiteWindow.
+        # Applying this after the application stylesheet is installed avoids
+        # the global QPushButton minimum-height rule overriding the compact size.
+        self.camera_buttons = []
         for button in self.findChildren(QPushButton):
             button.setProperty("compactCameraButton", True)
-            button.setMinimumHeight(0)
-            button.setMaximumHeight(30)
-            button.setFixedHeight(30)
-            # Local sizing rule takes precedence over the general button
-            # padding/minimum-height rule in the application stylesheet.
-            button.setStyleSheet(
-                "QPushButton { padding: 0px 9px; min-height: 0px; max-height: 30px; }"
-            )
+            self.camera_buttons.append(button)
 
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
@@ -207,6 +203,13 @@ class CameraDownloadPage(QWidget):
         actions.addStretch(1)
         actions.addWidget(self.open_folder_button)
         root.addLayout(actions)
+
+        power_hint = QLabel(
+            "Connect the Falcon to a power source before switching it on so it can connect to your local Wi-Fi network."
+        )
+        power_hint.setObjectName("cameraHint")
+        power_hint.setWordWrap(True)
+        root.addWidget(power_hint)
 
         table_card = QFrame()
         table_card.setObjectName("card")
@@ -248,8 +251,9 @@ class CameraDownloadPage(QWidget):
         # Recording and Match share the remaining width. The table viewport
         # reserves its own scrollbar gutter when scrolling is required.
         header.setStretchLastSection(False)
-        # Restore five visible rows; the table scrolls internally beyond this.
-        self.recording_table.setFixedHeight(36 + (5 * 34) + 4)
+        # Six visible rows use the remaining space; extra recordings scroll
+        # inside the table without introducing page-level scrolling.
+        self.recording_table.setFixedHeight(36 + (6 * 34) + 4)
         table_layout.addWidget(self.recording_table)
         root.addWidget(table_card)
 
