@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Iterable
 
@@ -131,9 +132,23 @@ class MarkerService:
             })
 
         edits_file = self.engine.marker_edits_path(video)
-        self.engine.save_marker_events(edits_file, clean_events)
+        temporary_file = edits_file.with_name(edits_file.name + ".tmp")
+        previous_overlay = edits_file.read_bytes() if edits_file.is_file() else None
+        try:
+            self.engine.save_marker_events(temporary_file, clean_events)
+            os.replace(temporary_file, edits_file)
+            review = self.load(video)
+        except Exception:
+            temporary_file.unlink(missing_ok=True)
+            if previous_overlay is None:
+                edits_file.unlink(missing_ok=True)
+            else:
+                rollback_file = edits_file.with_name(edits_file.name + ".rollback")
+                rollback_file.write_bytes(previous_overlay)
+                os.replace(rollback_file, edits_file)
+            raise
         self.logger.info("Saved %d edited marker(s) to %s.", len(clean_events), edits_file)
-        return self.load(video)
+        return review
 
     def restore_original(self, source_video: str | Path) -> MarkerReviewResult:
         """Delete the modified marker overlay and reload the original Falcon .mark."""
