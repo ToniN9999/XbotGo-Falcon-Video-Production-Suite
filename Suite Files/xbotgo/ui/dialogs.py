@@ -93,9 +93,9 @@ def dialog_stylesheet(colors: dict[str, str]) -> str:
             color: {colors["text"]};
             border: 1px solid {colors["border"]};
             border-radius: 8px;
-            padding: 6px 12px;
-            min-height: 40px;
-            max-height: 40px;
+            padding: 3px 10px;
+            min-height: 24px;
+            max-height: 32px;
             font-weight: 600;
         }}
         QPushButton:hover {{
