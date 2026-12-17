@@ -199,6 +199,7 @@ class CameraDownloadPage(QWidget):
         ]
         for button in self.camera_buttons:
             button.setProperty("compactCameraButton", True)
+            button.setFixedHeight(40)
 
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
@@ -640,8 +641,9 @@ class CameraDownloadPage(QWidget):
         accept_text: str = "OK",
         reject_text: str | None = None,
     ) -> bool:
-        kind = "warning" if reject_text else (
-            "success" if "complete" in title.casefold() else "info"
+        title_text = title.casefold()
+        kind = "warning" if reject_text or "error" in title_text else (
+            "success" if "complete" in title_text else "info"
         )
         return show_themed_action_dialog(
             self,
