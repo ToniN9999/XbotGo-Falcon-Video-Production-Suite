@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from xbotgo.infrastructure.config_manager import ConfigManager
@@ -48,6 +49,14 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 self.assertEqual(page.resume_button.text(), "Resume selected")
                 self.assertFalse(page.resume_button.isEnabled())
+                self.assertEqual(page.recording_table.height(), 36 + (3 * 34) + 4)
+                self.assertEqual(
+                    window.page_widgets["Camera Download"].verticalScrollBarPolicy(),
+                    page.recording_table.verticalScrollBarPolicy().__class__.ScrollBarAlwaysOff,
+                )
+                self.assertEqual(page.search_button.property("compactCameraButton"), True)
+                self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
+                self.assertEqual(page.recording_table.columnWidth(5), 360)
 
                 # Editing Camera Download preferences saves them immediately.
                 destination = root / "Raw Files"
@@ -75,6 +84,10 @@ class CameraDownloadPageTests(unittest.TestCase):
                 partial.write_bytes(b"partial")
                 page.recording_table.selectRow(0)
                 self.assertTrue(page.resume_button.isEnabled())
+                self.assertEqual(
+                    page.recording_table.item(0, 6).textAlignment(),
+                    int(Qt.AlignmentFlag.AlignCenter),
+                )
             finally:
                 window.close()
                 tasks.cancel_all()
