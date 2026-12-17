@@ -199,7 +199,7 @@ class CameraDownloadPage(QWidget):
         ]
         for button in self.camera_buttons:
             button.setProperty("compactCameraButton", True)
-            button.setFixedHeight(40)
+            button.setFixedHeight(32)
 
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
