@@ -108,6 +108,8 @@ class ConfigManager:
         self._data: dict[str, Any] = copy.deepcopy(DEFAULT_CONFIG)
         self._loaded_schema = CURRENT_SCHEMA_VERSION
         self._migration_pending = False
+        self._preserve_invalid_file = False
+        self._preserve_invalid_file = False
         self.warnings: list[str] = []
 
     def load(self) -> dict[str, Any]:
@@ -126,6 +128,7 @@ class ConfigManager:
             self._data = copy.deepcopy(DEFAULT_CONFIG)
             self._loaded_schema = CURRENT_SCHEMA_VERSION
             self._migration_pending = False
+            self._preserve_invalid_file = True
             return self.snapshot()
 
         if not isinstance(raw, dict):
@@ -135,6 +138,7 @@ class ConfigManager:
             self._data = copy.deepcopy(DEFAULT_CONFIG)
             self._loaded_schema = CURRENT_SCHEMA_VERSION
             self._migration_pending = False
+            self._preserve_invalid_file = True
             return self.snapshot()
 
         try:
@@ -184,9 +188,11 @@ class ConfigManager:
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self._migration_pending and self.path.is_file():
-            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-            backup = self.path.with_name(f"{self.path.name}.pre-v{CURRENT_SCHEMA_VERSION}-{stamp}.bak")
+        if self.path.is_file() and (self._migration_pending or self._preserve_invalid_file):
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            reason = "invalid" if self._preserve_invalid_file else f"pre-v{CURRENT_SCHEMA_VERSION}"
+            backup = self.path.with_name(f"{self.path.name}.{reason}-{stamp}.bak")
+            # Fail the save rather than overwrite the only copy if backup creation fails.
             shutil.copy2(self.path, backup)
 
         payload = copy.deepcopy(self._data)
