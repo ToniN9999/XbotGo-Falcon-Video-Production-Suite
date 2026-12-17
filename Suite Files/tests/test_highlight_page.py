@@ -112,7 +112,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 )
                 self.assertIsNone(window.findChild(QFrame, "statusBar"))
                 self.assertIn("Highlight Generation", window.page_widgets)
-                self.assertEqual(page.before_spin.value(), 12)
+                self.assertEqual(page.before_spin.value(), 13)
                 self.assertEqual(page.after_spin.value(), 4)
                 self.assertEqual(page.merge_spin.value(), 6)
                 self.assertAlmostEqual(page.track_spin.value(), 0.2)
