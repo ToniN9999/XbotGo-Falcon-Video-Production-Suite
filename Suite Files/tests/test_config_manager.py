@@ -73,6 +73,15 @@ class ConfigManagerTests(unittest.TestCase):
             self.assertEqual(backups[0].read_text(encoding="utf-8"), malformed)
             self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ui_theme"], "Dark")
 
+    def test_default_recording_destination_matches_existing_application(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            manager = ConfigManager(Path(temporary) / "new-config.json")
+            loaded = manager.load()
+            self.assertEqual(
+                loaded["recording_destination"],
+                str(Path.home() / "Videos" / "Football Recordings"),
+            )
+
     def test_future_schema_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "config.json"
