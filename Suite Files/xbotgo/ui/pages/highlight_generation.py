@@ -163,6 +163,7 @@ class MarkerEditorDialog(QDialog):
         self.remove_button.setObjectName("secondaryButton")
         self.remove_button.setIcon(_qt_icon("trash-2", self))
         for button in (self.play_button, self.edit_button, self.add_button, self.remove_button):
+            button.setProperty("compactCameraButton", True)
             button.setFixedHeight(36)
             actions.addWidget(button)
         actions.addStretch(1)
@@ -183,6 +184,7 @@ class MarkerEditorDialog(QDialog):
         footer.addWidget(self.save_button)
         footer.addWidget(self.save_close_button)
         for button in (self.restore_button, self.save_button, self.save_close_button):
+            button.setProperty("compactCameraButton", True)
             button.setFixedHeight(36)
         root.addLayout(footer)
 
@@ -418,6 +420,7 @@ class HighlightGenerationPage(QWidget):
         self.source_edit.setClearButtonEnabled(True)
         self.browse_button = QPushButton("Browse")
         self.browse_button.setObjectName("secondaryButton")
+        self.browse_button.setProperty("compactCameraButton", True)
         self.browse_button.setIcon(self._icon("folder-open"))
         self.browse_button.setFixedHeight(36)
         self.browse_button.clicked.connect(self._browse_source)
@@ -462,6 +465,7 @@ class HighlightGenerationPage(QWidget):
             "Completed clip files are retained. Running again after Stop skips existing clips when Overwrite is off."
         )
         for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.stop_button):
+            button.setProperty("compactCameraButton", True)
             button.setFixedHeight(36)
             actions.addWidget(button)
         actions.addStretch(1)
@@ -558,6 +562,7 @@ class HighlightGenerationPage(QWidget):
         self.output_edit.setPlaceholderText("Highlights Clips")
         self.output_browse = QPushButton("Browse")
         self.output_browse.setObjectName("secondaryButton")
+        self.output_browse.setProperty("compactCameraButton", True)
         self.output_browse.setFixedHeight(36)
         self.output_browse.setIcon(self._icon("folder-open"))
         self.output_browse.clicked.connect(self._browse_output)
