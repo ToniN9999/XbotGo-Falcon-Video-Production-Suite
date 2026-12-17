@@ -122,6 +122,7 @@ class ClipService:
                 cancel_event=cancel,
                 ffmpeg_path=ffmpeg,
                 ffprobe_path=ffprobe,
+                console_output=False,
             )
         except self.engine.HighlightsCancelled as exc:
             raise TaskCancelled(str(exc)) from exc
