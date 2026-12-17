@@ -163,7 +163,7 @@ class MarkerEditorDialog(QDialog):
         self.remove_button.setObjectName("secondaryButton")
         self.remove_button.setIcon(_qt_icon("trash-2", self))
         for button in (self.play_button, self.edit_button, self.add_button, self.remove_button):
-            button.setFixedHeight(40)
+            button.setFixedHeight(32)
             actions.addWidget(button)
         actions.addStretch(1)
         root.addLayout(actions)
@@ -183,7 +183,7 @@ class MarkerEditorDialog(QDialog):
         footer.addWidget(self.save_button)
         footer.addWidget(self.save_close_button)
         for button in (self.restore_button, self.save_button, self.save_close_button):
-            button.setFixedHeight(40)
+            button.setFixedHeight(32)
         root.addLayout(footer)
 
         self.play_button.clicked.connect(self._play_selected)
@@ -413,7 +413,7 @@ class HighlightGenerationPage(QWidget):
         self.browse_button = QPushButton("Browse")
         self.browse_button.setObjectName("secondaryButton")
         self.browse_button.setIcon(self._icon("folder-open"))
-        self.browse_button.setFixedHeight(40)
+        self.browse_button.setFixedHeight(32)
         self.browse_button.clicked.connect(self._browse_source)
         source_row.addWidget(self.source_edit, 1)
         source_row.addWidget(self.browse_button)
@@ -456,7 +456,7 @@ class HighlightGenerationPage(QWidget):
             "Completed clip files are retained. Running again after Stop skips existing clips when Overwrite is off."
         )
         for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.stop_button):
-            button.setFixedHeight(40)
+            button.setFixedHeight(32)
             actions.addWidget(button)
         actions.addStretch(1)
         self.load_button.clicked.connect(self.load_markers)
@@ -534,17 +534,16 @@ class HighlightGenerationPage(QWidget):
             settings_grid.addLayout(row)
         settings_layout.addLayout(settings_grid)
 
-        output_row = QHBoxLayout()
         output_label = QLabel("Output folder")
+        settings_layout.addWidget(output_label)
+        output_row = QHBoxLayout()
         self.output_edit = QLineEdit()
         self.output_edit.setPlaceholderText("Highlights Clips")
-        self.output_edit.setMaximumWidth(220)
         self.output_browse = QPushButton("Browse")
         self.output_browse.setObjectName("secondaryButton")
-        self.output_browse.setFixedHeight(40)
+        self.output_browse.setFixedHeight(32)
         self.output_browse.setIcon(self._icon("folder-open"))
         self.output_browse.clicked.connect(self._browse_output)
-        output_row.addWidget(output_label)
         output_row.addWidget(self.output_edit, 1)
         output_row.addWidget(self.output_browse)
         settings_layout.addLayout(output_row)
@@ -555,9 +554,12 @@ class HighlightGenerationPage(QWidget):
         self.overwrite_check.setToolTip(
             "When unchecked, already-generated clip files are skipped. After Stop, Generate clips continues with the remaining clips."
         )
-        settings_layout.addWidget(self.include_start_check)
-        settings_layout.addWidget(self.require_track_check)
-        settings_layout.addWidget(self.overwrite_check)
+        options_row = QHBoxLayout()
+        options_row.setSpacing(10)
+        options_row.addWidget(self.include_start_check)
+        options_row.addWidget(self.require_track_check)
+        options_row.addWidget(self.overwrite_check)
+        settings_layout.addLayout(options_row)
         self.save_settings_button = QPushButton("Save clip settings")
         self.save_settings_button.setObjectName("secondaryButton")
         self.save_settings_button.clicked.connect(lambda: self._save_settings(show_message=True))
