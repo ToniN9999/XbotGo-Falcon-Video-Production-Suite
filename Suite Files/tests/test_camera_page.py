@@ -69,10 +69,10 @@ class CameraDownloadPageTests(unittest.TestCase):
                 browse_button = page.browse_button
                 self.assertEqual(page.search_button.property("compactCameraButton"), True)
                 self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
-                self.assertTrue(all(button.minimumHeight() == browse_button.minimumHeight() for button in page.camera_buttons))
-                self.assertTrue(all(button.maximumHeight() == browse_button.maximumHeight() for button in page.camera_buttons))
+                self.assertTrue(all(button.property("compactCameraButton") for button in page.camera_buttons))
                 self.assertTrue(all(button.height() == browse_button.height() for button in page.camera_buttons))
-                self.assertGreaterEqual(browse_button.height(), 30)
+                self.assertGreaterEqual(browse_button.height(), 26)
+                self.assertLessEqual(browse_button.height(), 30)
                 self.assertIn("font-size: 10pt", window.styleSheet())
                 self.assertEqual(
                     page.power_hint.text(),
