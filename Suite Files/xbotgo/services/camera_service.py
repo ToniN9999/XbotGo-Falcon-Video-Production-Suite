@@ -280,9 +280,11 @@ class CameraService:
                 status = "already_present" if video_result == "saltato" else "downloaded"
                 outcomes.append(DownloadItemResult(filename=filename, status=status))
                 report.log("INFO", f"{filename}: {status.replace('_', ' ')}; {len(sidecars)} sidecar file(s) checked.")
+            except TaskCancelled:
+                raise
             except self.engine.Cancelled as exc:
                 raise TaskCancelled("Camera download cancelled by the user.") from exc
-            except (OSError, RuntimeError, Exception) as exc:
+            except Exception as exc:
                 outcomes.append(DownloadItemResult(filename=filename, status="failed", error=str(exc)))
                 report.log("ERROR", f"{filename}: download failed: {exc}")
 
