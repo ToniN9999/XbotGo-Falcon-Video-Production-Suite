@@ -58,6 +58,21 @@ class ConfigManagerTests(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), "{invalid json")
             self.assertTrue(manager.warnings)
 
+    def test_saving_after_malformed_config_keeps_a_recovery_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            malformed = "{not valid json"
+            path.write_text(malformed, encoding="utf-8")
+
+            manager = ConfigManager(path)
+            manager.load()
+            manager.set_value("ui_theme", "Dark")
+
+            backups = list(Path(temporary).glob("*.invalid-*.bak"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_text(encoding="utf-8"), malformed)
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ui_theme"], "Dark")
+
     def test_future_schema_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "config.json"
