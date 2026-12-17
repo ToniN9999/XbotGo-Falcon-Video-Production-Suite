@@ -412,6 +412,8 @@ class HighlightGenerationPage(QWidget):
         self.source_edit.setClearButtonEnabled(True)
         self.browse_button = QPushButton("Browse")
         self.browse_button.setObjectName("secondaryButton")
+        self.browse_button.setIcon(self._icon("folder-open"))
+        self.browse_button.setFixedHeight(40)
         self.browse_button.clicked.connect(self._browse_source)
         source_row.addWidget(self.source_edit, 1)
         source_row.addWidget(self.browse_button)
@@ -456,7 +458,6 @@ class HighlightGenerationPage(QWidget):
         for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.stop_button):
             button.setFixedHeight(40)
             actions.addWidget(button)
-        self.browse_button.setFixedHeight(40)
         actions.addStretch(1)
         self.load_button.clicked.connect(self.load_markers)
         self.edit_button.clicked.connect(self.edit_markers)
