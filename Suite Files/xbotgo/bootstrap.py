@@ -47,5 +47,5 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
     camera = CameraService(config.path, logger.getChild("camera"))
     markers = MarkerService(config.path, media_tools, logger.getChild("markers"))
     clips = ClipService(config.path, media_tools, logger.getChild("clips"))
-    logger.info("XbotGO V4.4.0 application services initialised.")
+    logger.info("XbotGO V4.4.1 application services initialised.")
     return AppServices(app_dir, config, logging_manager, media_tools, tasks, camera, markers, clips)
