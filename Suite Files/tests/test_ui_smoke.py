@@ -16,37 +16,39 @@ class QtShellSmokeTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
 
+    def _create_window(self, root: Path):
+        config = ConfigManager(root / "football_suite_config.json")
+        config.load()
+        logging_manager = LoggingManager(root / "logs")
+        logging_manager.configure()
+        window = SuiteWindow(config, logging_manager, root)
+        return window, config, logging_manager
+
     def test_window_has_expected_navigation_and_no_legacy_launch_action(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            config = ConfigManager(root / "football_suite_config.json")
-            config.load()
-            logging_manager = LoggingManager(root / "logs")
-            logging_manager.configure()
-            self.addCleanup(logging_manager.close)
-            window = SuiteWindow(config, logging_manager, root)
-
-            self.assertEqual(len(window.nav_buttons), 8)
-            self.assertIn("Match Workflow", window.page_widgets)
-            self.assertIn("Camera Download", window.page_widgets)
-            self.assertFalse(hasattr(window, "open_legacy_workspace"))
-            window.navigate("Camera Download")
-            self.assertEqual(window.header_title.text(), "Camera Download")
-            window.close()
+            window, _config, logging_manager = self._create_window(root)
+            try:
+                self.assertEqual(len(window.nav_buttons), 8)
+                self.assertIn("Match Workflow", window.page_widgets)
+                self.assertIn("Camera Download", window.page_widgets)
+                self.assertFalse(hasattr(window, "open_legacy_workspace"))
+                window.navigate("Camera Download")
+                self.assertEqual(window.header_title.text(), "Camera Download")
+            finally:
+                window.close()
+                logging_manager.close()
 
     def test_theme_preference_is_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            config = ConfigManager(root / "football_suite_config.json")
-            config.load()
-            logging_manager = LoggingManager(root / "logs")
-            logging_manager.configure()
-            window = SuiteWindow(config, logging_manager, root)
-
-            window.set_theme("Dark")
-
-            self.assertEqual(config.get("ui_theme"), "Dark")
-            window.close()
+            window, config, logging_manager = self._create_window(root)
+            try:
+                window.set_theme("Dark")
+                self.assertEqual(config.get("ui_theme"), "Dark")
+            finally:
+                window.close()
+                logging_manager.close()
 
 
 if __name__ == "__main__":
