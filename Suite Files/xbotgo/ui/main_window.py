@@ -551,11 +551,11 @@ class SuiteWindow(QMainWindow):
             #milestoneLabel {{ color: {colors['accent']}; font-size: 9pt; font-weight: 700; padding-top: 6px; }}
             #timelineMarker {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 18px; font-weight: 700; }}
             #noticeCard {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 12px; }}
-            QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 6px 12px; min-height: 34px; max-height: 40px; font-weight: 600; }}
+            QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 6px 12px; min-height: 40px; max-height: 40px; font-weight: 600; }}
             QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
             QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
             QPushButton#primaryButton[compactCameraButton="true"],
-            QPushButton#secondaryButton[compactCameraButton="true"] {{ padding: 6px 12px; min-height: 34px; max-height: 40px; }}
+            QPushButton#secondaryButton[compactCameraButton="true"] {{ padding: 6px 12px; min-height: 40px; max-height: 40px; }}
             QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
             QComboBox QAbstractItemView, QListView#themeComboPopup {{ background-color: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; outline: 0; }}
             QListView#themeComboPopup::item {{ color: {colors['text']}; background: {colors['surface']}; padding: 8px 10px; min-height: 22px; }}
