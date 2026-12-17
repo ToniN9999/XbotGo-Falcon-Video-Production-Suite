@@ -315,6 +315,10 @@ class ProductionSettingsWidget(QWidget):
             self._timer.stop()
             self._save()
 
+    def hideEvent(self, event) -> None:
+        self.flush_pending_save()
+        super().hideEvent(event)
+
     def _browse_video(self, target: QLineEdit, caption: str) -> None:
         current = target.text().strip()
         start = str(Path(current).parent) if current else str(Path.home())
