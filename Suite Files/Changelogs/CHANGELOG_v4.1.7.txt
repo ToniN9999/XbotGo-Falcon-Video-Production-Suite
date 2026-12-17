@@ -70,6 +70,7 @@ Preserved production behaviour
 Validation status
 -----------------
 - Added tests for the shared icon catalogue and action-label mappings.
+- Fixed action-label matching so `Clear display` maps to `trash-2`; `play` now matches as a separate word, not as a substring of `display`.
 - Source changes are committed to release/v4-preview.
 - Not yet run in the user's Windows environment. Confirm icon rendering and
   spacing in Qt Light/Dark themes, Tkinter production pages and the embedded
