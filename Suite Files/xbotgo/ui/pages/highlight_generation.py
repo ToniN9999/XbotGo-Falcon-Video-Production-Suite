@@ -163,6 +163,7 @@ class MarkerEditorDialog(QDialog):
         self.remove_button.setObjectName("secondaryButton")
         self.remove_button.setIcon(_qt_icon("trash-2", self))
         for button in (self.play_button, self.edit_button, self.add_button, self.remove_button):
+            button.setFixedHeight(40)
             actions.addWidget(button)
         actions.addStretch(1)
         root.addLayout(actions)
@@ -181,6 +182,8 @@ class MarkerEditorDialog(QDialog):
         footer.addStretch(1)
         footer.addWidget(self.save_button)
         footer.addWidget(self.save_close_button)
+        for button in (self.restore_button, self.save_button, self.save_close_button):
+            button.setFixedHeight(40)
         root.addLayout(footer)
 
         self.play_button.clicked.connect(self._play_selected)
@@ -451,7 +454,10 @@ class HighlightGenerationPage(QWidget):
             "Completed clip files are retained. Running again after Stop skips existing clips when Overwrite is off."
         )
         for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.stop_button):
+            button.setFixedHeight(40)
             actions.addWidget(button)
+        self.browse_button.setFixedHeight(40)
+        self.output_browse.setFixedHeight(40)
         actions.addStretch(1)
         self.load_button.clicked.connect(self.load_markers)
         self.edit_button.clicked.connect(self.edit_markers)
