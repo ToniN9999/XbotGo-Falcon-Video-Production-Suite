@@ -45,6 +45,9 @@ class CameraDownloadPageTests(unittest.TestCase):
             try:
                 page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
+                window.show()
+                window.navigate("Camera Download")
+                self.app.processEvents()
                 self.assertEqual(len(window.nav_buttons), 8)
                 self.assertTrue(page.search_button.isEnabled())
                 self.assertFalse(page.stop_button.isEnabled())
@@ -69,6 +72,8 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertTrue(all(button.minimumHeight() == browse_button.minimumHeight() for button in page.camera_buttons))
                 self.assertTrue(all(button.maximumHeight() == browse_button.maximumHeight() for button in page.camera_buttons))
                 self.assertTrue(all(button.height() == browse_button.height() for button in page.camera_buttons))
+                self.assertGreaterEqual(browse_button.height(), 30)
+                self.assertIn("font-size: 10pt", window.styleSheet())
                 self.assertEqual(
                     page.power_hint.text(),
                     "Connect the Falcon to a power source before switching it on so it can connect to your local Wi-Fi network.",
