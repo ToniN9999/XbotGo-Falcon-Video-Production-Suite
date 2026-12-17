@@ -357,7 +357,7 @@ class SuiteWindow(QMainWindow):
             save=False,
         )
 
-        self._section_title(dashboard, "Migration order", "Each feature will be connected to its own service before the workflow combines them.")
+        self._section_title(dashboard, "Migration order", "Each production stage is tested independently before it is connected to the match workflow.")
         timeline = QVBoxLayout()
         for number, (name, title, detail) in enumerate([
             ("4.2", "Architecture foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
@@ -393,7 +393,7 @@ class SuiteWindow(QMainWindow):
         notice_layout.setContentsMargins(18, 14, 18, 14)
         notice_title = QLabel("Production availability")
         notice_title.setObjectName("cardTitle")
-        notice_body = QLabel("Camera Download and Highlight Generation are available as native V4 features. Combined Highlights is being added to the Highlight Generation workflow. Keep V3.0.3 for Full Match production until its Qt replacement passes acceptance tests.")
+        notice_body = QLabel("Camera Download, individual Highlight Generation and Combined Highlights are available in native V4. Combined Highlights is part of the Highlight Generation workflow. Keep V3.0.3 for Full Match production until its Qt replacement passes acceptance tests.")
         notice_body.setObjectName("muted")
         notice_body.setWordWrap(True)
         notice_layout.addWidget(notice_title)
