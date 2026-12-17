@@ -1,7 +1,7 @@
 # V4.4.1
 
 ## UI consistency
-- Standardised page and editor action buttons at 40 px.
+- Standardised compact page and editor action buttons at 32 px.
 - Removed the redundant global page-name footer.
 - Disabled page-level vertical scrolling on Highlight Generation; its planned clips table owns the scrollbar.
 - Compacted the output-folder setting and adjusted Start, End, Status and scrollbar-gutter sizing.
