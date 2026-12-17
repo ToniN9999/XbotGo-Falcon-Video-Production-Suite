@@ -62,6 +62,64 @@ class ClipServiceTests(unittest.TestCase):
             self.assertAlmostEqual(plan.jobs[0].end_seconds, 43.0)
             self.assertEqual(plan.jobs[0].duration_seconds, 23.0)
 
+    def test_generation_disables_console_output_and_uses_app_log_callback(self):
+        class FakeGenerationEngine:
+            class FalconHighlightsError(Exception):
+                pass
+
+            class HighlightsCancelled(Exception):
+                pass
+
+            def __init__(self):
+                self.run_kwargs = None
+                self.logged_messages = []
+
+            def run(self, *_args, **kwargs):
+                self.run_kwargs = kwargs
+                kwargs["log_callback"]("Creating test clip")
+                return 0
+
+            def load_config(self, _path):
+                return {"output_folder": "Highlights Clips"}
+
+            @staticmethod
+            def safe_stem(value):
+                return value
+
+        class FakeCancel:
+            def raise_if_cancelled(self):
+                return None
+
+        class FakeReporter:
+            def __init__(self):
+                self.messages = []
+
+            def progress(self, *args, **kwargs):
+                return None
+
+            def log(self, level, message):
+                self.messages.append((level, message))
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            video = root / "match.mp4"
+            video.write_bytes(b"test")
+            config = root / "config.json"
+            config.write_text(json.dumps({"highlights": {"output_folder": "Highlights Clips"}}), encoding="utf-8")
+            engine = FakeGenerationEngine()
+            service = ClipService(config, FakeMediaTools(), engine=engine)
+            reporter = FakeReporter()
+            result = service.generate(video, FakeCancel(), reporter)
+
+            self.assertFalse(engine.run_kwargs["console_output"])
+            self.assertTrue(callable(engine.run_kwargs["log_callback"]))
+            engine.run_kwargs["log_callback"]("Logged through application")
+            self.assertEqual(
+                reporter.messages,
+                [("INFO", "Creating test clip"), ("INFO", "Logged through application")],
+            )
+            self.assertEqual(result.output_directory, (root / "Highlights Clips").resolve())
+
     def test_rejects_negative_clip_settings(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
