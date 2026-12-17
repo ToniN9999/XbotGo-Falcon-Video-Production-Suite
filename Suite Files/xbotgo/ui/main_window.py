@@ -1,8 +1,7 @@
-"""Native Qt shell based on the approved V4.1.7 visual design.
+"""Native Qt shell for the XbotGO V4 match-production application.
 
-Production pages remain intentionally non-operational in V4.2.0. Each page
-will be connected to its service in its own milestone; this shell never starts
-or imports the legacy Tkinter application.
+Production capabilities are connected to independent services and migrated
+in tested milestones. The shell never starts or imports the legacy Tkinter UI.
 """
 from __future__ import annotations
 
@@ -420,7 +419,7 @@ class SuiteWindow(QMainWindow):
         settings.addWidget(theme_card)
         settings.addWidget(Card(
             "Production settings",
-            "Camera Download preferences are now available on the Camera Download page. Highlight, Combined Highlights and Full Match settings will be migrated with their native Qt pages.",
+            "Camera Download preferences are available on the Camera Download page. Individual Highlight Generation settings are available on its native page. Combined Highlights and Full Match settings will be migrated separately.",
             "settings",
         ))
         settings.addStretch(1)
