@@ -534,9 +534,10 @@ class HighlightGenerationPage(QWidget):
         progress_layout.addWidget(self.status_label)
         root.addWidget(progress_card)
 
-        for control in (self.before_spin, self.after_spin, self.merge_spin, self.output_edit, self.overwrite_check):
-            signal = control.valueChanged if hasattr(control, "valueChanged") else control.textChanged
-            signal.connect(self._settings_changed)
+        for control in (self.before_spin, self.after_spin, self.merge_spin):
+            control.valueChanged.connect(self._settings_changed)
+        self.output_edit.textChanged.connect(self._settings_changed)
+        self.overwrite_check.toggled.connect(self._settings_changed)
         self.track_spin.valueChanged.connect(self._marker_validation_changed)
         self.include_start_check.toggled.connect(self._marker_validation_changed)
         self.require_track_check.toggled.connect(self._marker_validation_changed)
