@@ -151,9 +151,10 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             self.assertEqual(engine.settings["outro"], str(root / "away_outro.mp4"))
             self.assertEqual(engine.kwargs["ffmpeg_path"], tools.tools["ffmpeg"])
             self.assertEqual(engine.kwargs["ffprobe_path"], tools.tools["ffprobe"])
-            self.assertIs(engine.kwargs["cancel_event"], None) if False else None
-            self.assertTrue(any("Away profile" in message for _, message in report.logs) is False)
+            self.assertIsInstance(engine.kwargs["cancel_event"], FakeCancel)
+            self.assertTrue(any("Away profile" in message for _, message in report.logs))
             self.assertEqual(report.progress_updates[-1][0][0], 1.0)
+            self.assertTrue(result.verified)
 
     def test_manifest_for_different_source_is_not_used(self):
         with tempfile.TemporaryDirectory() as temporary:
