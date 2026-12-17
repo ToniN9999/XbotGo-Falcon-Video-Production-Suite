@@ -651,7 +651,7 @@ class SuiteWindow(QMainWindow):
             QCheckBox {{ spacing: 7px; color: {colors['text']}; }}
             QCheckBox::indicator {{ width: 17px; height: 17px; background: {colors['surface_alt']}; border: 1.5px solid {colors['muted']}; border-radius: 3px; }}
             QCheckBox::indicator:hover {{ border-color: {colors['accent']}; }}
-            QCheckBox::indicator:checked {{ background: {colors['accent']}; border: 1.5px solid {colors['accent']}; image: url("{self.app_directory / "assets" / "checkbox_check.svg"}"); }}
+            QCheckBox::indicator:checked {{ background: {colors['accent']}; border: 1.5px solid {colors['accent']}; image: url("{(self.app_directory / 'assets' / 'checkbox_check.svg').as_posix()}"); }}
             QCheckBox::indicator:disabled {{ border-color: {colors['border']}; background: {colors['surface']}; }}
             #logText {{ font-family: Consolas; font-size: 9pt; }}
             QScrollArea {{ border: none; background: transparent; }}
