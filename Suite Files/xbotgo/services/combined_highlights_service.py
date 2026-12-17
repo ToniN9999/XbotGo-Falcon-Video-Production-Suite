@@ -25,7 +25,9 @@ class CombinedHighlightsService:
         logger: logging.Logger | None = None,
         engine=None,
     ) -> None:
-        self.config_path = Path(config_path).expanduser().resolve()
+        self.config_manager = config_path if hasattr(config_path, "section") else None
+        raw_path = getattr(config_path, "path", config_path)
+        self.config_path = Path(raw_path).expanduser().resolve()
         self.media_tools = media_tools
         self.logger = logger or logging.getLogger("xbotgo.combined")
         self.engine = engine or combined_engine
@@ -187,6 +189,10 @@ class CombinedHighlightsService:
         )
 
     def _read_config_section(self, name: str) -> dict[str, Any]:
+        if self.config_manager is not None:
+            return self.config_manager.section(name)
+        if not self.config_path.is_file():
+            return {}
         try:
             data = json.loads(self.config_path.read_text(encoding="utf-8"))
         except (OSError, ValueError, json.JSONDecodeError) as exc:
