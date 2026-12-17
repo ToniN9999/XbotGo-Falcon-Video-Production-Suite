@@ -75,3 +75,28 @@ Validation status
 - Not yet run in the user's Windows environment. Confirm icon rendering and
   spacing in Qt Light/Dark themes, Tkinter production pages and the embedded
   Falcon downloader. No camera or video-export end-to-end validation is claimed.
+
+
+Qt rendering and navigation corrections
+---------------------------------------
+- The top-right workspace action now uses the same label, secondary-button style,
+  external-link icon and icon sizing as the dashboard's "Open existing workspace"
+  buttons. Its icon uses the theme accent colour, so it remains visible on both
+  Light and Dark surfaces.
+- The About page now selects XbotGO_About_Logo_Light.png in Light mode and the
+  original dark logo in Dark mode. The logo switches immediately when the theme
+  changes.
+- Removed the blanket QWidget background fill. QMainWindow paints the application
+  surface; generic child widgets are transparent unless they explicitly define a
+  card, sidebar, button, input or status surface. This prevents QLabel backgrounds
+  from covering the card underneath.
+- Qt pages are now registered by their page names and navigation selects the
+  registered widget directly. This removes reliance on manually synchronised
+  QStackedWidget indices when PAGES order and page construction order differ.
+- Added tests/test_qt_interface_regressions.py for page registration/navigation,
+  workspace-button consistency, theme-specific About logo selection and widget
+  background styling.
+
+These are presentation/navigation corrections only. Camera, marker, FFmpeg,
+NVENC and video-export behaviour remain unchanged. Windows visual validation is
+still required.
