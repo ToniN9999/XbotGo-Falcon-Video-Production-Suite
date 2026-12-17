@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QSize, QTimer
-from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter
+from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter, QTextCursor
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
@@ -450,7 +450,7 @@ class SuiteWindow(QMainWindow):
         latest = self._read_log_tail()
         if self.log_view.toPlainText() != latest:
             self.log_view.setPlainText(latest)
-            self.log_view.moveCursor(self.log_view.textCursor().MoveOperation.Start)
+            self.log_view.moveCursor(QTextCursor.MoveOperation.Start)
 
     def navigate(self, title: str) -> None:
         page = self.page_widgets[title]
@@ -523,7 +523,8 @@ class SuiteWindow(QMainWindow):
             QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; min-height: 34px; font-weight: 600; }}
             QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
             QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
-            QPushButton[compactCameraButton="true"] {{ padding: 5px 11px; min-height: 26px; max-height: 30px; }}
+            QPushButton#primaryButton[compactCameraButton="true"],
+            QPushButton#secondaryButton[compactCameraButton="true"] {{ padding: 1px 9px; min-height: 0px; max-height: 32px; }}
             QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
             QComboBox QAbstractItemView, QListView#themeComboPopup {{ background-color: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; outline: 0; }}
             QListView#themeComboPopup::item {{ color: {colors['text']}; background: {colors['surface']}; padding: 8px 10px; min-height: 22px; }}
