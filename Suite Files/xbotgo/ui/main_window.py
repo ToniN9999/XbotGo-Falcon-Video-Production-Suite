@@ -21,6 +21,7 @@ from lucide_icons import LUCIDE_ICONS, icon_svg
 from xbotgo import APP_NAME, __version__
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
+from xbotgo.ui.pages.camera_download import CameraDownloadPage
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -110,10 +111,14 @@ class SuiteWindow(QMainWindow):
         config: ConfigManager,
         logging_manager: LoggingManager,
         app_directory: str | Path,
+        camera_service=None,
+        task_manager=None,
     ) -> None:
         super().__init__()
         self.config_manager = config
         self.logging_manager = logging_manager
+        self.camera_service = camera_service
+        self.task_manager = task_manager
         self.app_directory = Path(app_directory).resolve()
         self.branding_directory = self.app_directory / "assets" / "branding"
         self.theme_name = config.get("ui_theme", "Light")
@@ -307,7 +312,7 @@ class SuiteWindow(QMainWindow):
         timeline = QVBoxLayout()
         for number, (name, title, detail) in enumerate([
             ("4.2", "Architecture foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
-            ("4.3", "Camera Download", "Native Falcon discovery and downloads."),
+            ("4.3", "Camera Download", "Native Falcon discovery, recording list, resumable downloads and sidecar transfer."),
             ("4.4", "Highlights", "Marker editing, clip generation and Combined Highlights."),
             ("4.5", "Full Match", "Native Full Match export and settings."),
             ("4.6", "Match Workflow", "Connect the individually tested services."),
@@ -337,7 +342,7 @@ class SuiteWindow(QMainWindow):
         notice_layout.setContentsMargins(18, 14, 18, 14)
         notice_title = QLabel("Production availability")
         notice_title.setObjectName("cardTitle")
-        notice_body = QLabel("V4.2.0 is the application foundation only. Camera and video production features are not connected yet. Continue using V3.0.3 for actual match production until the native V4 workflows pass their acceptance tests.")
+        notice_body = QLabel("Camera Download is now being integrated as the first native V4 production feature. Highlight Generation, Combined Highlights, Full Match and the complete Match Workflow are still being migrated. Keep V3.0.3 for those production tasks until their Qt replacements pass acceptance tests.")
         notice_body.setObjectName("muted")
         notice_body.setWordWrap(True)
         notice_layout.addWidget(notice_title)
@@ -354,11 +359,20 @@ class SuiteWindow(QMainWindow):
                 "Thumbnail Frame Picker": "Choose thumbnail frames",
             }[title]
             self._section_title(layout, subtitle, detail)
-            message = (
-                "This page is present in the V4 navigation, but its production controls will be added "
-                f"and tested in {milestone}. No legacy application is launched from this page."
-            )
-            self._add_feature_card(layout, title, message, next(item[2] for item in PAGES if item[0] == title), milestone)
+            if title == "Camera Download" and self.camera_service is not None and self.task_manager is not None:
+                camera_page = CameraDownloadPage(
+                    self.config_manager,
+                    self.camera_service,
+                    self.task_manager,
+                    logger=self.logging_manager.get_logger("camera"),
+                )
+                layout.addWidget(camera_page)
+            else:
+                message = (
+                    "This page is present in the V4 navigation, but its production controls will be added "
+                    f"and tested in {milestone}. No legacy application is launched from this page."
+                )
+                self._add_feature_card(layout, title, message, next(item[2] for item in PAGES if item[0] == title), milestone)
             layout.addStretch(1)
 
         settings = self._scroll_page("Settings")
@@ -372,7 +386,7 @@ class SuiteWindow(QMainWindow):
         settings.addWidget(theme_card)
         settings.addWidget(Card(
             "Production settings",
-            "Camera, highlight, Combined Highlights and Full Match settings will be migrated alongside their native Qt pages.",
+            "Camera Download preferences are now available on the Camera Download page. Highlight, Combined Highlights and Full Match settings will be migrated with their native Qt pages.",
             "settings",
         ))
         settings.addStretch(1)
