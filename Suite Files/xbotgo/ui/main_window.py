@@ -318,7 +318,7 @@ class SuiteWindow(QMainWindow):
             marker.setFixedSize(36, 36)
             marker.setAlignment(Qt.AlignmentFlag.AlignCenter)
             body = QVBoxLayout()
-            heading = QLabel(f"V{title if False else name}  ·  {title}")
+            heading = QLabel(f"V{name}  ·  {title}")
             heading.setObjectName("cardTitle")
             body.addWidget(heading)
             detail_label = QLabel(detail)
