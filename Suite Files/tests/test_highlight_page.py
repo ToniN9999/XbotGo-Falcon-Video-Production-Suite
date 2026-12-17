@@ -79,7 +79,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.edit_button.height(), camera_button_height)
                 self.assertEqual(page.preview_button.height(), camera_button_height)
                 self.assertEqual(page.generate_button.height(), camera_button_height)
-                self.assertEqual(page.plan_table.height(), 340)
+                self.assertEqual(page.plan_table.height(), 280)
+                self.assertEqual(page.output_folder_layout.spacing(), 2)
                 self.assertFalse(hasattr(page, "save_settings_button"))
                 hints = [label.text() for label in page.findChildren(QLabel)]
                 self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
@@ -108,7 +109,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertGreaterEqual(page.plan_table.columnWidth(5), 95)
                 self.assertEqual(
                     window.page_widgets["Highlight Generation"].verticalScrollBarPolicy(),
-                    Qt.ScrollBarPolicy.ScrollBarAsNeeded,
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
                 )
                 self.assertIsNone(window.findChild(QFrame, "statusBar"))
                 self.assertIn("Highlight Generation", window.page_widgets)
