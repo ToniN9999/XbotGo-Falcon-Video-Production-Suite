@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton,
+    QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QMainWindow, QPushButton,
     QPlainTextEdit, QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
@@ -147,7 +147,7 @@ class SuiteWindow(QMainWindow):
         page = QWidget()
         page.setObjectName("pageSurface")
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 8, 8)
+        layout.setContentsMargins(0, 0, 0, 8)
         layout.setSpacing(18)
         scroll.setWidget(page)
         self.stack.addWidget(scroll)
@@ -379,6 +379,9 @@ class SuiteWindow(QMainWindow):
         self._section_title(settings, "Appearance", "Choose the interface theme.")
         theme_card = Card("Colour theme", "This preference is stored in the suite configuration beside the launcher.", "theme")
         combo = QComboBox()
+        combo.setObjectName("themeCombo")
+        combo.setView(QListView(combo))
+        combo.view().setObjectName("themeComboPopup")
         combo.addItems(["Light", "Dark"])
         combo.setCurrentText(self.theme_name if self.theme_name in ("Light", "Dark") else "Light")
         combo.currentTextChanged.connect(self.set_theme)
@@ -499,11 +502,14 @@ class SuiteWindow(QMainWindow):
             #cardTitle {{ font-size: 11pt; font-weight: 700; }}
             #milestoneLabel {{ color: {colors['accent']}; font-size: 9pt; font-weight: 700; padding-top: 6px; }}
             #timelineMarker {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 18px; font-weight: 700; }}
-            #noticeCard {{ background: {colors['accent_soft']}; border: 1px solid {colors['border']}; border-radius: 12px; }}
-            QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; font-weight: 600; }}
-            QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
+            #noticeCard {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 12px; }}
+            QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; min-height: 34px; font-weight: 600; }}
+            QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
+            QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
             QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
-            QComboBox QAbstractItemView {{ background: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; }}
+            QComboBox QAbstractItemView, QListView#themeComboPopup {{ background-color: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; outline: 0; }}
+            QListView#themeComboPopup::item {{ color: {colors['text']}; background: {colors['surface']}; padding: 8px 10px; min-height: 22px; }}
+            QListView#themeComboPopup::item:selected {{ color: white; background: {colors['accent']}; }}
             QTableWidget {{ gridline-color: {colors['border']}; alternate-background-color: {colors['surface']}; selection-background-color: {colors['accent_soft']}; selection-color: {colors['text']}; }}
             QHeaderView::section {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 0; border-bottom: 1px solid {colors['border']}; padding: 7px; font-weight: 700; }}
             QProgressBar {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 5px; text-align: center; min-height: 14px; }}
