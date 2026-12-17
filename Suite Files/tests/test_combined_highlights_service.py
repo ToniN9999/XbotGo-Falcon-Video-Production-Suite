@@ -145,7 +145,7 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             self.assertEqual(result.output_video, (match_root / f"Highlights - {source.stem}.mp4").resolve())
             self.assertEqual(result.metadata["venue"], "away")
             self.assertEqual(result.metadata["clip_count"], 2)
-            self.assertEqual(engine.clip_paths, tuple(clips))
+            self.assertEqual(engine.clip_paths, tuple(path.resolve() for path in clips))
             self.assertEqual(engine.settings["intro_1"], str(root / "away_intro.mp4"))
             self.assertEqual(engine.settings["intro_2"], str(root / "away_squad.mp4"))
             self.assertEqual(engine.settings["outro"], str(root / "away_outro.mp4"))
