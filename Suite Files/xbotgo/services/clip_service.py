@@ -37,7 +37,10 @@ class ClipService:
         review: MarkerReviewResult,
         settings: dict[str, Any] | None = None,
     ) -> ClipPlan:
-        config = self.engine.load_config(self.config_path)
+        try:
+            config = self.engine.load_config(self.config_path)
+        except self.engine.FalconHighlightsError as exc:
+            raise ValidationError(str(exc)) from exc
         if settings:
             config.update(settings)
         self._validate_settings(config)
