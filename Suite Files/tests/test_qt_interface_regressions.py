@@ -4,8 +4,8 @@ import unittest
 # Allow this UI regression test to run on build agents without a desktop session.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication
-from football_suite_qt import PAGES, SuiteWindow, LIGHT, DARK, LIGHT_LOGO_PATH, FULL_LOGO_PATH
+from PySide6.QtWidgets import QApplication, QLabel, QFrame
+from football_suite_qt import PAGES, SuiteWindow, LIGHT, DARK, BRAND_WORDMARK_PATH, FULL_LOGO_PATH
 
 
 class QtInterfaceRegressionTests(unittest.TestCase):
@@ -40,14 +40,20 @@ class QtInterfaceRegressionTests(unittest.TestCase):
         self.assertEqual(button.objectName(), "secondaryButton")
         self.assertFalse(button.icon().isNull())
 
-    def test_about_logo_uses_the_correct_asset_for_each_theme(self):
-        self.window.theme_name = "Light"
-        self.assertEqual(
-            self.window._about_logo_path(),
-            LIGHT_LOGO_PATH if LIGHT_LOGO_PATH.is_file() else FULL_LOGO_PATH,
-        )
-        self.window.theme_name = "Dark"
-        self.assertEqual(self.window._about_logo_path(), FULL_LOGO_PATH)
+    def test_sidebar_uses_matching_wordmark_and_bottom_logo(self):
+        self.assertTrue(BRAND_WORDMARK_PATH.is_file())
+        self.assertTrue(FULL_LOGO_PATH.is_file())
+        self.assertFalse(self.window.brand_wordmark_label.pixmap().isNull())
+        self.assertFalse(self.window.sidebar_footer_logo.pixmap().isNull())
+        self.assertEqual(self.window.sidebar.width(), 248)
+        self.assertEqual(self.window.sidebar_footer_logo.width(), 212)
+        self.assertEqual(self.window.sidebar_footer_logo.height(), 166)
+
+    def test_about_page_no_longer_contains_the_large_logo(self):
+        about_page = self.window.page_surfaces["About"][2]
+        self.assertIsNone(about_page.findChild(QLabel, "aboutLogo"))
+        cards = about_page.findChildren(QFrame, "card")
+        self.assertEqual(len(cards), 3)
 
     def test_labels_do_not_paint_over_card_surfaces(self):
         stylesheet = self.window.styleSheet()
