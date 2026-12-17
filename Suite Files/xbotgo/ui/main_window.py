@@ -28,7 +28,7 @@ from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
     ("Camera Download", "Import match footage", "download"),
-    ("Highlight Generation", "Create individual clips", "scissors"),
+    ("Highlight Generation", "Create and combine match highlights", "scissors"),
     ("Full Match Generation", "Render complete footage", "file-video"),
     ("Thumbnail Frame Picker", "Choose thumbnail frames", "scan-search"),
     ("Settings", "Application preferences", "settings"),
@@ -306,14 +306,14 @@ class SuiteWindow(QMainWindow):
         cards.setSpacing(14)
         for title, description, glyph in [
             ("Camera Download", "Search Falcon recordings and download video plus marker/track sidecars.", "download"),
-            ("Highlight Generation", "Review marker events and generate individual clips.", "scissors"),
+            ("Highlight Generation", "Review markers, preview clips and create Combined Highlights.", "scissors"),
             ("Full Match Generation", "Export a complete recording using the selected quality profile.", "file-video"),
         ]:
             card = Card(title, description, glyph)
             target = MILESTONES[title][0]
             available = (
                 (title == "Camera Download" and self.camera_service is not None)
-                or (title == "Highlight Generation" and self.marker_service is not None and self.clip_service is not None)
+                or (title == "Highlight Generation" and self.marker_service is not None and self.clip_service is not None and self.combined_highlights_service is not None)
             )
             label = QLabel("Native Qt page available" if available else f"Available in {target}")
             label.setObjectName("milestoneLabel")
@@ -415,7 +415,7 @@ class SuiteWindow(QMainWindow):
                 self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             subtitle = {
                 "Camera Download": "Import match footage",
-                "Highlight Generation": "Create individual clips",
+                "Highlight Generation": "Create individual and combined highlights",
                 "Full Match Generation": "Render complete footage",
                 "Thumbnail Frame Picker": "Choose thumbnail frames",
             }[title]
@@ -496,7 +496,7 @@ class SuiteWindow(QMainWindow):
         self._section_title(about, APP_NAME, "A native Qt match-production application for XbotGo Falcon workflows.")
         about.addWidget(Card(
             "Application version",
-            f"V{__version__} · Camera Download and Highlight Generation milestones. Other production features are being migrated in stages.",
+            f"V{__version__} · Camera Download, individual Highlight Generation and Combined Highlights. Full Match remains in migration.",
             "info",
         ))
         about.addWidget(Card(
