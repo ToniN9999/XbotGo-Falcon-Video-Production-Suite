@@ -4,7 +4,7 @@ V4.4.1 is a refinement release for the native Qt Highlight Generation workflow i
 
 ## Changes in V4.4.1
 
-- Standardises action buttons at 40 px across Camera Download, Highlight Generation and the marker editor.
+- Standardises compact action buttons at 32 px across Camera Download, Highlight Generation and the marker editor.
 - Removes the redundant bottom page-name status strip.
 - Fits the Highlight Generation page into the workspace without page-level vertical scrolling; the planned clips table owns its scrollbar.
 - Compacts the output folder setting into a single row and gives Start, End and Status clearer table widths and scrollbar spacing.
