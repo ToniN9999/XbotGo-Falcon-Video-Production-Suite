@@ -2,14 +2,12 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QByteArray
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QDialog,
-    QDialogButtonBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QPushButton,
     QVBoxLayout,
     QInputDialog,
@@ -96,7 +94,8 @@ def dialog_stylesheet(colors: dict[str, str]) -> str:
             border: 1px solid {colors["border"]};
             border-radius: 8px;
             padding: 6px 12px;
-            min-height: 34px;
+            min-height: 40px;
+            max-height: 40px;
             font-weight: 600;
         }}
         QPushButton:hover {{
