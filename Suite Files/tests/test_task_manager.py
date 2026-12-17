@@ -47,6 +47,7 @@ class TaskManagerTests(unittest.TestCase):
         self.assertEqual(snapshot.state, TaskState.SUCCEEDED)
         self.assertEqual(snapshot.result, "complete")
         self.assertTrue(observed_progress)
+        self.assertFalse(manager.cancel(task_id))
 
     def test_cancellation_is_cooperative(self) -> None:
         manager = TaskManager()
