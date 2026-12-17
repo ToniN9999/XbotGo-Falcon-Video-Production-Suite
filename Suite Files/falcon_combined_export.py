@@ -26,6 +26,18 @@ class ExportCancelled(ExportError):
 
 _CANCEL_CONTEXT = threading.local()
 
+
+def _tool_path(name):
+    """Resolve bundled tool overrides supplied by the native V4 service."""
+    override = getattr(_CANCEL_CONTEXT, f"{name}_path", None)
+    if override:
+        candidate = Path(override).expanduser()
+        if candidate.is_file():
+            return str(candidate)
+        raise ExportError(f"Configured {name} executable was not found: {candidate}")
+    return shutil.which(name)
+
+
 def _check_cancelled():
     event = getattr(_CANCEL_CONTEXT, "event", None)
     if event is not None and event.is_set():
@@ -34,8 +46,15 @@ def _check_cancelled():
 def _run(cmd):
     """Run short FFmpeg/FFprobe commands while keeping the Stop button responsive."""
     _check_cancelled()
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, encoding="utf-8", errors="replace")
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     try:
         while True:
             _check_cancelled()
@@ -58,7 +77,7 @@ def _run(cmd):
     return stdout.strip()
 
 def _probe(path):
-    ffprobe = shutil.which("ffprobe")
+    ffprobe = _tool_path("ffprobe")
     if not ffprobe:
         raise ExportError("ffprobe not found. Install FFmpeg and add its bin folder to PATH.")
     raw = _run([ffprobe, "-v", "error", "-show_streams", "-show_format",
@@ -81,7 +100,7 @@ def _probe(path):
             "fps": fps, "has_audio": has_audio}
 
 def _probe_audio_duration(path):
-    raw = _run([shutil.which("ffprobe"), "-v", "error", "-show_format",
+    raw = _run([_tool_path("ffprobe"), "-v", "error", "-show_format",
                 "-of", "json", str(path)])
     data = json.loads(raw)
     duration = float(data.get("format", {}).get("duration") or 0)
@@ -133,8 +152,14 @@ def _execute(cmd, expected_duration, progress=None, phase="Rendering"):
     _check_cancelled()
     cmd = list(cmd)
     cmd[1:1] = ["-loglevel", "error"]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, bufsize=1)
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        bufsize=1,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     lines = queue.Queue()
     stderr_parts = []
     def read_stdout():
@@ -229,7 +254,7 @@ def _nvenc_smoke_test(source, width, height, fps, video_bitrate, maxrate, bufsiz
     This verifies the installed FFmpeg build, driver and selected quality/rate-control
     options before the application starts the full combined export.
     """
-    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    ffmpeg = _tool_path("ffmpeg") or "ffmpeg"
     rate = f"{fps.numerator}/{fps.denominator}"
     vf = (f"scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2,"
           f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,fps={rate},format=yuv420p")
@@ -301,10 +326,10 @@ def _export_impl(clips_dir: Path, output: Path, settings: dict, progress=None, s
     clips = sorted(clips_dir.glob("*.mp4"), key=lambda p: p.name.lower())
     if not clips:
         raise ExportError(f"No highlight MP4 clips found in {clips_dir}")
-    if not shutil.which("ffmpeg"):
-        raise ExportError("ffmpeg not found. Install FFmpeg and add its bin folder to PATH.")
-    if not shutil.which("ffprobe"):
-        raise ExportError("ffprobe not found. Install FFmpeg and add its bin folder to PATH.")
+    if not _tool_path("ffmpeg"):
+        raise ExportError("ffmpeg not found. Install FFmpeg or place its bin folder in the suite tools directory.")
+    if not _tool_path("ffprobe"):
+        raise ExportError("ffprobe not found. Install FFprobe or place its bin folder in the suite tools directory.")
 
     intro1 = Path(settings["intro_1"]).expanduser() if settings.get("intro_1") else None
     intro2 = Path(settings["intro_2"]).expanduser() if settings.get("intro_2") else None
@@ -349,7 +374,7 @@ def _export_impl(clips_dir: Path, output: Path, settings: dict, progress=None, s
     phase(f"Selected output: {width}x{height} at {float(fps):g} fps")
     phase("Building one-pass 4K/source-resolution render…")
 
-    cmd = ["ffmpeg", "-y"]
+    cmd = [_tool_path("ffmpeg") or "ffmpeg", "-y"]
     all_video_paths = intro_paths + clips + ([outro] if outro else [])
     for path in all_video_paths:
         cmd += ["-i", str(path)]
@@ -508,7 +533,7 @@ def _export_impl(clips_dir: Path, output: Path, settings: dict, progress=None, s
     thumbnail_time = max(0.0, float(settings.get("thumbnail_time_seconds", 1.1)))
     thumbnail_time = min(thumbnail_time, max(0.0, final_info["duration"] - 0.05))
     phase(f"Creating JPG thumbnail at {thumbnail_time:g}s…")
-    thumb_cmd = ["ffmpeg", "-y", "-ss", f"{thumbnail_time:.3f}", "-i", str(working_output),
+    thumb_cmd = [_tool_path("ffmpeg") or "ffmpeg", "-y", "-ss", f"{thumbnail_time:.3f}", "-i", str(working_output),
                  "-frames:v", "1", "-q:v", "2", str(working_thumbnail)]
     _run(thumb_cmd)
     _check_cancelled()
@@ -549,11 +574,22 @@ def _export_impl(clips_dir: Path, output: Path, settings: dict, progress=None, s
     return output
 
 
-def export(clips_dir: Path, output: Path, settings: dict, progress=None, status=None, cancel_event=None):
+def export(
+    clips_dir: Path,
+    output: Path,
+    settings: dict,
+    progress=None,
+    status=None,
+    cancel_event=None,
+    ffmpeg_path=None,
+    ffprobe_path=None,
+):
     """Public export wrapper with cancellation and atomic output replacement."""
     output = Path(output)
     working = output.with_name(output.stem + ".building" + output.suffix)
     _CANCEL_CONTEXT.event = cancel_event
+    _CANCEL_CONTEXT.ffmpeg_path = str(ffmpeg_path) if ffmpeg_path else None
+    _CANCEL_CONTEXT.ffprobe_path = str(ffprobe_path) if ffprobe_path else None
     try:
         _check_cancelled()
         return _export_impl(clips_dir, output, settings, progress=progress, status=status)
@@ -564,3 +600,5 @@ def export(clips_dir: Path, output: Path, settings: dict, progress=None, status=
         raise
     finally:
         _CANCEL_CONTEXT.event = None
+        _CANCEL_CONTEXT.ffmpeg_path = None
+        _CANCEL_CONTEXT.ffprobe_path = None
