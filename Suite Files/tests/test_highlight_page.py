@@ -2,17 +2,24 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QDialog, QFrame
 
+from xbotgo.core.models import MarkerEvent, MarkerReviewResult
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.infrastructure.media_toolchain import MediaToolchain
+from xbotgo.services.camera_service import CameraService
 from xbotgo.services.clip_service import ClipService
 from xbotgo.services.marker_service import MarkerService
 from xbotgo.ui.main_window import SuiteWindow
-from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
+from xbotgo.ui.pages.camera_download import CameraDownloadPage
+from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage, MarkerEditorDialog
+from test_camera_service import FakeFalconEngine
 from xbotgo.workers.task_manager import TaskManager
 
 
@@ -41,18 +48,43 @@ class HighlightGenerationPageTests(unittest.TestCase):
             media_tools = MediaToolchain(root)
             markers = MarkerService(config.path, media_tools)
             clips = ClipService(config.path, media_tools)
+            camera = CameraService(config.path, engine=FakeFalconEngine())
             tasks = TaskManager()
             window = SuiteWindow(
                 config,
                 logging_manager,
                 root,
+                camera_service=camera,
                 marker_service=markers,
                 clip_service=clips,
                 task_manager=tasks,
             )
             try:
                 page = window.findChild(HighlightGenerationPage)
+                camera_page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
+                self.assertIsNotNone(camera_page)
+                window.show()
+                window.navigate("Camera Download")
+                self.app.processEvents()
+                camera_button_height = camera_page.search_button.height()
+                window.navigate("Highlight Generation")
+                self.app.processEvents()
+                self.assertEqual(page.load_button.height(), camera_button_height)
+                self.assertFalse(page.load_button.icon().isNull())
+                self.assertFalse(page.edit_button.icon().isNull())
+                self.assertFalse(page.preview_button.icon().isNull())
+                self.assertFalse(page.play_button.icon().isNull())
+                self.assertFalse(page.generate_button.icon().isNull())
+                self.assertFalse(page.output_browse.icon().isNull())
+                self.assertGreaterEqual(page.plan_table.columnWidth(1), 100)
+                self.assertGreaterEqual(page.plan_table.columnWidth(2), 100)
+                self.assertGreaterEqual(page.plan_table.columnWidth(5), 95)
+                self.assertEqual(
+                    window.page_widgets["Highlight Generation"].verticalScrollBarPolicy(),
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+                )
+                self.assertIsNone(window.findChild(QFrame, "statusBar"))
                 self.assertIn("Highlight Generation", window.page_widgets)
                 self.assertEqual(page.before_spin.value(), 12)
                 self.assertEqual(page.after_spin.value(), 4)
@@ -71,6 +103,76 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 tasks.cancel_all()
                 tasks.wait_for_done(2000)
                 logging_manager.close()
+
+
+
+class MarkerEditorRestoreTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_save_and_close_after_restore_does_not_recreate_edit_overlay(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            window = SuiteWindow(config, logger, root)
+            video = root / "match.mp4"
+            video.write_bytes(b"test")
+            original = MarkerEvent("1", "click", 12.0)
+            edited = MarkerEvent("1", "click", 15.0)
+            review = MarkerReviewResult(
+                source_video=video,
+                duration_seconds=60.0,
+                marker_file=root / ".data" / "match.mark",
+                track_file=root / ".data" / "match.track",
+                edits_file=root / ".data" / "match.mark.edits.json",
+                using_edited_markers=True,
+                markers=(edited,),
+            )
+
+            class FakeMediaTools:
+                pass
+
+            class FakeMarkerService:
+                def __init__(self):
+                    self.save_calls = 0
+
+                def restore_original(self, _source):
+                    return replace(review, using_edited_markers=False, markers=(original,))
+
+                def save_edits(self, _source, _markers):
+                    self.save_calls += 1
+                    raise AssertionError("Save and close after restore must not write an edit overlay.")
+
+            marker_service = FakeMarkerService()
+            try:
+                dialog = MarkerEditorDialog(
+                    review,
+                    marker_service,
+                    FakeMediaTools(),
+                    {"before_seconds": 10, "after_seconds": 3},
+                    window,
+                )
+                self.assertIn("QDialog {", dialog.styleSheet())
+                self.assertFalse(dialog.edit_button.icon().isNull())
+                dialog.markers = [edited]
+                dialog._has_unsaved_changes = True
+                with patch(
+                    "xbotgo.ui.pages.highlight_generation.ask_themed_question",
+                    return_value=True,
+                ):
+                    dialog._restore_original()
+                self.assertFalse(dialog.review.using_edited_markers)
+                self.assertFalse(dialog._has_unsaved_changes)
+                dialog._save(close_after=True)
+                self.assertEqual(marker_service.save_calls, 0)
+                self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+            finally:
+                window.close()
+                logger.close()
 
 
 if __name__ == "__main__":
