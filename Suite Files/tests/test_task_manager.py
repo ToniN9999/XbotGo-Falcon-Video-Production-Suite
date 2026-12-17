@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+import time
+import unittest
+
+from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
+
+from xbotgo.core.errors import ActiveTaskConflict
+from xbotgo.core.models import TaskState
+from xbotgo.workers.task_manager import TaskManager
+
+
+class TaskManagerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def _wait_for_terminal(self, manager: TaskManager, task_id: str) -> None:
+        loop = QEventLoop()
+
+        def on_change(snapshot) -> None:
+            if snapshot.task_id == task_id and snapshot.finished_at is not None:
+                loop.quit()
+
+        manager.task_changed.connect(on_change)
+        QTimer.singleShot(5000, loop.quit)
+        loop.exec()
+        manager.task_changed.disconnect(on_change)
+
+    def test_task_reports_progress_and_returns_result(self) -> None:
+        manager = TaskManager()
+        observed_progress = []
+
+        def operation(cancel, report):
+            report.progress(0.5, "Processing", "Halfway")
+            return "complete"
+
+        manager.task_changed.connect(
+            lambda snapshot: observed_progress.append(snapshot.progress)
+            if snapshot.progress is not None else None
+        )
+        task_id = manager.start("fake-export", operation)
+        self._wait_for_terminal(manager, task_id)
+
+        snapshot = manager.snapshot(task_id)
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED)
+        self.assertEqual(snapshot.result, "complete")
+        self.assertTrue(observed_progress)
+
+    def test_cancellation_is_cooperative(self) -> None:
+        manager = TaskManager()
+
+        def operation(cancel, report):
+            while not cancel.is_cancelled:
+                time.sleep(0.005)
+            cancel.raise_if_cancelled()
+
+        task_id = manager.start("fake-long-task", operation)
+
+        def request_cancel(snapshot) -> None:
+            if snapshot.task_id == task_id and snapshot.state == TaskState.RUNNING:
+                manager.cancel(task_id)
+
+        manager.task_changed.connect(request_cancel)
+        self._wait_for_terminal(manager, task_id)
+        manager.task_changed.disconnect(request_cancel)
+
+        self.assertEqual(manager.snapshot(task_id).state, TaskState.CANCELLED)
+
+    def test_resource_key_prevents_conflicting_writers(self) -> None:
+        manager = TaskManager()
+        task_id = manager.start("writer", lambda cancel, report: time.sleep(0.15), resource_key="output.mp4")
+        with self.assertRaises(ActiveTaskConflict):
+            manager.start("second-writer", lambda cancel, report: None, resource_key="output.mp4")
+        manager.cancel(task_id)
+        self.assertTrue(manager.wait_for_done(3000))
+
+
+if __name__ == "__main__":
+    unittest.main()
