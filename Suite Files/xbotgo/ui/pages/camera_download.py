@@ -190,7 +190,7 @@ class CameraDownloadPage(QWidget):
         # including Browse and Open folder.
         for button in self.findChildren(QPushButton):
             button.setProperty("compactCameraButton", True)
-            button.setFixedHeight(38)
+            button.setFixedHeight(32)
 
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
@@ -229,17 +229,19 @@ class CameraDownloadPage(QWidget):
         header.setFixedHeight(36)
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         for column, width in {
-            0: 110, 1: 100, 2: 390, 3: 105, 4: 105, 5: 360, 6: 130,
+            0: 110, 1: 100, 3: 105, 4: 105, 6: 130,
         }.items():
             self.recording_table.setColumnWidth(column, width)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.recording_table.verticalHeader().setDefaultSectionSize(34)
         self.recording_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.recording_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        # Stretch the final column so the table grid always fills its card.
-        header.setStretchLastSection(True)
-        # The current table showed five data rows. Show three by default and
-        # let the table itself scroll when more recordings are available.
-        self.recording_table.setFixedHeight(36 + (3 * 34) + 4)
+        # Recording and Match share the remaining width. The table viewport
+        # reserves its own scrollbar gutter when scrolling is required.
+        header.setStretchLastSection(False)
+        # Restore five visible rows; the table scrolls internally beyond this.
+        self.recording_table.setFixedHeight(36 + (5 * 34) + 4)
         table_layout.addWidget(self.recording_table)
         root.addWidget(table_card)
 
