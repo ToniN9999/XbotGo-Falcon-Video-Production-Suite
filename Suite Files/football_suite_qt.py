@@ -27,6 +27,7 @@ BRANDING_DIR = APP_DIR / "assets" / "branding"
 APP_ICON_PATH = BRANDING_DIR / "XbotGO_App_Icon.ico"
 LOGO_MARK_PATH = BRANDING_DIR / "XbotGO_App_Icon_512.png"
 FULL_LOGO_PATH = BRANDING_DIR / "XbotGO_About_Logo.png"
+LIGHT_LOGO_PATH = BRANDING_DIR / "XbotGO_About_Logo_Light.png"
 APP_NAME = "XbotGO Football Match Production Suite"
 APP_VERSION = "4.1.7"
 
@@ -129,6 +130,8 @@ class SuiteWindow(QMainWindow):
         self.theme_name = self.config.get("ui_theme", "Light")
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
         self.legacy_process = None
+        self.page_widgets = {}
+        self.about_logo_label = None
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(APP_ICON_PATH)))
         self.setMinimumSize(1050, 700)
@@ -212,10 +215,10 @@ class SuiteWindow(QMainWindow):
         title_stack.addWidget(self.header_title)
         title_stack.addWidget(self.header_subtitle)
         header.addLayout(title_stack, 1)
-        self.workspace_button = QPushButton("Open existing production workspace")
-        self.workspace_button.setObjectName("primaryButton")
+        self.workspace_button = QPushButton("Open existing workspace")
+        self.workspace_button.setObjectName("secondaryButton")
         self.workspace_button.setIcon(self._navigation_icon("external-link"))
-        self.workspace_button.setIconSize(QSize(18, 18))
+        self.workspace_button.setIconSize(QSize(17, 17))
         self.workspace_button.clicked.connect(self.open_legacy_workspace)
         header.addWidget(self.workspace_button)
         content_layout.addLayout(header)
@@ -238,7 +241,7 @@ class SuiteWindow(QMainWindow):
             return QIcon()
         return QIcon(svg_pixmap(icon_svg(key, color=self.colors["accent"], stroke_width=2.0), 26))
 
-    def _scroll_page(self):
+    def _scroll_page(self, page_name):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -248,6 +251,7 @@ class SuiteWindow(QMainWindow):
         layout.setSpacing(18)
         scroll.setWidget(page)
         self.stack.addWidget(scroll)
+        self.page_widgets[page_name] = scroll
         return layout
 
     def _section_title(self, layout, title, subtitle=None):
@@ -293,7 +297,7 @@ class SuiteWindow(QMainWindow):
 
     def _build_pages(self):
         # Dashboard
-        layout = self._scroll_page()
+        layout = self._scroll_page("Match Workflow")
         self._section_title(layout, "Start production", "Your match production tools in one place.")
         cards = QHBoxLayout()
         cards.setSpacing(14)
@@ -344,14 +348,14 @@ class SuiteWindow(QMainWindow):
             "Thumbnail Frame Picker": ("Choose thumbnail frames", "Frame selection and thumbnail output remain available through the existing production workspace."),
         }
         for title, (subtitle, detail) in descriptions.items():
-            page_layout = self._scroll_page()
+            page_layout = self._scroll_page(title)
             self._section_title(page_layout, subtitle, detail)
             self._action_card(page_layout, title, detail, next((x[2] for x in PAGES if x[0] == title), "•"))
             page_layout.addStretch(1)
 
         # About — product and validation information, not a production action.
-        about = self._scroll_page()
-        about_scroll = self.stack.widget(self.stack.count() - 1)
+        about = self._scroll_page("About")
+        about_scroll = self.page_widgets["About"]
         about_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         about.setContentsMargins(0, 0, 0, 0)
         about.setSpacing(10)
@@ -360,9 +364,11 @@ class SuiteWindow(QMainWindow):
             "A community-built match production application for XbotGo camera workflows."
         )
         logo_preview = QLabel()
+        logo_preview.setObjectName("aboutLogo")
         logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logo_preview.setFixedHeight(205)
-        logo_preview.setPixmap(asset_pixmap(FULL_LOGO_PATH, QSize(369, 205)))
+        self.about_logo_label = logo_preview
+        self._refresh_about_logo()
         about.addWidget(logo_preview, 0, Qt.AlignmentFlag.AlignHCenter)
         about.addWidget(Card(
             "Application version",
@@ -382,7 +388,7 @@ class SuiteWindow(QMainWindow):
         about.addStretch(1)
 
         # Settings
-        settings = self._scroll_page()
+        settings = self._scroll_page("Settings")
         self._section_title(settings, "Appearance", "Choose the interface theme.")
         theme_card = Card("Colour theme", "The preference is saved in the existing suite configuration.", "theme")
         self.theme_card_glyph = theme_card.findChild(QLabel, "cardGlyph")
@@ -403,7 +409,7 @@ class SuiteWindow(QMainWindow):
         settings.addStretch(1)
 
         # Logs
-        logs = self._scroll_page()
+        logs = self._scroll_page("Logs")
         self._section_title(logs, "Application logs", "Recent activity from the production engine.")
         log_card = Card("Production log", str(LOG_PATH), "scroll-text")
         self.log_view = QLabel(self._read_log_tail())
@@ -433,13 +439,22 @@ class SuiteWindow(QMainWindow):
             "Full Match Generation": 3, "Thumbnail Frame Picker": 4,
             "About": 5, "Settings": 6, "Logs": 7,
         }
-        self.stack.setCurrentIndex(page_indices[title])
+        page = self.page_widgets.get(title)
+        if page is None:
+            raise KeyError(f"Unknown application page: {title}")
+        self.stack.setCurrentWidget(page)
         desc = next(x[1] for x in PAGES if x[0] == title)
         self.header_title.setText(title)
         self.header_subtitle.setText(desc)
         for name, button in self.nav_buttons.items():
             button.setChecked(name == title)
         self.status_label.setText(f"{title} selected")
+
+    def _refresh_about_logo(self):
+        if self.about_logo_label is None:
+            return
+        logo_path = LIGHT_LOGO_PATH if self.theme_name == "Light" and LIGHT_LOGO_PATH.is_file() else FULL_LOGO_PATH
+        self.about_logo_label.setPixmap(asset_pixmap(logo_path, QSize(440, 205)))
 
     def open_legacy_workspace(self):
         # Keep one legacy production workspace during the Qt migration.
@@ -470,6 +485,7 @@ class SuiteWindow(QMainWindow):
             QMessageBox.warning(self, "Settings not saved", str(exc))
         self.colors = DARK if theme == "Dark" else LIGHT
         self._apply_theme()
+        self._refresh_about_logo()
 
     def _apply_theme(self):
         c = self.colors
@@ -484,7 +500,8 @@ class SuiteWindow(QMainWindow):
                     icon_size
                 ))
         self.setStyleSheet(f"""
-            QMainWindow, QWidget {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
+            QMainWindow {{ background: {c['window']}; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
+            QWidget {{ background: transparent; color: {c['text']}; font-family: 'Segoe UI'; font-size: 10pt; }}
             #sidebar {{ background: {c['sidebar']}; }}
             #sidebar QWidget {{ background: transparent; }}
             #brandIcon {{ background: transparent; border: 0; }}
