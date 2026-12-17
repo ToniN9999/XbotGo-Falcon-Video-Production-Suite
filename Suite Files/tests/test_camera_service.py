@@ -37,9 +37,11 @@ class FakeFalconEngine:
         self.searched_ip = None
         self.config_path = None
         self.download_calls = []
+        self.scan_day_calls = 0
+        day = (dt.date.today() - dt.timedelta(days=1)).strftime("%Y%m%d")
         self.recording = {
-            "day": "20261217",
-            "file": "VID_20261217_101112_01_01.mp4",
+            "day": day,
+            "file": f"VID_{day}_101112_01_01.mp4",
             "size": 6,
             "duration": 125.0,
             "match_id": 42,
@@ -62,6 +64,7 @@ class FakeFalconEngine:
     def scan_day(self, ip, day, progress=None, cancel=None, method_callback=None,
                  diagnostic_callback=None, config_path=None):
         self.config_path = config_path
+        self.scan_day_calls += 1
         if progress:
             progress(day, 1.0)
         return [dict(self.recording)]
@@ -107,10 +110,35 @@ class CameraServiceTests(unittest.TestCase):
             recording = result.recordings[0]
             self.assertIsInstance(recording, Recording)
             self.assertEqual(recording.match_name, "Magpies v United")
-            self.assertEqual(recording.recorded_at, dt.datetime(2026, 12, 17, 10, 11, 12))
+            expected_time = dt.datetime.strptime(engine.recording["day"] + "101112", "%Y%m%d%H%M%S")
+            self.assertEqual(recording.recorded_at, expected_time)
             self.assertEqual(recording.sidecar_files, tuple(engine.recording["data_files"]))
             self.assertEqual(engine.config_path, str(service.config_path))
             self.assertEqual(engine.searched_ip, "192.168.1.238")
+
+    def test_historical_scan_is_cached_until_rescan_is_requested(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            service, engine = self._service(temporary)
+            destination = Path(temporary) / "Raw Files"
+
+            for _ in range(2):
+                service.search_recordings(
+                    destination=destination,
+                    days_back=2,
+                    rescan=False,
+                    cancel=CancellationToken(),
+                    report=FakeReport(),
+                )
+            self.assertEqual(engine.scan_day_calls, 1)
+
+            service.search_recordings(
+                destination=destination,
+                days_back=2,
+                rescan=True,
+                cancel=CancellationToken(),
+                report=FakeReport(),
+            )
+            self.assertEqual(engine.scan_day_calls, 2)
 
     def test_download_transfers_video_and_all_sidecar_files(self):
         with tempfile.TemporaryDirectory() as temporary:
