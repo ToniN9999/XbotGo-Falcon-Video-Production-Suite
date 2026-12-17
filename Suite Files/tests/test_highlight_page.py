@@ -76,7 +76,12 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertFalse(page.preview_button.icon().isNull())
                 self.assertFalse(page.play_button.icon().isNull())
                 self.assertFalse(page.generate_button.icon().isNull())
-                self.assertFalse(page.output_browse.icon().isNull())
+                browse_buttons = [
+                    button for button in page.findChildren(__import__("PySide6.QtWidgets", fromlist=["QPushButton"]).QPushButton)
+                    if button.text() == "Browse"
+                ]
+                self.assertTrue(browse_buttons)
+                self.assertTrue(all(not button.icon().isNull() for button in browse_buttons))
                 self.assertGreaterEqual(page.plan_table.columnWidth(1), 100)
                 self.assertGreaterEqual(page.plan_table.columnWidth(2), 100)
                 self.assertGreaterEqual(page.plan_table.columnWidth(5), 95)
