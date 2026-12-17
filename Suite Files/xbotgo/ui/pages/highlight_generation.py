@@ -576,7 +576,8 @@ class HighlightGenerationPage(QWidget):
         progress_layout.addWidget(progress_title)
 
         current_row = QHBoxLayout()
-        current_row.addWidget(QLabel("Current clip"))
+        self.current_progress_title = QLabel("Current clip")
+        current_row.addWidget(self.current_progress_title)
         self.current_progress_label = QLabel("0%")
         self.current_progress_label.setObjectName("muted")
         current_row.addStretch(1)
@@ -874,6 +875,9 @@ class HighlightGenerationPage(QWidget):
             return
         self._active_task_id = task_id
         self._active_operation = operation
+        self.current_progress_title.setText(
+            "Combined export" if operation == "combined-highlights" else "Current clip"
+        )
         self._set_running(True)
 
     def _set_running(self, running: bool) -> None:
@@ -960,10 +964,15 @@ class HighlightGenerationPage(QWidget):
             self.status_label.setText("Cancellation requested. Waiting for the current FFmpeg operation to stop.")
         if snapshot.finished_at is not None:
             if snapshot.state == TaskState.CANCELLED:
-                self.status_label.setText(
-                    "Operation stopped. Completed clips are retained. Click Generate clips again to continue; "
-                    "existing outputs will be skipped unless Overwrite is enabled."
-                )
+                if self._active_operation == "combined-highlights":
+                    self.status_label.setText(
+                        "Combined Highlights export stopped. Individual clips are retained; click Create Combined Highlights to try again."
+                    )
+                else:
+                    self.status_label.setText(
+                        "Clip generation stopped. Completed clips are retained. Click Generate clips again to continue; "
+                        "existing outputs will be skipped unless Overwrite is enabled."
+                    )
             elif snapshot.state == TaskState.FAILED:
                 self.status_label.setText(f"Operation failed: {snapshot.error or 'Unknown error'}. See Logs for details.")
             self._active_task_id = None
