@@ -44,7 +44,7 @@ class ClipServiceTests(unittest.TestCase):
                 using_edited_markers=False,
                 markers=(
                     MarkerEvent("1", "click", 30.0),
-                    MarkerEvent("2", "click", 45.0),
+                    MarkerEvent("2", "click", 40.0),
                     MarkerEvent("3", "click", 100.0),
                 ),
             )
@@ -59,8 +59,8 @@ class ClipServiceTests(unittest.TestCase):
             )
             self.assertEqual(plan.jobs[0].marker_ids, ("1", "2"))
             self.assertAlmostEqual(plan.jobs[0].start_seconds, 20.0)
-            self.assertAlmostEqual(plan.jobs[0].end_seconds, 48.0)
-            self.assertEqual(plan.jobs[0].duration_seconds, 28.0)
+            self.assertAlmostEqual(plan.jobs[0].end_seconds, 43.0)
+            self.assertEqual(plan.jobs[0].duration_seconds, 23.0)
 
     def test_rejects_negative_clip_settings(self):
         with tempfile.TemporaryDirectory() as temporary:
