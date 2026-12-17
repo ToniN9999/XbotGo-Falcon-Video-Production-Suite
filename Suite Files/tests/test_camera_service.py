@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,7 +44,7 @@ class FakeFalconEngine:
             "size": 6,
             "duration": 125.0,
             "match_id": 42,
-            "data_files": ["VID_20261217_101112_01_01.mark", "VID_20261217_101112_01_01.track"],
+            "data_files": [f"VID_{day}_101112_01_01.mark", f"VID_{day}_101112_01_01.track"],
         }
 
     @staticmethod
