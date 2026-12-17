@@ -117,6 +117,7 @@ class ConfigManager:
             self._data = copy.deepcopy(DEFAULT_CONFIG)
             self._loaded_schema = CURRENT_SCHEMA_VERSION
             self._migration_pending = False
+            self._preserve_invalid_file = False
             return self.snapshot()
 
         try:
