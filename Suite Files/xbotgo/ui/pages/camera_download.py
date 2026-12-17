@@ -187,13 +187,19 @@ class CameraDownloadPage(QWidget):
         self.open_folder_button.setIcon(self._icon("folder-open"))
         self.open_folder_button.clicked.connect(self.open_destination)
 
-        # Flag all controls for the post-theme sizing pass in SuiteWindow.
-        # Applying this after the application stylesheet is installed avoids
-        # the global QPushButton minimum-height rule overriding the compact size.
-        self.camera_buttons = []
-        for button in self.findChildren(QPushButton):
+        # Explicitly include action buttons: until added to the layouts below,
+        # they are not children and cannot be found by findChildren().
+        self.camera_buttons = [
+            browse_button,
+            self.search_button,
+            self.download_missing_button,
+            self.download_selected_button,
+            self.resume_button,
+            self.stop_button,
+            self.open_folder_button,
+        ]
+        for button in self.camera_buttons:
             button.setProperty("compactCameraButton", True)
-            self.camera_buttons.append(button)
 
         actions.addWidget(self.search_button)
         actions.addWidget(self.download_missing_button)
@@ -204,12 +210,12 @@ class CameraDownloadPage(QWidget):
         actions.addWidget(self.open_folder_button)
         root.addLayout(actions)
 
-        power_hint = QLabel(
+        self.power_hint = QLabel(
             "Connect the Falcon to a power source before switching it on so it can connect to your local Wi-Fi network."
         )
-        power_hint.setObjectName("cameraHint")
-        power_hint.setWordWrap(True)
-        root.addWidget(power_hint)
+        self.power_hint.setObjectName("cameraHint")
+        self.power_hint.setWordWrap(True)
+        root.addWidget(self.power_hint)
 
         table_card = QFrame()
         table_card.setObjectName("card")
