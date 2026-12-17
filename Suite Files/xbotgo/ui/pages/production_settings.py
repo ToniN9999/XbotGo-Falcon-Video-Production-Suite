@@ -89,7 +89,9 @@ class ProductionSettingsWidget(QWidget):
             grid.addWidget(control, row, 1)
         clip_layout.addLayout(grid)
         output_row = QHBoxLayout()
-        output_row.addWidget(QLabel("Output folder"))
+        self.highlight_output_label = QLabel("Output folder")
+        self.highlight_output_label.setObjectName("outputFolderLabel")
+        output_row.addWidget(self.highlight_output_label)
         self.highlight_output = QLineEdit()
         self.highlight_output.setPlaceholderText("Highlights Clips")
         output_row.addWidget(self.highlight_output, 1)
@@ -297,8 +299,9 @@ class ProductionSettingsWidget(QWidget):
             "use_gpu_encoding": self.gpu_encoding.isChecked(),
         }
         try:
-            self.config_manager.update_section("highlights", highlights)
-            self.config_manager.update_section("combined_highlights", combined)
+            self.config_manager.update_section("highlights", highlights, save=False)
+            self.config_manager.update_section("combined_highlights", combined, save=False)
+            self.config_manager.save()
         except OSError as exc:
             self.status_label.setText("Settings not saved")
             self.status_label.setToolTip(str(exc))
