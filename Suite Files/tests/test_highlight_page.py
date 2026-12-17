@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QFrame
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QPushButton
 
 from xbotgo.core.models import MarkerEvent, MarkerReviewResult
 from xbotgo.infrastructure.config_manager import ConfigManager
@@ -77,7 +77,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertFalse(page.play_button.icon().isNull())
                 self.assertFalse(page.generate_button.icon().isNull())
                 browse_buttons = [
-                    button for button in page.findChildren(__import__("PySide6.QtWidgets", fromlist=["QPushButton"]).QPushButton)
+                    button for button in page.findChildren(QPushButton)
                     if button.text() == "Browse"
                 ]
                 self.assertTrue(browse_buttons)
