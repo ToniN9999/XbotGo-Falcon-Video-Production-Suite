@@ -534,8 +534,8 @@ class HighlightGenerationPage(QWidget):
             settings_grid.addLayout(row)
         settings_layout.addLayout(settings_grid)
 
-        output_label = QLabel("Output folder")
-        settings_layout.addWidget(output_label)
+        self.output_label = QLabel("Output folder")
+        settings_layout.addWidget(self.output_label)
         output_row = QHBoxLayout()
         self.output_edit = QLineEdit()
         self.output_edit.setPlaceholderText("Highlights Clips")
