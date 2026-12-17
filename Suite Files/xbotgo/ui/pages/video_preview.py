@@ -116,6 +116,7 @@ class VideoPreviewPanel(QWidget):
         self.status_label.setText(f"Loading preview: {source.name}")
         self.player.setSource(QUrl.fromLocalFile(str(source)))
         self.play_pause_button.setEnabled(True)
+        self.position_slider.setEnabled(True)
         self.fullscreen_button.setEnabled(True)
 
     def toggle_play_pause(self) -> None:
