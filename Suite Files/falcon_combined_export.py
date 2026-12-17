@@ -316,16 +316,31 @@ def _video_encoder_args(encoder, preset, video_bitrate, maxrate, bufsize):
             "-b:v", f"{video_bitrate}k", "-maxrate", f"{maxrate}k",
             "-bufsize", f"{bufsize}k"]
 
-def _export_impl(clips_dir: Path, output: Path, settings: dict, progress=None, status=None):
+def _export_impl(
+    clips_dir: Path,
+    output: Path,
+    settings: dict,
+    progress=None,
+    status=None,
+    clip_paths=None,
+):
     clips_dir, output = Path(clips_dir), Path(output)
     working_output = output.with_name(output.stem + ".building" + output.suffix)
     working_thumbnail = working_output.with_suffix(".jpg")
     for stale in (working_output, working_thumbnail):
         try: stale.unlink()
         except OSError: pass
-    clips = sorted(clips_dir.glob("*.mp4"), key=lambda p: p.name.lower())
+    candidate_clips = (
+        [Path(item).expanduser().resolve() for item in clip_paths]
+        if clip_paths is not None
+        else list(clips_dir.glob("*.mp4"))
+    )
+    clips = sorted(
+        (path for path in candidate_clips if path.is_file() and path.suffix.lower() == ".mp4"),
+        key=lambda p: p.name.casefold(),
+    )
     if not clips:
-        raise ExportError(f"No highlight MP4 clips found in {clips_dir}")
+        raise ExportError(f"No valid highlight MP4 clips found in {clips_dir}")
     if not _tool_path("ffmpeg"):
         raise ExportError("ffmpeg not found. Install FFmpeg or place its bin folder in the suite tools directory.")
     if not _tool_path("ffprobe"):
@@ -583,6 +598,7 @@ def export(
     cancel_event=None,
     ffmpeg_path=None,
     ffprobe_path=None,
+    clip_paths=None,
 ):
     """Public export wrapper with cancellation and atomic output replacement."""
     output = Path(output)
@@ -592,7 +608,14 @@ def export(
     _CANCEL_CONTEXT.ffprobe_path = str(ffprobe_path) if ffprobe_path else None
     try:
         _check_cancelled()
-        return _export_impl(clips_dir, output, settings, progress=progress, status=status)
+        return _export_impl(
+            clips_dir,
+            output,
+            settings,
+            progress=progress,
+            status=status,
+            clip_paths=clip_paths,
+        )
     except Exception:
         for path in (working, working.with_suffix(".jpg")):
             try: path.unlink()
