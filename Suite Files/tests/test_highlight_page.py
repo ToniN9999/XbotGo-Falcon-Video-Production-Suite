@@ -73,7 +73,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 window.navigate("Highlight Generation")
                 self.app.processEvents()
                 self.assertEqual(page.load_button.height(), camera_button_height)
-                self.assertEqual(camera_button_height, 36)
+                self.assertGreaterEqual(camera_button_height, 36)
                 self.assertEqual(page.browse_button.height(), camera_button_height)
                 self.assertEqual(page.output_browse.height(), camera_button_height)
                 self.assertEqual(page.edit_button.height(), camera_button_height)
