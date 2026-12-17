@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QProcess
+from PySide6.QtCore import Qt, QProcess, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -163,7 +163,7 @@ class MarkerEditorDialog(QDialog):
         self.remove_button.setObjectName("secondaryButton")
         self.remove_button.setIcon(_qt_icon("trash-2", self))
         for button in (self.play_button, self.edit_button, self.add_button, self.remove_button):
-            button.setFixedHeight(32)
+            button.setFixedHeight(36)
             actions.addWidget(button)
         actions.addStretch(1)
         root.addLayout(actions)
@@ -183,7 +183,7 @@ class MarkerEditorDialog(QDialog):
         footer.addWidget(self.save_button)
         footer.addWidget(self.save_close_button)
         for button in (self.restore_button, self.save_button, self.save_close_button):
-            button.setFixedHeight(32)
+            button.setFixedHeight(36)
         root.addLayout(footer)
 
         self.play_button.clicked.connect(self._play_selected)
@@ -377,8 +377,14 @@ class HighlightGenerationPage(QWidget):
         self._plan: ClipPlan | None = None
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
+        self._loading_settings = True
         self._build_ui()
+        self._settings_save_timer = QTimer(self)
+        self._settings_save_timer.setSingleShot(True)
+        self._settings_save_timer.setInterval(400)
+        self._settings_save_timer.timeout.connect(self._save_automatic_settings)
         self._load_settings()
+        self._loading_settings = False
         self._set_sidecar_status(None)
 
         self.task_manager.task_changed.connect(self._on_task_changed)
@@ -413,7 +419,7 @@ class HighlightGenerationPage(QWidget):
         self.browse_button = QPushButton("Browse")
         self.browse_button.setObjectName("secondaryButton")
         self.browse_button.setIcon(self._icon("folder-open"))
-        self.browse_button.setFixedHeight(32)
+        self.browse_button.setFixedHeight(36)
         self.browse_button.clicked.connect(self._browse_source)
         source_row.addWidget(self.source_edit, 1)
         source_row.addWidget(self.browse_button)
@@ -456,7 +462,7 @@ class HighlightGenerationPage(QWidget):
             "Completed clip files are retained. Running again after Stop skips existing clips when Overwrite is off."
         )
         for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.stop_button):
-            button.setFixedHeight(32)
+            button.setFixedHeight(36)
             actions.addWidget(button)
         actions.addStretch(1)
         self.load_button.clicked.connect(self.load_markers)
@@ -499,7 +505,10 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.setColumnWidth(3, 95)
         self.plan_table.setColumnWidth(4, 112)
         self.plan_table.setColumnWidth(5, 100)
-        self.plan_table.setMinimumHeight(170)
+        self.plan_table.verticalHeader().setDefaultSectionSize(30)
+        header.setFixedHeight(36)
+        # Show ten planned clips at once; further clips scroll inside the table.
+        self.plan_table.setFixedHeight(36 + (10 * 30) + 4)
         self.plan_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.plan_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         plan_layout.addWidget(self.plan_table, 1)
@@ -515,6 +524,14 @@ class HighlightGenerationPage(QWidget):
         settings_title = QLabel("Clip settings")
         settings_title.setObjectName("cardTitle")
         settings_layout.addWidget(settings_title)
+        settings_info_row = QHBoxLayout()
+        settings_hint = QLabel("Settings are automatically saved when changed.")
+        settings_hint.setObjectName("muted")
+        self.settings_status_label = QLabel("Settings loaded")
+        self.settings_status_label.setObjectName("muted")
+        settings_info_row.addWidget(settings_hint, 1)
+        settings_info_row.addWidget(self.settings_status_label)
+        settings_layout.addLayout(settings_info_row)
 
         self.before_spin = self._number_setting(10, 600, 1)
         self.after_spin = self._number_setting(3, 600, 1)
@@ -541,7 +558,7 @@ class HighlightGenerationPage(QWidget):
         self.output_edit.setPlaceholderText("Highlights Clips")
         self.output_browse = QPushButton("Browse")
         self.output_browse.setObjectName("secondaryButton")
-        self.output_browse.setFixedHeight(32)
+        self.output_browse.setFixedHeight(36)
         self.output_browse.setIcon(self._icon("folder-open"))
         self.output_browse.clicked.connect(self._browse_output)
         output_row.addWidget(self.output_edit, 1)
@@ -560,10 +577,6 @@ class HighlightGenerationPage(QWidget):
         options_row.addWidget(self.require_track_check)
         options_row.addWidget(self.overwrite_check)
         settings_layout.addLayout(options_row)
-        self.save_settings_button = QPushButton("Save clip settings")
-        self.save_settings_button.setObjectName("secondaryButton")
-        self.save_settings_button.clicked.connect(lambda: self._save_settings(show_message=True))
-        settings_layout.addWidget(self.save_settings_button)
         main_row.addWidget(plan_card, 6)
         main_row.addWidget(settings_card, 4)
         root.addLayout(main_row, 1)
@@ -664,6 +677,8 @@ class HighlightGenerationPage(QWidget):
         }
 
     def _save_settings(self, *, show_message: bool) -> bool:
+        if hasattr(self, "_settings_save_timer"):
+            self._settings_save_timer.stop()
         values = self._current_settings()
         for key in ("before_seconds", "after_seconds", "highlight_merge_gap_seconds", "track_max_match_delta_seconds"):
             if float(values[key]) < 0:
@@ -672,16 +687,29 @@ class HighlightGenerationPage(QWidget):
         try:
             self.config_manager.update_section("highlights", values)
         except OSError as exc:
-            self.status_label.setText(f"Could not save clip settings: {exc}")
+            self.settings_status_label.setText("Settings not saved")
+            self.settings_status_label.setToolTip(str(exc))
+            self.logger.exception("Could not save Highlight Generation settings.")
             return False
+        self.settings_status_label.setText("Settings saved")
+        self.settings_status_label.setToolTip(str(self.config_manager.path))
         if show_message:
             self.status_label.setText("Clip settings saved.")
         return True
 
     def _settings_changed(self, *_args) -> None:
+        if self._loading_settings:
+            return
         self._plan = None
         self.plan_summary.setText("Settings changed. Preview the clip plan again before generating.")
+        self.settings_status_label.setText("Saving settings…")
+        self._settings_save_timer.start()
         self._update_actions()
+
+    def _save_automatic_settings(self) -> None:
+        if self._loading_settings or self._active_task_id:
+            return
+        self._save_settings(show_message=False)
 
     def _marker_validation_changed(self, *_args) -> None:
         self._settings_changed()
@@ -896,7 +924,7 @@ class HighlightGenerationPage(QWidget):
         self.play_button.setEnabled(not running and self._plan is not None)
         self.generate_button.setEnabled(not running and self._plan is not None)
         self.stop_button.setEnabled(running)
-        self.save_settings_button.setEnabled(not running)
+        self.settings_status_label.setEnabled(not running)
 
     def _update_actions(self) -> None:
         running = bool(self._active_task_id)
