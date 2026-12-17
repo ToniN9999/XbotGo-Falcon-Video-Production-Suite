@@ -27,7 +27,7 @@ python -c "import PySide6" >nul 2>nul
 if errorlevel 1 (
   echo PySide6 is required by the native V4 application.
   echo Install it from the suite root with:
-  echo python -m pip install -r ".\Suite Files\requirements.txt"
+  echo python -m pip install -r requirements.txt
   popd
   pause
   exit /b 1
