@@ -1,0 +1,42 @@
+"""Application composition root for native V4."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from xbotgo.infrastructure.config_manager import ConfigManager
+from xbotgo.infrastructure.logging_manager import LoggingManager
+from xbotgo.infrastructure.media_toolchain import MediaToolchain
+from xbotgo.workers.task_manager import TaskManager
+
+
+@dataclass
+class AppServices:
+    app_directory: Path
+    config: ConfigManager
+    logging: LoggingManager
+    media_tools: MediaToolchain
+    tasks: TaskManager
+
+
+def build_services(app_directory: str | Path | None = None) -> AppServices:
+    """Create application-wide services after QApplication has been created."""
+    app_dir = (
+        Path(app_directory).resolve()
+        if app_directory is not None
+        else Path(__file__).resolve().parents[1]
+    )
+    project_root = app_dir.parent
+
+    logging_manager = LoggingManager(app_dir / "logs")
+    logger = logging_manager.configure()
+
+    config = ConfigManager(project_root / "football_suite_config.json")
+    config.load()
+    for warning in config.warnings:
+        logger.warning(warning)
+
+    media_tools = MediaToolchain(app_dir)
+    tasks = TaskManager()
+    logger.info("XbotGO V4.2.0 application services initialised.")
+    return AppServices(app_dir, config, logging_manager, media_tools, tasks)
