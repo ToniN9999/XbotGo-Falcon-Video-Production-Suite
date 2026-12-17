@@ -303,8 +303,8 @@ def read_vdata_duration(path: Path) -> Optional[float]:
         return None
 
 
-def probe_video_duration(video_path: Path) -> float:
-    ffprobe = shutil.which("ffprobe")
+def probe_video_duration(video_path: Path, ffprobe_path: Optional[str | Path] = None) -> float:
+    ffprobe = str(ffprobe_path) if ffprobe_path is not None else shutil.which("ffprobe")
     if not ffprobe:
         raise FalconHighlightsError(
             "ffprobe was not found on PATH. Install FFmpeg and ensure its bin folder is on PATH."
@@ -472,7 +472,9 @@ def make_ffmpeg_command(
 
 
 def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run: bool,
-        progress_callback=None, log_callback=None, cancel_event=None) -> int:
+        progress_callback=None, log_callback=None, cancel_event=None,
+        ffmpeg_path: Optional[str | Path] = None,
+        ffprobe_path: Optional[str | Path] = None) -> int:
     def emit(message, level="INFO"):
         text=str(message)
         if callable(log_callback):
@@ -541,7 +543,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
 
     vdata_duration = read_vdata_duration(sidecars["vdata"])
     try:
-        video_duration = probe_video_duration(input_video)
+        video_duration = probe_video_duration(input_video, ffprobe_path=ffprobe_path)
         duration_source = "ffprobe"
     except FalconHighlightsError:
         if vdata_duration is None:
@@ -594,7 +596,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
         emit("\nDry run only; no clips were created.")
         return 0
 
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = str(ffmpeg_path) if ffmpeg_path is not None else shutil.which("ffmpeg")
     if not ffmpeg:
         raise FalconHighlightsError(
             "ffmpeg was not found on PATH. Install FFmpeg and ensure its bin folder is on PATH."
