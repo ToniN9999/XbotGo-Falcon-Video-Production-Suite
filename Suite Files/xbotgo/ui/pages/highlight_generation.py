@@ -315,22 +315,24 @@ class MarkerEditorDialog(QDialog):
             show_themed_message(self, "Could not play preview", str(exc), kind="warning")
 
     def _restore_original(self) -> None:
-        answer = QMessageBox.question(
+        confirmed = ask_themed_question(
             self,
             "Restore original markers",
-            "This will delete the saved modified .mark.edits.json file, discard any unsaved edits in this dialog, "
-            "and reload the original Falcon .mark file. This cannot be undone. Continue?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Cancel,
+            "This will delete the saved modified .mark.edits.json file and discard any unsaved edits in this dialog. "
+            "The original Falcon .mark file will be reloaded. This cannot be undone. Continue?",
+            accept_text="Restore original",
+            reject_text="Cancel",
+            kind="warning",
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if not confirmed:
             return
         try:
             self.review = self.marker_service.restore_original(self.review.source_video)
             self.markers = list(self.review.markers)
+            self._has_unsaved_changes = False
             self._populate()
         except Exception as exc:
-            QMessageBox.critical(self, "Could not restore original markers", str(exc))
+            show_themed_message(self, "Could not restore original markers", str(exc), kind="error")
 
     def _save(self, *, close_after: bool) -> None:
         try:
