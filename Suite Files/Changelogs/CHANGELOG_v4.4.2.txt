@@ -1,0 +1,26 @@
+# V4.4.2
+
+## Highlight Generation layout
+- Standardised action and Browse buttons at 36 px, matching the taller Camera Download Browse button.
+- Increased the planned clips table to show ten rows before scrolling.
+- Enabled page scrolling on Highlight Generation only when the display cannot fit the taller layout; Camera Download remains page-scroll-free.
+
+## Clip settings
+- Removed the manual Save clip settings button.
+- Added the “Settings are automatically saved when changed” hint and status indicator.
+- Added a 400 ms debounce for text/spin/checkbox changes so typing a path does not write the config file on every keystroke.
+- Flushes a pending settings save when leaving the page.
+
+## Console and FFmpeg
+- Added a console-output option to the Falcon highlights engine.
+- The V4 ClipService disables console fallback output; messages continue through the application log callback.
+- Uses Windows CREATE_NO_WINDOW for FFmpeg child processes to avoid a separate console window.
+
+## Tests
+- Tests the 36 px Browse/action-button standard.
+- Tests the ten-row planned clips area and its scroll policy.
+- Tests that changed settings are automatically persisted and the manual Save button is removed.
+- Tests that V4 clip generation disables console output and routes messages through the application log.
+
+## Version
+- Updated the package, VERSION.txt, Windows launcher, startup log and Highlight Generation milestone to V4.4.2.
