@@ -502,8 +502,13 @@ class SuiteWindow(QMainWindow):
             #noticeCard {{ background: {colors['accent_soft']}; border: 1px solid {colors['border']}; border-radius: 12px; }}
             QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 9px 13px; font-weight: 600; }}
             QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
-            QComboBox, QPlainTextEdit {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 8px; }}
+            QComboBox, QPlainTextEdit, QLineEdit, QSpinBox, QTableWidget {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 7px; padding: 7px; }}
             QComboBox QAbstractItemView {{ background: {colors['surface']}; color: {colors['text']}; border: 1px solid {colors['border']}; selection-background-color: {colors['accent']}; selection-color: white; }}
+            QTableWidget {{ gridline-color: {colors['border']}; alternate-background-color: {colors['surface']}; selection-background-color: {colors['accent_soft']}; selection-color: {colors['text']}; }}
+            QHeaderView::section {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 0; border-bottom: 1px solid {colors['border']}; padding: 7px; font-weight: 700; }}
+            QProgressBar {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 5px; text-align: center; min-height: 14px; }}
+            QProgressBar::chunk {{ background: {colors['accent']}; border-radius: 4px; }}
+            QCheckBox {{ spacing: 7px; color: {colors['text']}; }}
             #statusBar {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 8px; }}
             #logText {{ font-family: Consolas; font-size: 9pt; }}
             QScrollArea {{ border: none; background: transparent; }}
