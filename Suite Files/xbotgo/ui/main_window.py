@@ -297,13 +297,13 @@ class SuiteWindow(QMainWindow):
         cards = QHBoxLayout()
         cards.setSpacing(14)
         for title, description, glyph in [
-            ("Camera Download", "Import Falcon recordings and their marker/track sidecar files.", "download"),
+            ("Camera Download", "Search Falcon recordings and download video plus marker/track sidecars.", "download"),
             ("Highlight Generation", "Review marker events and generate individual clips.", "scissors"),
             ("Full Match Generation", "Export a complete recording using the selected quality profile.", "file-video"),
         ]:
             card = Card(title, description, glyph)
             target = MILESTONES[title][0]
-            label = QLabel(f"Available in {target}")
+            label = QLabel("Native Qt page available" if title == "Camera Download" and self.camera_service is not None else f"Available in {target}")
             label.setObjectName("milestoneLabel")
             card.layout().addWidget(label)
             cards.addWidget(card, 1)
@@ -412,7 +412,7 @@ class SuiteWindow(QMainWindow):
         self._section_title(about, APP_NAME, "A native Qt match-production application for XbotGo Falcon workflows.")
         about.addWidget(Card(
             "Application version",
-            f"V{__version__} · Architecture foundation milestone. Production features are being migrated in stages.",
+            f"V{__version__} · Camera Download milestone. Other production features are being migrated in stages.",
             "info",
         ))
         about.addWidget(Card(
