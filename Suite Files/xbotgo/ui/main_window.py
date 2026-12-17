@@ -50,7 +50,7 @@ DARK = {
 
 MILESTONES = {
     "Camera Download": ("V4.3.6", "Native camera discovery, recording list, download, resume and sidecar transfer."),
-    "Highlight Generation": ("V4.4.1", "Marker review and editing, clip planning and individual clip generation."),
+    "Highlight Generation": ("V4.4.2", "Marker review and editing, clip planning and individual clip generation."),
     "Full Match Generation": ("V4.5.0", "Native Full Match export, quality profiles, audio, graphics and encoder selection."),
     "Thumbnail Frame Picker": ("V4.7.0", "Background frame probing, preview and JPG output."),
 }
