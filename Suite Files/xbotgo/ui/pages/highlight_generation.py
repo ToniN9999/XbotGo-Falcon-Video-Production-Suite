@@ -279,8 +279,8 @@ class MarkerEditorDialog(QDialog):
         answer = QMessageBox.question(
             self,
             "Restore original markers",
-            "This will delete the saved modified .mark.edits.json file and reload the original Falcon .mark file. "
-            "This cannot be undone. Continue?",
+            "This will delete the saved modified .mark.edits.json file, discard any unsaved edits in this dialog, "
+            "and reload the original Falcon .mark file. This cannot be undone. Continue?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )
@@ -671,6 +671,8 @@ class HighlightGenerationPage(QWidget):
         if not video.is_file() or video.suffix.lower() != ".mp4":
             QMessageBox.warning(self, "Invalid recording", "Select an existing Falcon MP4 recording.")
             return
+        if not self._save_settings(show_message=False):
+            return
         self._plan = None
         self._populate_plan(None)
         self.current_progress.setValue(0)
@@ -888,9 +890,10 @@ class HighlightGenerationPage(QWidget):
             self._plan = None
             self._set_sidecar_status(result)
             self._populate_plan(None)
-            self.status_label.setText(
-                f"Loaded {len(result.markers)} marker(s) from {result.marker_file.parent}."
-            )
+            message = f"Loaded {len(result.markers)} marker(s) from {result.marker_file.parent}."
+            if result.warnings:
+                message += " " + " ".join(result.warnings)
+            self.status_label.setText(message)
             return
         if isinstance(result, ClipPlan):
             self._plan = result
