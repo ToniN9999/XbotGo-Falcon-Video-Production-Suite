@@ -9,6 +9,7 @@ from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.infrastructure.media_toolchain import MediaToolchain
 from xbotgo.services.camera_service import CameraService
 from xbotgo.services.clip_service import ClipService
+from xbotgo.services.combined_highlights_service import CombinedHighlightsService
 from xbotgo.services.marker_service import MarkerService
 from xbotgo.workers.task_manager import TaskManager
 
@@ -23,6 +24,7 @@ class AppServices:
     camera: CameraService
     markers: MarkerService
     clips: ClipService
+    combined_highlights: CombinedHighlightsService
 
 
 def build_services(app_directory: str | Path | None = None) -> AppServices:
@@ -47,5 +49,11 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
     camera = CameraService(config.path, logger.getChild("camera"))
     markers = MarkerService(config.path, media_tools, logger.getChild("markers"))
     clips = ClipService(config.path, media_tools, logger.getChild("clips"))
-    logger.info("XbotGO V4.4.3 application services initialised.")
-    return AppServices(app_dir, config, logging_manager, media_tools, tasks, camera, markers, clips)
+    combined_highlights = CombinedHighlightsService(
+        config.path, media_tools, logger=logger.getChild("combined-highlights")
+    )
+    logger.info("XbotGO V4.5.0 application services initialised.")
+    return AppServices(
+        app_dir, config, logging_manager, media_tools, tasks,
+        camera, markers, clips, combined_highlights,
+    )
