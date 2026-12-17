@@ -34,6 +34,8 @@ class LucideIconTests(unittest.TestCase):
             "Create highlight clips": "scissors",
             "Export Full Match": "file-video",
             "Preview selected frame": "circle-play",
+            "Play selected preview": "circle-play",
+            "Clear display": "trash-2",
             "Open video": "play",
             "Open output folder": "folder-open",
             "Save Full Match settings": "save",
