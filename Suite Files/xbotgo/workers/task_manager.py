@@ -5,7 +5,7 @@ import time
 import uuid
 from dataclasses import replace
 from datetime import datetime
-from threading import RLock
+from threading import Event, RLock
 from typing import Any, Callable
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
@@ -23,13 +23,41 @@ class _WorkerSignals(QObject):
     failed = Signal(str, str)
     cancelled = Signal(str)
     finished = Signal(str)
+    prompt_requested = Signal(str, object)
+
+
+class UserPrompt:
+    """A worker-thread request that the Qt UI must answer on the main thread."""
+
+    def __init__(self, title: str, message: str, default_answer: bool = False) -> None:
+        self.title = title
+        self.message = message
+        self.default_answer = bool(default_answer)
+        self.answer: bool | None = None
+        self._answered = Event()
+
+    def resolve(self, answer: bool) -> None:
+        self.answer = bool(answer)
+        self._answered.set()
 
 
 class _TaskReporter:
-    def __init__(self, task_id: str, signals: _WorkerSignals) -> None:
+    def __init__(
+        self, task_id: str, signals: _WorkerSignals, token: CancellationToken
+    ) -> None:
         self.task_id = task_id
         self.signals = signals
+        self.token = token
         self._started = time.monotonic()
+
+    def ask_user(self, title: str, message: str, *, default_answer: bool = False) -> bool:
+        """Pause this worker for a user decision without touching Qt widgets."""
+        prompt = UserPrompt(title, message, default_answer)
+        self.signals.prompt_requested.emit(self.task_id, prompt)
+        while not prompt._answered.wait(0.15):
+            self.token.raise_if_cancelled()
+        self.token.raise_if_cancelled()
+        return bool(prompt.answer)
 
     def progress(
         self,
@@ -74,7 +102,7 @@ class _TaskRunnable(QRunnable):
 
     def run(self) -> None:
         self.signals.started.emit(self.task_id)
-        reporter = _TaskReporter(self.task_id, self.signals)
+        reporter = _TaskReporter(self.task_id, self.signals, self.token)
         try:
             self.token.raise_if_cancelled()
             result = self.function(self.token, reporter)
@@ -101,6 +129,7 @@ class TaskManager(QObject):
     task_log = Signal(str, str, str)
     result_ready = Signal(str, object)
     task_failed = Signal(str, str)
+    prompt_requested = Signal(str, object)
 
     def __init__(self, parent: QObject | None = None, max_threads: int = 4) -> None:
         super().__init__(parent)
@@ -147,6 +176,7 @@ class TaskManager(QObject):
             worker.signals.failed.connect(self._on_failed)
             worker.signals.cancelled.connect(self._on_cancelled)
             worker.signals.finished.connect(self._on_finished)
+            worker.signals.prompt_requested.connect(self._on_prompt_requested)
             self._snapshots[task_id] = snapshot
             self._tokens[task_id] = token
             self._workers[task_id] = worker
@@ -212,6 +242,9 @@ class TaskManager(QObject):
 
     def _on_log(self, task_id: str, level: str, message: str) -> None:
         self.task_log.emit(task_id, level, message)
+
+    def _on_prompt_requested(self, task_id: str, prompt: UserPrompt) -> None:
+        self.prompt_requested.emit(task_id, prompt)
 
     def _on_succeeded(self, task_id: str, result: Any) -> None:
         self._replace_snapshot(task_id, state=TaskState.SUCCEEDED, result=result, error=None)
