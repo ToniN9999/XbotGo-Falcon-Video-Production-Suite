@@ -1,5 +1,5 @@
 @echo off
-rem XbotGO V4.3.4 launcher: start the native Qt application.
+rem XbotGO V4.3.5 launcher: start the native Qt application.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 
@@ -33,7 +33,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Starting XbotGO Football Match Production Suite V4.3.4...
+echo Starting XbotGO Football Match Production Suite V4.3.5...
 python main.py
 set "APP_EXIT=%ERRORLEVEL%"
 popd
