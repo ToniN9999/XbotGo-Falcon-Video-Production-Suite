@@ -3,7 +3,8 @@ from __future__ import annotations
 import time
 import unittest
 
-from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
+from PySide6.QtCore import QEventLoop, QTimer
+from PySide6.QtWidgets import QApplication
 
 from xbotgo.core.errors import ActiveTaskConflict
 from xbotgo.core.models import TaskState
@@ -13,7 +14,7 @@ from xbotgo.workers.task_manager import TaskManager
 class TaskManagerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QCoreApplication.instance() or QCoreApplication([])
+        cls.app = QApplication.instance() or QApplication([])
 
     def _wait_for_terminal(self, manager: TaskManager, task_id: str) -> None:
         loop = QEventLoop()
