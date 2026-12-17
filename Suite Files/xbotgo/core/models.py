@@ -40,18 +40,50 @@ class Recording:
 
 
 @dataclass(frozen=True)
-class MarkerEvent:
-    marker_id: str
-    marker_type: str
-    timestamp_seconds: float
-
-
-@dataclass(frozen=True)
 class TrackMatch:
     frame: int
     fps: float
     track_clock: str
     delta_seconds: float
+
+
+@dataclass(frozen=True)
+class MarkerEvent:
+    marker_id: str
+    marker_type: str
+    timestamp_seconds: float
+    track_match: TrackMatch | None = None
+
+
+@dataclass(frozen=True)
+class MarkerReviewResult:
+    source_video: Path
+    duration_seconds: float
+    marker_file: Path
+    track_file: Path
+    edits_file: Path
+    using_edited_markers: bool
+    markers: tuple[MarkerEvent, ...]
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ClipPlan:
+    source_video: Path
+    output_directory: Path
+    duration_seconds: float
+    source_marker_count: int
+    merged_marker_count: int
+    jobs: tuple["ClipJob", ...]
+
+
+@dataclass(frozen=True)
+class ClipGenerationResult:
+    output_directory: Path
+    manifest_path: Path
+    clip_count: int
+    source_marker_count: int
+    merged_marker_count: int
 
 
 @dataclass(frozen=True)
