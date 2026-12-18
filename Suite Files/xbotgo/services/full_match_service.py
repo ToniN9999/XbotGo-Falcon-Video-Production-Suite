@@ -9,6 +9,7 @@ import falcon_full_match_export as full_match_engine
 
 from xbotgo.core.errors import TaskCancelled, ValidationError
 from xbotgo.core.models import FullMatchExportResult, FullMatchPreflight
+from xbotgo.core.output_paths import match_output_path
 
 
 class FullMatchService:
@@ -30,14 +31,21 @@ class FullMatchService:
             raise ValidationError("Select either the Home or Away match profile.")
 
         settings = self.config_manager.section("full_match")
-        profiles = settings.pop("profiles", {})
+        general_settings = self.config_manager.section("combined_highlights")
+        profiles = general_settings.get("profiles", {})
         profiles = profiles if isinstance(profiles, dict) else {}
         profile = profiles.get(selected, {})
         profile = profile if isinstance(profile, dict) else {}
 
+        # Full Match and Combined Highlights share the Home/Away graphics
+        # configured in Settings → General.
         for key in self.PROFILE_ASSETS:
             settings[key] = str(profile.get(key, "") or "").strip()
         return settings
+
+    def output_path(self, source_video: str | Path, match_name: str | None = None) -> Path:
+        """Return the standard Full Match destination within the match folder."""
+        return match_output_path(source_video, "Full Match", match_name)
 
     def prepare_source(self, source_video: str | Path, venue: str, cancel, report) -> FullMatchPreflight:
         """Probe the source and validate the selected graphics/audio profile."""
