@@ -12,6 +12,7 @@
 - Style Settings tabs light blue in Dark mode and white in Light mode.
 - Standardise larger page/section/card headings to Title Case.
 - Keep the Full Match export engine and independent task/service architecture unchanged; extend regression tests for shared naming, config migration, shared graphics, cross-page name synchronisation and paired layouts.
+- Windows CI passed: Python compilation and all 136 unit/Qt smoke tests.
 
 ## V4.6.0 — Native Full Match Generation
 
