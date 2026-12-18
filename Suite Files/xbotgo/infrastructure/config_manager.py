@@ -74,7 +74,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "full_match": {
         "source_video": "",
-        "output_video": "",
         "audio_mode": "none",
         "music_file": "",
         "music_volume": 0.35,
