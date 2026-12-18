@@ -1040,13 +1040,22 @@ class HighlightGenerationPage(QWidget):
                     if progress.current_elapsed_seconds is not None
                     else progress.elapsed_seconds
                 )
-                self.current_elapsed_label.setText(f"Elapsed {_clock_text(current_elapsed)}")
+                current_remaining = (
+                    f" · Remaining {_clock_text(progress.current_remaining_seconds)}"
+                    if progress.current_remaining_seconds is not None
+                    else " · Remaining estimating"
+                )
+                self.current_elapsed_label.setText(
+                    f"Elapsed {_clock_text(current_elapsed)}{current_remaining}"
+                )
                 elapsed = _clock_text(progress.elapsed_seconds)
-                remaining = (
+                overall_remaining = (
                     f" · Remaining {_clock_text(progress.remaining_seconds)}"
                     if progress.remaining_seconds is not None else " · Remaining estimating"
                 )
-                self.overall_elapsed_label.setText(f"Elapsed {elapsed}{remaining}")
+                self.overall_elapsed_label.setText(
+                    f"Elapsed {elapsed}{overall_remaining}"
+                )
         if snapshot.state == TaskState.CANCELLING:
             self.stop_button.setEnabled(False)
             self.status_label.setText("Cancellation requested. Waiting for the current FFmpeg operation to stop.")
