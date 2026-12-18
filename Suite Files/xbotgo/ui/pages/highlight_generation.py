@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QDialog,
     QFileDialog,
     QFrame,
@@ -460,19 +461,28 @@ class HighlightGenerationPage(QWidget):
         root.addWidget(source_card)
 
         actions = QHBoxLayout()
-        self.load_button = QPushButton("Load / validate markers")
+        self.venue_home_button = QPushButton("Home")
+        self.venue_away_button = QPushButton("Away")
+        for venue_button in (self.venue_home_button, self.venue_away_button):
+            venue_button.setCheckable(True)
+            venue_button.setObjectName("venueButton")
+            venue_button.setFixedHeight(36)
+        self.venue_home_button.clicked.connect(lambda: self._set_highlight_venue("home"))
+        self.venue_away_button.clicked.connect(lambda: self._set_highlight_venue("away"))
+        self._sync_highlight_venue_buttons()
+        self.load_button = QPushButton("Load / Validate Markers")
         self.load_button.setObjectName("secondaryButton")
         self.load_button.setIcon(self._icon("refresh-cw"))
-        self.edit_button = QPushButton("Edit marker points")
+        self.edit_button = QPushButton("Edit Marker Points")
         self.edit_button.setObjectName("secondaryButton")
         self.edit_button.setIcon(self._icon("pencil"))
-        self.preview_button = QPushButton("Preview clip plan")
+        self.preview_button = QPushButton("Preview Clip Plan")
         self.preview_button.setObjectName("secondaryButton")
         self.preview_button.setIcon(self._icon("list-video"))
-        self.play_button = QPushButton("Play selected preview")
+        self.play_button = QPushButton("Play Selected Preview")
         self.play_button.setObjectName("secondaryButton")
         self.play_button.setIcon(self._icon("circle-play"))
-        self.generate_button = QPushButton("Generate clips")
+        self.generate_button = QPushButton("Generate Clips")
         self.generate_button.setObjectName("primaryButton")
         self.generate_button.setIcon(self._icon("scissors"))
         self.combined_button = QPushButton("Create Combined Highlights")
@@ -488,6 +498,8 @@ class HighlightGenerationPage(QWidget):
         self.generate_button.setToolTip(
             "Completed clip files are retained. Running again after Stop skips existing clips when Overwrite is off."
         )
+        actions.addWidget(self.venue_home_button)
+        actions.addWidget(self.venue_away_button)
         for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.combined_button, self.stop_button):
             button.setProperty("compactCameraButton", True)
             button.setFixedHeight(36)
@@ -552,14 +564,21 @@ class HighlightGenerationPage(QWidget):
         preview_layout = QVBoxLayout(preview_card)
         preview_layout.setContentsMargins(14, 12, 14, 12)
         preview_layout.setSpacing(8)
-        preview_title = QLabel("Video preview")
+        preview_heading = QHBoxLayout()
+        preview_title = QLabel("Video Preview")
         preview_title.setObjectName("cardTitle")
-        preview_layout.addWidget(preview_title)
+        preview_heading.addWidget(preview_title)
+        preview_heading.addStretch(1)
+        self.always_fullscreen_check = QCheckBox("Always Play Full Screen")
+        self.always_fullscreen_check.setToolTip("Automatically open fullscreen when Play or Play Selected Preview is pressed.")
+        preview_heading.addWidget(self.always_fullscreen_check)
+        preview_layout.addLayout(preview_heading)
         preview_description = QLabel("Select a planned clip and play it here. Use full screen for a larger view.")
         preview_description.setObjectName("muted")
         preview_description.setWordWrap(True)
         preview_layout.addWidget(preview_description)
         self.preview_panel = VideoPreviewPanel(preview_card)
+        self.always_fullscreen_check.toggled.connect(self.preview_panel.set_always_fullscreen)
         self.preview_panel.setMinimumWidth(240)
         preview_layout.addWidget(self.preview_panel, 1)
         main_row.addWidget(plan_card, 6)
@@ -615,6 +634,21 @@ class HighlightGenerationPage(QWidget):
 
     def _icon(self, name: str):
         return _qt_icon(name, self)
+
+    def _sync_highlight_venue_buttons(self) -> None:
+        self.venue_home_button.setChecked(self._active_venue == "home")
+        self.venue_away_button.setChecked(self._active_venue == "away")
+
+    def _set_highlight_venue(self, venue: str) -> None:
+        selected = str(venue).casefold()
+        if selected not in {"home", "away"}:
+            return
+        self._active_venue = selected
+        workflow = self.config_manager.section("workflow")
+        workflow["venue"] = selected
+        self.config_manager.update_section("workflow", workflow)
+        self._sync_highlight_venue_buttons()
+        self.active_profile_label.setText(f"Active profile: {selected.title()}")
 
     def _load_source(self) -> None:
         workflow = self.config_manager.section("workflow")
