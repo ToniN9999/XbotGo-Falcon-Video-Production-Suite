@@ -174,7 +174,7 @@ class FullMatchGenerationPage(QWidget):
 
         profile_card, profile_layout = self._card(
             "Active Full Match Profile",
-            "Full Match uses the Home/Away Highlight Intro, Squad Intro and Outro files configured in Settings → General. Export quality and audio options remain in Settings → Full Match.",
+            "Full Match uses the selected venue's Full Match Intro, then the shared Squad Intro, the source recording and the shared Outro. Configure the Full Match Intro in Settings → Full Match and the shared graphics in Settings → General.",
         )
         self.profile_status = QLabel()
         self.profile_status.setObjectName("muted")
@@ -352,19 +352,22 @@ class FullMatchGenerationPage(QWidget):
 
     def _active_profile_summary(self) -> str:
         full_match = self.config_manager.section("full_match")
+        full_profiles = full_match.get("profiles", {})
+        full_profiles = full_profiles if isinstance(full_profiles, dict) else {}
+        full_profile = full_profiles.get(self._active_venue, {})
+        full_profile = full_profile if isinstance(full_profile, dict) else {}
         general = self.config_manager.section("combined_highlights")
         profiles = general.get("profiles", {})
         profiles = profiles if isinstance(profiles, dict) else {}
         profile = profiles.get(self._active_venue, {})
         profile = profile if isinstance(profile, dict) else {}
         labels = (
-            ("Highlight Intro", "intro_1"),
-            ("Squad Intro", "intro_2"),
-            ("Outro", "outro"),
+            ("Full Match Intro", str(full_profile.get("intro_1", "") or "").strip()),
+            ("Squad Intro", str(profile.get("intro_2", "") or "").strip()),
+            ("Outro", str(profile.get("outro", "") or "").strip()),
         )
         parts = []
-        for label, key in labels:
-            path = str(profile.get(key, "") or "").strip()
+        for label, path in labels:
             parts.append(f"{label}: {Path(path).name if path else 'Not configured'}")
         export_mode = str(full_match.get("export_mode", "youtube_optimised")).replace("_", " ").title()
         audio_mode = str(full_match.get("audio_mode", "none")).replace("_", " ").title()
