@@ -77,6 +77,12 @@ class FullMatchGenerationPage(QWidget):
     def showEvent(self, event) -> None:
         super().showEvent(event)
         QTimer.singleShot(0, self._sync_action_button_heights)
+        QTimer.singleShot(0, self._sync_top_card_heights)
+
+    def _sync_top_card_heights(self) -> None:
+        height = max(self.source_card.sizeHint().height(), self.destination_card.sizeHint().height())
+        self.source_card.setMinimumHeight(height)
+        self.destination_card.setMinimumHeight(height)
 
     def _icon(self, name: str):
         return _qt_icon(name, self)
