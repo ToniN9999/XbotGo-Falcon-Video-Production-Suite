@@ -156,7 +156,7 @@ Earlier v2 entries below describe the stable v2 development history.
 - Replace the scrolling Settings page with General and Highlights tabs.
 - Add separate Home/Away Highlight Intro and Full Match Intro profile fields, retaining Outro profiles.
 - Align Intro and Outro profile controls consistently.
-- Keep FFmpeg/FFprobe child-process stdout and stderr captured by the export worker; verify any remaining console output against the actual launch/runtime output before suppressing it.
+- Redirect Python stdout/stderr into the application log so unexpected worker or library output appears in the Logs page rather than PowerShell; FFmpeg/FFprobe child-process streams remain captured by the export workers.
 
  index
 
