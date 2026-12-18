@@ -13,7 +13,7 @@ from typing import Any
 
 from xbotgo.core.errors import ConfigurationError
 
-CURRENT_SCHEMA_VERSION = 1
+CURRENT_SCHEMA_VERSION = 2
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "schema_version": CURRENT_SCHEMA_VERSION,
@@ -54,9 +54,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "home": {"intro_1": "", "intro_2": "", "outro": ""},
             "away": {"intro_1": "", "intro_2": "", "outro": ""},
         },
-        "intro_1": "",
-        "intro_2": "",
-        "outro": "",
         "music_file": "",
         "music_enabled": False,
         "music_volume": 0.35,
@@ -73,9 +70,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "full_match": {
         "source_video": "",
-        "intro_1": "",
-        "intro_2": "",
-        "outro": "",
+        "profiles": {
+            "home": {"intro_1": "", "intro_2": "", "outro": ""},
+            "away": {"intro_1": "", "intro_2": "", "outro": ""},
+        },
         "audio_mode": "none",
         "music_file": "",
         "music_volume": 0.35,
@@ -98,6 +96,84 @@ def _merge_defaults(defaults: dict[str, Any], existing: dict[str, Any]) -> dict[
         else:
             merged[key] = copy.deepcopy(value)
     return merged
+
+
+def _migrate_legacy_profiles(raw: dict[str, Any]) -> dict[str, Any]:
+    """Move graphics into their owning export section and remove obsolete duplicates."""
+    data = copy.deepcopy(raw)
+    workflow = data.get("workflow", {})
+    active_venue = str(
+        workflow.get("venue", "home") if isinstance(workflow, dict) else "home"
+    ).casefold()
+    if active_venue not in {"home", "away"}:
+        active_venue = "home"
+
+    combined = data.get("combined_highlights", {})
+    if not isinstance(combined, dict):
+        combined = {}
+    combined_profiles = combined.get("profiles", {})
+    if not isinstance(combined_profiles, dict):
+        combined_profiles = {}
+    combined_profiles = copy.deepcopy(combined_profiles)
+
+    full_match = data.get("full_match", {})
+    if not isinstance(full_match, dict):
+        full_match = {}
+    full_profiles = full_match.get("profiles", {})
+    if not isinstance(full_profiles, dict):
+        full_profiles = {}
+    full_profiles = copy.deepcopy(full_profiles)
+
+    for venue in ("home", "away"):
+        combined_profile = combined_profiles.get(venue, {})
+        if not isinstance(combined_profile, dict):
+            combined_profile = {}
+        combined_profile = copy.deepcopy(combined_profile)
+
+        full_profile = full_profiles.get(venue, {})
+        if not isinstance(full_profile, dict):
+            full_profile = {}
+        full_profile = copy.deepcopy(full_profile)
+
+        # V4.5.1 stored Full Match Intro alongside Combined Highlights graphics.
+        full_match_intro = str(combined_profile.pop("full_match_intro", "") or "").strip()
+        if full_match_intro:
+            full_profile["intro_1"] = full_match_intro
+
+        combined_profiles[venue] = combined_profile
+        full_profiles[venue] = full_profile
+
+    # Older configurations held one Full Match graphics set. Associate it with
+    # the currently selected venue before removing the ambiguous flat keys.
+    legacy_full_match = {
+        key: str(full_match.get(key, "") or "").strip()
+        for key in ("intro_1", "intro_2", "outro")
+    }
+    active_profile = full_profiles.get(active_venue, {})
+    for key, value in legacy_full_match.items():
+        if value and not str(active_profile.get(key, "") or "").strip():
+            active_profile[key] = value
+    full_profiles[active_venue] = active_profile
+    for key in ("intro_1", "intro_2", "outro"):
+        full_match.pop(key, None)
+
+    # Import any remaining V3 shared Combined Highlights paths into both
+    # venue profiles, but do not overwrite a venue-specific path.
+    for key in ("intro_1", "intro_2", "outro"):
+        legacy_value = str(combined.get(key, "") or "").strip()
+        if legacy_value:
+            for venue in ("home", "away"):
+                profile = combined_profiles.get(venue, {})
+                if not str(profile.get(key, "") or "").strip():
+                    profile[key] = legacy_value
+                combined_profiles[venue] = profile
+        combined.pop(key, None)
+
+    combined["profiles"] = combined_profiles
+    full_match["profiles"] = full_profiles
+    data["combined_highlights"] = combined
+    data["full_match"] = full_match
+    return data
 
 
 class ConfigManager:
@@ -160,6 +236,7 @@ class ConfigManager:
         self._loaded_schema = stored_schema
         self._migration_pending = stored_schema < CURRENT_SCHEMA_VERSION
         if self._migration_pending:
+            raw = _migrate_legacy_profiles(raw)
             raw["schema_version"] = CURRENT_SCHEMA_VERSION
         self._data = _merge_defaults(DEFAULT_CONFIG, raw)
         if self._data.get("ui_theme") not in ("Light", "Dark"):
