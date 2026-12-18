@@ -89,6 +89,10 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.generate_button.height(), camera_button_height)
                 self.assertEqual(page.combined_button.height(), camera_button_height)
                 self.assertEqual(page.plan_table.height(), 280)
+                self.assertEqual(page.source_card.height(), page.destination_card.height())
+                self.assertEqual(page.source_card.width(), page.plan_card.width())
+                self.assertEqual(page.destination_card.width(), page.preview_card.width())
+                self.assertIn("Highlights - Match Name.mp4", page.destination_preview.text())
                 self.assertFalse(hasattr(page, "save_settings_button"))
                 self.assertTrue(hasattr(page, "preview_panel"))
                 self.assertTrue(hasattr(page, "always_fullscreen_check"))
@@ -124,17 +128,16 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(settings.tabs.tabText(0), "General")
                 self.assertEqual(settings.tabs.tabText(1), "Highlights")
                 self.assertEqual(settings.tabs.tabText(2), "Full Match")
-                self.assertEqual(settings.findChildren(QLabel)[0].text(), "Application Colour") if False else None
-                self.assertIn("intro_1", settings.full_match_profile_edits["home"])
-                self.assertIn("outro", settings.full_match_profile_edits["away"])
+                self.assertFalse(hasattr(settings, "full_match_profile_edits"))
                 hints = [label.text() for label in settings.findChildren(QLabel)]
                 self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
                 self.assertEqual(settings.before_spin.value(), 12)
-                settings.profile_edits["home"]["intro_1"].setText("home-highlight.mp4")
-                settings.full_match_profile_edits["home"]["intro_1"].setText("home-full-match.mp4")
-                settings.full_match_profile_edits["home"]["intro_2"].setText("home-squad.mp4")
-                settings.full_match_profile_edits["home"]["outro"].setText("home-full-outro.mp4")
-                settings.full_match_profile_edits["away"]["intro_1"].setText("away-full-match.mp4")
+                settings.profile_edits["home"]["intro_1"].setText("home-general-intro.mp4")
+                settings.profile_edits["home"]["intro_2"].setText("home-general-squad.mp4")
+                settings.profile_edits["home"]["outro"].setText("home-general-outro.mp4")
+                settings.profile_edits["away"]["intro_1"].setText("away-general-intro.mp4")
+                settings.profile_edits["away"]["intro_2"].setText("away-general-squad.mp4")
+                settings.profile_edits["away"]["outro"].setText("away-general-outro.mp4")
                 settings.full_match_export_mode.setCurrentIndex(
                     settings.full_match_export_mode.findData("original")
                 )
@@ -146,24 +149,13 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(config.section("highlights")["before_seconds"], 13)
                 self.assertEqual(
                     config.section("combined_highlights")["profiles"]["home"]["intro_1"],
-                    "home-highlight.mp4",
+                    "home-general-intro.mp4",
                 )
                 self.assertNotIn(
                     "full_match_intro",
                     config.section("combined_highlights")["profiles"]["home"],
                 )
-                self.assertEqual(
-                    config.section("full_match")["profiles"]["home"]["intro_1"],
-                    "home-full-match.mp4",
-                )
-                self.assertEqual(
-                    config.section("full_match")["profiles"]["home"]["intro_2"],
-                    "home-squad.mp4",
-                )
-                self.assertEqual(
-                    config.section("full_match")["profiles"]["home"]["outro"],
-                    "home-full-outro.mp4",
-                )
+                self.assertNotIn("profiles", config.section("full_match"))
                 self.assertEqual(config.section("full_match")["export_mode"], "original")
                 self.assertEqual(config.section("full_match")["audio_mode"], "original")
                 self.assertTrue(settings_saved)
@@ -174,13 +166,25 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(settings.full_match_music_browse.isEnabled())
                 settings.flush_pending_save()
                 self.assertEqual(
-                    config.section("full_match")["profiles"]["away"]["intro_1"],
-                    "away-full-match.mp4",
+                    config.section("combined_highlights")["profiles"]["away"]["intro_1"],
+                    "away-general-intro.mp4",
+                )
+                self.assertEqual(
+                    config.section("combined_highlights")["profiles"]["away"]["intro_2"],
+                    "away-general-squad.mp4",
+                )
+                self.assertEqual(
+                    config.section("combined_highlights")["profiles"]["away"]["outro"],
+                    "away-general-outro.mp4",
                 )
                 self.assertEqual(settings.status_label.text(), "Settings saved")
                 self.assertIsNotNone(settings.findChild(QLabel, "outputFolderLabel"))
                 self.assertIn("QCheckBox::indicator", window.styleSheet())
                 self.assertIn("checkbox_check.svg", window.styleSheet())
+                self.assertIn("QTabBar::tab", window.styleSheet())
+                self.assertIn("background: #ffffff", window.styleSheet())
+                self.assertIn("Start Production", [label.text() for label in window.findChildren(QLabel)])
+                self.assertIn("Migration Order", [label.text() for label in window.findChildren(QLabel)])
                 window.set_active_venue("away")
                 self.assertEqual(config.section("workflow")["venue"], "away")
                 self.assertEqual(page._active_venue, "away")
