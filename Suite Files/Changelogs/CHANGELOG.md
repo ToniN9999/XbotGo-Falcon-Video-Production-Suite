@@ -1,5 +1,15 @@
 # Release history
 
+## V4.5.8 — Match master cyan hue and saturation
+
+- Improve the V4.5.7 branding pass after visual review showed that hue-only normalisation did not make the cyan accents look sufficiently consistent.
+- Extract both median hue and median saturation from the GO lettering of the bottom full logo.
+- Apply the master hue and saturation to visible cyan/teal accents throughout all eight PNG/ICO branding assets.
+- Preserve each selected pixel's brightness/value and alpha so gradients, glow, highlights, shadows and transparency remain.
+- Exclude low-value navy shadows and non-cyan artwork from the transformation.
+- Keep branding normalisation in the asset-preparation workflow; no runtime recolouring is introduced.
+- Extend tests to verify matching master saturation as well as hue, while preserving per-pixel brightness, alpha and untouched non-cyan pixels.
+
 ## V4.5.7 — Unified cyan across all branding artwork
 
 - Use the GO lettering in `XbotGO_About_Logo.png` as the master XbotGO cyan hue (measured from the source artwork at 180.71° HSV).
