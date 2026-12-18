@@ -33,8 +33,8 @@ The top wordmark and bottom full logo artwork were not changed in V4.5.3. Their 
 
 ## Validation
 
-Regression tests have been added for both migration columns, Mini Player theming and clip playback boundaries, and Combined Export phase-specific ETA. The Windows compile, unit and Qt smoke-test workflow must complete successfully before this revision is handed back for local acceptance.
+**Windows CI passed:** Python compilation succeeded and all **107 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. This includes the migration-column layout, Mini Player theme and selected-clip boundary, Combined Export phase-specific ETA, configuration migration and automatic clip-completion tests.
 
-Manual target-PC testing is still required for actual Falcon HEVC playback, Mini Player behaviour with the user's recording, real Combined Highlights export timing and the normal Windows launcher.
+This is automated validation using isolated fixtures; it is not a substitute for testing on the target PC. Manual acceptance is still required for actual Falcon HEVC playback, Mini Player behaviour with the user's recording, real Combined Highlights export timing and the normal Windows launcher.
 
 V3.0.3 on `main` remains unchanged as the stable production fallback.
