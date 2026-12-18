@@ -432,7 +432,7 @@ class SuiteWindow(QMainWindow):
         notice_layout.setContentsMargins(18, 14, 18, 14)
         notice_title = QLabel("Production availability")
         notice_title.setObjectName("cardTitle")
-        notice_body = QLabel("Camera Download, Highlight Generation and Full Match Generation are available in native V4 for testing. Keep V3.0.3 as the stable production fallback until native V4 passes match-day acceptance tests.")
+        notice_body = QLabel("Camera Download, Highlight Generation, Combined Highlights and Full Match Generation have native Qt pages for testing. Keep V3.0.3 as the stable production fallback until V4 passes match-day acceptance tests.")
         notice_body.setObjectName("muted")
         notice_body.setWordWrap(True)
         notice_layout.addWidget(notice_title)
