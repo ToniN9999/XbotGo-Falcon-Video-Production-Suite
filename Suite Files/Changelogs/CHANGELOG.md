@@ -1,5 +1,16 @@
 # Release history
 
+## V4.6.2 — Separate Full Match Intro and compact Destination layout
+
+- Restore separate Home and Away **Full Match Intro** selectors in Settings → Full Match.
+- Keep **Highlight Intro** separate in Settings → General. Keep the Home/Away Squad Intro and Outro in General and share those assets with Full Match.
+- Build the Full Match segment list in this exact order: Full Match Intro → Squad Intro → source recording → Outro. The existing Full Match export engine receives the Full Match Intro as its first intro segment, not the Highlight Intro.
+- Increase configuration to schema 4. Restore existing per-venue Full Match Intro paths directly from schema-1/schema-2 settings. For schema-3 V4.6.1 settings, recover the original Full Match Intro paths from the automatic `.pre-v3-*.bak` file when available, and reverse the Highlight Intro overwrite where the backup confirms the old General value was blank.
+- Reduce Source Recording and Destination card height on both Highlight Generation and Full Match, using compact V4.6.0-style spacing to avoid unnecessary vertical scrolling.
+- Move the Match Name label to the left of a shorter input in both Destination cards.
+- Align Video, Thumbnail and Folder preview values in a shared three-column grid so their colons line up vertically.
+- Extend tests for schema-4 migration and backup recovery, separate Full Match Intro storage, export graphics order, compact top-card heights and aligned Destination layouts.
+
 ## V4.6.1 — Shared match destinations and Full Match settings refinement
 
 - Remove the duplicate Home/Away graphics editors from the Full Match Settings tab. Full Match now uses the same Highlight Intro, Squad Intro and Outro paths configured on General.
