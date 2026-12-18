@@ -1,10 +1,10 @@
-# XbotGO Football Match Production Suite — V4.5.3
+# XbotGO Football Match Production Suite — V4.5.4
 
 This folder contains the native Qt V4 application, its production services, tests, tools and documentation. **V3.0.3 on `main` remains the stable production baseline** while native V4 continues through staged testing on `v4-development`.
 
-## V4.5.3 scope
+## V4.5.4 scope
 
-V4.5.3 is a maintenance revision of Highlight Generation, Combined Highlights and the Match Workflow dashboard. It does not start the V4.6 Full Match implementation.
+V4.5.4 is a maintenance revision of Highlight Generation, Combined Highlights and the Match Workflow dashboard. It does not start the V4.6 Full Match implementation.
 
 - Native Camera Download and Highlight Generation.
 - Marker and track validation, marker editing and a planned-clips table that populates after marker loading.
@@ -14,6 +14,9 @@ V4.5.3 is a maintenance revision of Highlight Generation, Combined Highlights an
 - General and Highlights Settings tabs with separate Home/Away highlight graphics and Full Match Intro configuration.
 - Mini Player uses the application theme and stops selected-clip playback at its planned end, while retaining the full-recording timeline for manual source review.
 - Combined Export ETA is based on the active rendering phase rather than the preceding clip-generation time.
+- The Video Preview fullscreen and Mini Player options are saved in the configuration and restored on startup.
+- Top-bar remaining time reports the current clip/export stage; bottom-bar remaining time reports the complete workflow.
+- Cyan in the top wordmark and bottom logo is normalised to one shared XbotGO brand hue while retaining brightness shading.
 - Both Match Workflow migration columns use identical compact spacing and top alignment.
 - Task cancellation, stage progress and per-clip elapsed timing.
 
@@ -35,7 +38,7 @@ The exporter uses only files that match the selected recording's plan and manife
 
 ## Configuration
 
-V4.5.3 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
+V4.5.4 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
 
 The user-specific `football_suite_config.json` remains beside the launcher. Keep it when updating the application.
 
@@ -45,7 +48,7 @@ The current reported Falcon video-download throughput is approximately **45–60
 
 ## Launcher and diagnostics
 
-The Windows launcher identifies itself as V4.5.3. When `pythonw.exe` is available it starts the Qt GUI without opening a PowerShell console. Python output and Qt native messages are routed to the application log; expected FFmpeg child-process output is captured by the production services.
+The Windows launcher identifies itself as V4.5.4. When `pythonw.exe` is available it starts the Qt GUI without opening a PowerShell console. Python output and Qt native messages are routed to the application log; expected FFmpeg child-process output is captured by the production services.
 
 ## Validation status
 
