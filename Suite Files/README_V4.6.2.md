@@ -37,6 +37,10 @@ Match Name now appears to the left of a shorter input field. The output preview 
 
 ## Validation
 
-V4.6.2 Windows CI validation is pending. The run covers Python compilation, schema-4 migration and backup recovery, Full Match graphics configuration and sequence, compact card dimensions, aligned Destination previews and the existing regression suite.
+**Windows CI passed:** Python compilation succeeded and all **138 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1.
 
-Real Falcon HEVC/NVENC export still requires acceptance on the target PC. V3.0.3 remains the stable production fallback until real match exports pass.
+The suite covers schema-4 migration, recovery of per-venue and legacy flat Full Match Intro paths from schema-3 backups, Home/Away Full Match Intro separation from Highlight Intro, shared Squad Intro/Outro migration, output naming, cross-page Match Name synchronisation, compact card heights, aligned Destination grids, Settings themes and the existing V4.5.x/V4.6.x regressions.
+
+[View the successful V4.6.2 Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50320946017)
+
+Automated tests use synthetic fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until real match exports pass on the target PC.
