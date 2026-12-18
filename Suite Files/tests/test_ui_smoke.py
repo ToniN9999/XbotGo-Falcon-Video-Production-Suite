@@ -4,14 +4,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
-from PySide6.QtGui import QImage
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
-from xbotgo.ui.main_window import SuiteWindow, _normalise_brand_cyan
+from xbotgo.ui.main_window import SuiteWindow, _asset_pixmap
 from xbotgo.application import _LogStream
 
 
@@ -75,18 +74,19 @@ class QtShellSmokeTests(unittest.TestCase):
             (20, "Final status"),
         ])
 
-    def test_wordmark_and_footer_logo_cyan_share_one_brand_hue(self) -> None:
-        image = QImage(2, 1, QImage.Format.Format_ARGB32)
-        image.setPixelColor(0, 0, QColor("#00C4F5"))
-        image.setPixelColor(1, 0, QColor("#00E8C8"))
+    def test_branding_assets_are_loaded_without_recolouring(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "logo-test.png"
+            image = QImage(2, 1, QImage.Format.Format_ARGB32)
+            original_colours = (QColor("#00C4F5"), QColor("#00E8C8"))
+            image.setPixelColor(0, 0, original_colours[0])
+            image.setPixelColor(1, 0, original_colours[1])
+            self.assertTrue(image.save(str(path)))
 
-        normalised = _normalise_brand_cyan(image)
-        first = normalised.pixelColor(0, 0)
-        second = normalised.pixelColor(1, 0)
-
-        target = QColor("#00D6E8")
-        self.assertEqual(first.rgb(), target.rgb())
-        self.assertEqual(second.rgb(), target.rgb())
+            pixmap = _asset_pixmap(path, QSize(2, 1))
+            rendered = pixmap.toImage()
+            self.assertEqual(rendered.pixelColor(0, 0).rgb(), original_colours[0].rgb())
+            self.assertEqual(rendered.pixelColor(1, 0).rgb(), original_colours[1].rgb())
 
     def test_theme_preference_is_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
