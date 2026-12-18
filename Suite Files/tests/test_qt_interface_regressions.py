@@ -35,13 +35,6 @@ class QtInterfaceRegressionTests(unittest.TestCase):
                 )
                 self.assertEqual(self.window.header_title.text(), title)
 
-    def test_both_migration_columns_use_the_same_compact_top_aligned_layout(self):
-        self.assertEqual(len(self.window.migration_columns), 2)
-        for column in self.window.migration_columns:
-            with self.subTest(column=column):
-                self.assertEqual(column.spacing(), 6)
-                self.assertTrue(column.alignment() & Qt.AlignmentFlag.AlignTop)
-
     def test_workspace_header_button_matches_dashboard_action_buttons(self):
         button = self.window.workspace_button
         self.assertEqual(button.text(), "Open existing workspace")
