@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import logging
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -60,7 +60,7 @@ class ProductionSettingsWidget(QWidget):
         control.setRange(0, maximum)
         control.setDecimals(decimals)
         control.setSingleStep(step)
-        control.setFixedWidth(125)
+        control.setFixedWidth(145)
         control.setValue(value)
         return control
 
@@ -82,12 +82,14 @@ class ProductionSettingsWidget(QWidget):
         root.addWidget(self.tabs)
 
         clip_card, clip_layout = self._card(
-            "Individual clip settings",
+            "Individual Clips",
             "These options control the clips created from Falcon markers. Changes are saved automatically.",
         )
         grid = QGridLayout()
         grid.setHorizontalSpacing(14)
         grid.setVerticalSpacing(8)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnMinimumWidth(1, 145)
         self.before_spin = self._number(10, 600, 1)
         self.after_spin = self._number(3, 600, 1)
         self.merge_spin = self._number(8, 600, 1)
@@ -99,7 +101,7 @@ class ProductionSettingsWidget(QWidget):
             ("Track tolerance (seconds)", self.track_spin),
         )):
             grid.addWidget(QLabel(label), row, 0)
-            grid.addWidget(control, row, 1)
+            grid.addWidget(control, row, 1, Qt.AlignmentFlag.AlignRight)
         clip_layout.addLayout(grid)
         output_row = QHBoxLayout()
         self.highlight_output_label = QLabel("Output folder")
@@ -110,6 +112,7 @@ class ProductionSettingsWidget(QWidget):
         output_row.addWidget(self.highlight_output, 1)
         self.highlight_browse = QPushButton("Browse")
         self.highlight_browse.setObjectName("secondaryButton")
+        self.highlight_browse.setFixedWidth(92)
         self.highlight_browse.clicked.connect(self._browse_highlight_output)
         output_row.addWidget(self.highlight_browse)
         clip_layout.addLayout(output_row)
@@ -164,12 +167,14 @@ class ProductionSettingsWidget(QWidget):
         self.general_layout.addWidget(profiles_card)
 
         export_card, export_layout = self._card(
-            "Combined Highlights export settings",
+            "Combined Export",
             "These settings are applied when Create Combined Highlights is clicked. Changes are saved automatically.",
         )
         export_grid = QGridLayout()
         export_grid.setHorizontalSpacing(14)
         export_grid.setVerticalSpacing(8)
+        export_grid.setColumnStretch(0, 1)
+        export_grid.setColumnMinimumWidth(1, 145)
         self.transition = QComboBox()
         self.transition.addItems([
             "Cross dissolve", "Fade through black", "Slide left",
@@ -180,6 +185,7 @@ class ProductionSettingsWidget(QWidget):
         self.music_fade = self._number(5, 600, 1)
         self.thumbnail_time = self._number(1.1, 3600, 2, 0.1)
         self.video_bitrate = self._number(27500, 100000, 0, 500)
+        self.transition.setFixedWidth(145)
         for row, (label, control) in enumerate((
             ("Transition type", self.transition),
             ("Transition duration (seconds)", self.transition_seconds),
@@ -189,15 +195,18 @@ class ProductionSettingsWidget(QWidget):
             ("Target H.264 video bitrate (kbps)", self.video_bitrate),
         )):
             export_grid.addWidget(QLabel(label), row, 0)
-            export_grid.addWidget(control, row, 1)
+            export_grid.addWidget(control, row, 1, Qt.AlignmentFlag.AlignRight)
         export_layout.addLayout(export_grid)
         music_row = QHBoxLayout()
         self.music_file = QLineEdit()
         self.music_file.setPlaceholderText("Optional background music MP3")
         music_browse = QPushButton("Browse")
         music_browse.setObjectName("secondaryButton")
+        music_browse.setFixedWidth(92)
+        music_label = QLabel("Background music")
+        music_label.setFixedWidth(125)
         music_browse.clicked.connect(self._browse_music)
-        music_row.addWidget(QLabel("Background music"))
+        music_row.addWidget(music_label)
         music_row.addWidget(self.music_file, 1)
         music_row.addWidget(music_browse)
         export_layout.addLayout(music_row)
@@ -246,7 +255,7 @@ class ProductionSettingsWidget(QWidget):
     def _load(self) -> None:
         highlights = self.config_manager.section("highlights")
         combined = self.config_manager.section("combined_highlights")
-        workflow = self.config_manager.section("workflow")
+        full_match = self.config_manager.section("full_match")
         self.before_spin.setValue(float(highlights.get("before_seconds", 10)))
         self.after_spin.setValue(float(highlights.get("after_seconds", 3)))
         self.merge_spin.setValue(float(highlights.get("highlight_merge_gap_seconds", 8)))
@@ -258,12 +267,17 @@ class ProductionSettingsWidget(QWidget):
 
         profiles = combined.get("profiles", {})
         profiles = profiles if isinstance(profiles, dict) else {}
+        full_profiles = full_match.get("profiles", {})
+        full_profiles = full_profiles if isinstance(full_profiles, dict) else {}
         for venue in ("home", "away"):
-            profile = profiles.get(venue, {})
-            profile = profile if isinstance(profile, dict) else {}
-            for key in ("intro_1", "intro_2", "full_match_intro", "outro"):
-                legacy_value = combined.get(key, "") if key != "full_match_intro" else ""
-                self.profile_edits[venue][key].setText(str(profile.get(key) or legacy_value or ""))
+            combined_profile = profiles.get(venue, {})
+            combined_profile = combined_profile if isinstance(combined_profile, dict) else {}
+            full_profile = full_profiles.get(venue, {})
+            full_profile = full_profile if isinstance(full_profile, dict) else {}
+            self.profile_edits[venue]["intro_1"].setText(str(combined_profile.get("intro_1", "") or ""))
+            self.profile_edits[venue]["intro_2"].setText(str(combined_profile.get("intro_2", "") or ""))
+            self.profile_edits[venue]["outro"].setText(str(combined_profile.get("outro", "") or ""))
+            self.profile_edits[venue]["full_match_intro"].setText(str(full_profile.get("intro_1", "") or ""))
 
         self.transition.setCurrentText(str(combined.get("transition", "Cross dissolve")))
         self.transition_seconds.setValue(float(combined.get("transition_seconds", 0.5)))
@@ -299,16 +313,25 @@ class ProductionSettingsWidget(QWidget):
         if not 0 <= transition_seconds <= 3 or not 5000 <= bitrate <= 100000:
             self.status_label.setText("Invalid setting")
             return
+        combined_profiles = {
+            venue: {
+                key: self.profile_edits[venue][key].text().strip()
+                for key in ("intro_1", "intro_2", "outro")
+            }
+            for venue in ("home", "away")
+        }
+        existing_full_match = self.config_manager.section("full_match")
+        full_match_profiles = existing_full_match.get("profiles", {})
+        full_match_profiles = full_match_profiles if isinstance(full_match_profiles, dict) else {}
+        full_match_profiles = {
+            venue: dict(full_match_profiles.get(venue, {}))
+            for venue in ("home", "away")
+        }
+        for venue in ("home", "away"):
+            full_match_profiles[venue]["intro_1"] = self.profile_edits[venue]["full_match_intro"].text().strip()
+
         combined = {
-            # Retire the old shared paths after importing them into the two profiles.
-            # This also lets a user intentionally clear an individual profile field.
-            "intro_1": "",
-            "intro_2": "",
-            "outro": "",
-            "profiles": {
-                venue: {key: edit.text().strip() for key, edit in fields.items()}
-                for venue, fields in self.profile_edits.items()
-            },
+            "profiles": combined_profiles,
             "transition": self.transition.currentText(),
             "transition_seconds": transition_seconds,
             "music_volume": self.music_volume.value(),
@@ -324,6 +347,9 @@ class ProductionSettingsWidget(QWidget):
         try:
             self.config_manager.update_section("highlights", highlights, save=False)
             self.config_manager.update_section("combined_highlights", combined, save=False)
+            self.config_manager.update_section(
+                "full_match", {"profiles": full_match_profiles}, save=False
+            )
             self.config_manager.save()
         except OSError as exc:
             self.status_label.setText("Settings not saved")
