@@ -52,7 +52,7 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
     combined_highlights = CombinedHighlightsService(
         config, media_tools, logger=logger.getChild("combined-highlights")
     )
-    logger.info("XbotGO V4.5.1 application services initialised.")
+    logger.info("XbotGO V4.5.2 application services initialised.")
     return AppServices(
         app_dir, config, logging_manager, media_tools, tasks,
         camera, markers, clips, combined_highlights,
