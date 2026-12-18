@@ -146,6 +146,15 @@ Earlier v2 entries below describe the stable v2 development history.
 
 # Changelog
 
+## V4.5.3 — Mini Player, timing and workflow layout refinements
+
+- Make the right-hand Match Workflow migration column use the same compact vertical spacing and top alignment as the left column.
+- Apply the active Light/Dark application background palette to the Mini Player window.
+- Keep selected-clip playback bounded by its planned start/end when using Mini Player. The player stops at the clip end but retains the full-recording timeline and absolute source time; manually seeking switches to unrestricted source review for marker editing.
+- Calculate Combined Export remaining time using progress and elapsed time from the active export phase, instead of extrapolating from the total workflow time spent on clip generation.
+- Record the updated user-reported Falcon download throughput reference of approximately 45–60 MB/s after XbotGo's recent speed improvements; this is not a guaranteed application throughput.
+- Add regression coverage for both migration columns, Mini Player theme and clip boundary behaviour, and phase-specific Combined Export ETA.
+
 ## V4.5.2 — Highlight workflow reliability and mini-player
 
 - Correct the launcher version and start the native Qt application with `pythonw.exe` when available, avoiding a PowerShell console window for normal GUI launches.
