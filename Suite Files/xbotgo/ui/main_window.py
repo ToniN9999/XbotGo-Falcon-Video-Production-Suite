@@ -544,6 +544,7 @@ class SuiteWindow(QMainWindow):
                 thumbnail_page = ThumbnailFramePickerPage(
                     self.thumbnail_service,
                     self.task_manager,
+                    self.config_manager,
                     logger=self.logging_manager.get_logger("thumbnail"),
                 )
                 self.thumbnail_page = thumbnail_page
