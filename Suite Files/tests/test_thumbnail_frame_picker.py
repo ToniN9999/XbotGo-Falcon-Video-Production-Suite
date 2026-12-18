@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
@@ -26,6 +27,81 @@ class ThumbnailServiceValidationTests(unittest.TestCase):
             text_file.write_bytes(b"fixture")
             with self.assertRaises(Exception):
                 ThumbnailService._validate_source(text_file)
+
+
+    def test_probe_preview_and_jpg_generation_use_media_toolchain(self):
+        class FakeTools:
+            def require(self, name):
+                return Path(name)
+
+        class FakeCancel:
+            def raise_if_cancelled(self):
+                return None
+
+        class FakeReport:
+            def __init__(self):
+                self.updates = []
+
+            def progress(self, *args, **kwargs):
+                self.updates.append((args, kwargs))
+
+            def log(self, *args, **kwargs):
+                return None
+
+        class FakeProcess:
+            def __init__(self, stdout=""):
+                self.stdout_value = stdout
+                self.returncode = 0
+
+            def poll(self):
+                return self.returncode
+
+            def communicate(self, timeout=None):
+                return self.stdout_value, ""
+
+            def wait(self, timeout=None):
+                return self.returncode
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "match.mp4"
+            source.write_bytes(b"video fixture")
+            commands = []
+
+            def spawn(command, **kwargs):
+                commands.append(command)
+                if command[0] == "ffprobe":
+                    return FakeProcess(
+                        '{"format":{"duration":"120.5"},"streams":'
+                        '[{"codec_type":"video","width":1920,"height":1080}]}'
+                    )
+                Path(command[-1]).write_bytes(b"image fixture")
+                return FakeProcess()
+
+            service = ThumbnailService(FakeTools())
+            cancel = FakeCancel()
+            report = FakeReport()
+            with patch("xbotgo.services.thumbnail_service.subprocess.Popen", side_effect=spawn):
+                info = service.probe_source(source, cancel, report)
+                self.assertEqual(info["duration"], 120.5)
+                self.assertEqual((info["width"], info["height"]), (1920, 1080))
+
+                preview_one = service.preview_frame(source, 1.1, 120.5, cancel, report)
+                preview_two = service.preview_frame(source, 2.2, 120.5, cancel, report)
+                self.assertEqual(preview_one, b"image fixture")
+                self.assertEqual(preview_two, b"image fixture")
+                preview_paths = [Path(command[-1]) for command in commands if command[0] == "ffmpeg" and command[-1].endswith(".png")]
+                self.assertEqual(len(preview_paths), 2)
+                self.assertNotEqual(preview_paths[0], preview_paths[1])
+                self.assertFalse(preview_paths[0].exists())
+                self.assertFalse(preview_paths[1].exists())
+
+                output = service.save_frame(source, 3.25, 120.5, cancel, report)
+                self.assertEqual(output, source.with_suffix(".jpg"))
+                self.assertEqual(output.read_bytes(), b"image fixture")
+                self.assertIn("-q:v", commands[-1])
+                self.assertEqual(commands[-1][commands[-1].index("-q:v") + 1], "2")
+                self.assertFalse(any(".tmp-" in str(path) for path in root.glob("*.jpg")))
 
     def test_frame_time_must_be_inside_video_duration(self):
         self.assertEqual(ThumbnailService._validate_time(1.125, 10.0), 1.125)
