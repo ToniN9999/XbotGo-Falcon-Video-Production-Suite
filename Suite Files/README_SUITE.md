@@ -65,7 +65,9 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-V4.6.0 previously passed Python compilation and 128 Windows unit/Qt smoke tests. **V4.6.1 Windows CI is running** against the shared Match Name flow, General graphics reuse, schema 3 migration, destination layouts, Settings tab theme and heading case, plus the existing V4.5.x and V4.6.0 regression suite.
+**V4.6.1 Windows CI passed:** Python compilation succeeded and all **136 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests cover output naming and sanitisation, cross-page Match Name synchronisation, Home/Away graphics reuse, schema 3 migration, paired destination layouts, Settings tab themes and heading case, plus the Full Match and V4.5.x regression tests.
+
+[View the successful Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50313785609)
 
 Automated tests use synthetic media fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until those real match exports pass on the target PC.
 
