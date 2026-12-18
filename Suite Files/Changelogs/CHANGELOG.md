@@ -1,5 +1,14 @@
 # Release history
 
+## V4.6.5 — Progress estimates and venue selection
+
+- Correct Full Match overall remaining-time reporting to use the active export stage estimate. The overall ETA no longer extrapolates from the workflow percentage while the single export stage is running.
+- Prevent Combined Highlights overall remaining time from being shorter than the active stage's remaining time when both estimates are available.
+- Lock Home/Away venue selection while Full Match generation or any Highlight Generation task is active; restore selection when the task finishes, fails or is cancelled.
+- Rename **Create Combined Highlights** to **Generate Combined Highlights** and update the stop/resume guidance.
+- Clarify that Full Match source/profile validation is performed automatically when generation starts.
+- Preserve the existing video encoding/export pipeline and quality settings.
+
 ## V4.6.4 — Full Match workflow and Windows process polish
 
 - Fold source/profile validation into **Generate Full Match**. The source and selected Home/Away profile are validated immediately before export in the same cancellable task; the separate Validate Source action is removed.
