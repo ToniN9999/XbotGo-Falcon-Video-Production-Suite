@@ -230,8 +230,15 @@ class FullMatchService:
         def on_status(message: str) -> None:
             report.progress(None, "Full Match export", str(message))
 
-        def on_log(level: str, message: str) -> None:
-            report.log(level, message)
+        def on_log(*args) -> None:
+            """Accept both the legacy one-argument engine logger and level/message callbacks."""
+            if len(args) == 1:
+                level, message = "INFO", args[0]
+            elif len(args) >= 2:
+                level, message = args[0], args[1]
+            else:
+                return
+            report.log(str(level).upper(), str(message))
 
         self.logger.info(
             "Starting Full Match export: source=%s output=%s venue=%s",
@@ -252,6 +259,18 @@ class FullMatchService:
         except getattr(self.engine, "FullMatchExportCancelled", RuntimeError) as exc:
             if cancel.is_set():
                 raise TaskCancelled(str(exc)) from exc
+            self.logger.exception(
+                "Full Match export engine failed: source=%s output=%s venue=%s",
+                source, output, prepared.venue,
+            )
+            report.log("ERROR", f"Full Match export failed: {type(exc).__name__}: {exc}")
+            raise
+        except Exception as exc:
+            self.logger.exception(
+                "Full Match export failed: source=%s output=%s venue=%s",
+                source, output, prepared.venue,
+            )
+            report.log("ERROR", f"Full Match export failed: {type(exc).__name__}: {exc}")
             raise
 
         cancel.raise_if_cancelled()
