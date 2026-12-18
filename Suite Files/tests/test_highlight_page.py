@@ -87,6 +87,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(hasattr(page, "preview_panel"))
                 self.assertTrue(hasattr(page, "always_fullscreen_check"))
                 self.assertTrue(hasattr(page, "mini_player_check"))
+                self.assertIn("Remaining", page.current_elapsed_label.text())
+                self.assertIn("Remaining", page.overall_elapsed_label.text())
                 self.assertFalse(page.mini_player_check.isChecked())
                 self.assertFalse(hasattr(page, "active_profile_label"))
                 page.always_fullscreen_check.setChecked(True)
