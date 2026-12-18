@@ -50,13 +50,14 @@ class QtShellSmokeTests(unittest.TestCase):
 
         logger = FakeLogger()
         stream = _LogStream(logger, 20)
-        stream.write("FFmpeg progress 25%\\n")
+        stream.write("FFmpeg progress 25%\n")
         stream.write("Final status")
         stream.flush()
         self.assertEqual(logger.entries, [
             (20, "FFmpeg progress 25%"),
             (20, "Final status"),
         ])
+
     def test_theme_preference_is_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
