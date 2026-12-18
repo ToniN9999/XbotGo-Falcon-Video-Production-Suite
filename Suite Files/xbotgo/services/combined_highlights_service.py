@@ -12,6 +12,7 @@ import falcon_highlights as highlights_engine
 
 from xbotgo.core.errors import TaskCancelled, ValidationError
 from xbotgo.core.models import CombinedWorkflowPlan, CombinedWorkflowResult, ExportResult
+from xbotgo.core.output_paths import match_output_path
 
 
 class _ProgressPhase:
@@ -141,10 +142,9 @@ class CombinedHighlightsService:
         setting = Path(str(highlight_settings.get("output_folder", "Highlights Clips"))).expanduser()
         return (setting if setting.is_absolute() else video.parent / setting).resolve()
 
-    def output_path(self, source_video: str | Path) -> Path:
-        video = Path(source_video).expanduser().resolve()
-        match_root = video.parent.parent if video.parent.name.casefold() == "raw files" else video.parent
-        return match_root / f"Highlights - {video.stem}.mp4"
+    def output_path(self, source_video: str | Path, match_name: str | None = None) -> Path:
+        """Return the named Combined Highlights destination within the match folder."""
+        return match_output_path(source_video, "Highlights", match_name)
 
     def available_clips(self, source_video: str | Path) -> tuple[Path, ...]:
         """Return valid clips recorded in this source MP4's manifest, never arbitrary MP4s."""
@@ -252,6 +252,7 @@ class CombinedHighlightsService:
         report,
         *,
         prepared: CombinedWorkflowPlan | None = None,
+        match_name: str | None = None,
     ) -> CombinedWorkflowResult:
         """Ensure the selected recording has every planned clip, then combine it."""
         video = Path(source_video).expanduser().resolve()
@@ -326,6 +327,7 @@ class CombinedHighlightsService:
             cancel,
             export_report,
             clip_paths=verified,
+            match_name=match_name,
         )
         return CombinedWorkflowResult(
             review=review,
@@ -342,6 +344,7 @@ class CombinedHighlightsService:
         report,
         *,
         clip_paths: tuple[Path, ...] | None = None,
+        match_name: str | None = None,
     ) -> ExportResult:
         video = Path(source_video).expanduser().resolve()
         if video.suffix.casefold() != ".mp4" or not video.is_file():
@@ -359,7 +362,7 @@ class CombinedHighlightsService:
         settings = self.resolved_settings(venue)
         ffmpeg = self.media_tools.require("ffmpeg")
         ffprobe = self.media_tools.require("ffprobe")
-        output = self.output_path(video)
+        output = self.output_path(video, match_name)
 
         for key, label in (("intro_1", "Match intro"), ("intro_2", "Squad intro"), ("outro", "Outro")):
             raw = str(settings.get(key, "")).strip()
