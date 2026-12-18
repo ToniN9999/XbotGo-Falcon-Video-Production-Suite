@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import logging
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -24,6 +24,8 @@ from PySide6.QtWidgets import (
 
 class ProductionSettingsWidget(QWidget):
     """Keep production options out of the Highlight Generation workspace."""
+
+    settings_saved = Signal()
 
     def __init__(self, config_manager, logger: logging.Logger | None = None, parent=None) -> None:
         super().__init__(parent)
@@ -507,6 +509,7 @@ class ProductionSettingsWidget(QWidget):
             return
         self.status_label.setText("Settings saved")
         self.status_label.setToolTip(str(self.config_manager.path))
+        self.settings_saved.emit()
 
     def flush_pending_save(self) -> None:
         if self._timer.isActive():
