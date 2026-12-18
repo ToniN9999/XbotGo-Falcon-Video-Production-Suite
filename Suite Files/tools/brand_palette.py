@@ -1,8 +1,8 @@
-"""Apply the bottom XbotGO logo's master cyan hue across branding artwork.
+"""Apply the bottom XbotGO logo's master cyan colour family across artwork.
 
-The transform changes hue only for cyan/teal accent pixels. Per-pixel saturation,
-brightness/value and alpha are preserved, retaining the original gradients,
-glows, shadows, highlights and anti-aliased edges.
+The transform matches hue and saturation for visible cyan/teal accents. Per-pixel
+brightness/value and alpha are preserved, retaining gradients, glows, highlights,
+shadows and anti-aliased edges.
 """
 from __future__ import annotations
 
@@ -38,8 +38,8 @@ PNG_ASSETS = (
 )
 
 
-def extract_master_hue(master: Image.Image) -> int:
-    """Read the median cyan hue from the GO lettering of the bottom full logo."""
+def extract_master_palette(master: Image.Image) -> tuple[int, int]:
+    """Read median hue and saturation from the GO lettering of the bottom logo."""
     rgba = master.convert("RGBA")
     width, height = rgba.size
     left = round(width * MASTER_GO_REGION[0])
@@ -48,35 +48,43 @@ def extract_master_hue(master: Image.Image) -> int:
     bottom = round(height * MASTER_GO_REGION[3])
 
     crop = rgba.crop((left, top, right, bottom)).convert("HSV")
-    hues = [
-        hue
+    samples = [
+        (hue, saturation)
         for hue, saturation, value in crop.getdata()
         if CYAN_HUE_MIN <= hue <= CYAN_HUE_MAX
         and saturation >= MIN_SATURATION
         and value >= MIN_VALUE
     ]
-    if not hues:
+    if not samples:
         raise ValueError(
             "No cyan GO lettering pixels found in the master logo region "
             f"{(left, top, right, bottom)}."
         )
-    return int(round(statistics.median(hues)))
+    master_hue = int(round(statistics.median(sample[0] for sample in samples)))
+    master_saturation = int(round(statistics.median(sample[1] for sample in samples)))
+    return master_hue, master_saturation
 
 
-def normalise_cyan_hue(image: Image.Image, master_hue: int) -> Image.Image:
-    """Set visible cyan/teal accents to the master hue without touching other pixels.
+def normalise_cyan_hue(
+    image: Image.Image,
+    master_hue: int,
+    master_saturation: int,
+) -> Image.Image:
+    """Match visible cyan/teal accents to the master hue and saturation.
 
-    The RGB pixels outside the selected accent range are copied byte-for-byte.
-    Selected accents retain their original saturation, value and alpha. Dark
-    navy/near-black shadow pixels are excluded so artwork glows do not become
-    patchy cyan noise.
+    Brightness/value and alpha are retained per pixel, preserving the artwork's
+    light/shadow depth. Pixels outside the cyan/teal selection are copied
+    byte-for-byte, including deep navy shadows and non-cyan colours.
     """
     if not 0 <= int(master_hue) <= 255:
         raise ValueError("Pillow HSV master hue must be between 0 and 255.")
+    if not 0 <= int(master_saturation) <= 255:
+        raise ValueError("Pillow HSV master saturation must be between 0 and 255.")
 
     source = image.convert("RGBA")
     result = source.copy()
     target_hue = int(master_hue) / 255.0
+    target_saturation = int(master_saturation) / 255.0
     source_pixels = source.load()
     result_pixels = result.load()
 
@@ -102,7 +110,7 @@ def normalise_cyan_hue(image: Image.Image, master_hue: int) -> Image.Image:
             ):
                 new_red, new_green, new_blue = colorsys.hsv_to_rgb(
                     target_hue,
-                    saturation,
+                    target_saturation,
                     value,
                 )
                 result_pixels[x, y] = (
@@ -115,10 +123,10 @@ def normalise_cyan_hue(image: Image.Image, master_hue: int) -> Image.Image:
     return result
 
 
-def _normalise_png(path: Path, master_hue: int) -> bool:
+def _normalise_png(path: Path, master_hue: int, master_saturation: int) -> bool:
     with Image.open(path) as source:
         original = source.convert("RGBA")
-        converted = normalise_cyan_hue(original, master_hue)
+        converted = normalise_cyan_hue(original, master_hue, master_saturation)
         if list(original.getdata()) == list(converted.getdata()):
             return False
 
@@ -131,14 +139,14 @@ def _normalise_png(path: Path, master_hue: int) -> bool:
         return True
 
 
-def _normalise_ico(path: Path, master_hue: int) -> bool:
+def _normalise_ico(path: Path, master_hue: int, master_saturation: int) -> bool:
     with Image.open(path) as source:
         sizes = sorted(source.ico.sizes(), key=lambda size: size[0] * size[1])
         if not sizes:
             raise ValueError(f"No icon images found in {path.name}.")
         largest = sizes[-1]
         original = source.ico.getimage(largest).convert("RGBA")
-        converted = normalise_cyan_hue(original, master_hue)
+        converted = normalise_cyan_hue(original, master_hue, master_saturation)
         if list(original.getdata()) == list(converted.getdata()):
             return False
         # Rebuild the Windows icon from the largest original frame, preserving
@@ -154,23 +162,25 @@ def normalise_branding_assets(branding_dir: Path = BRANDING_DIR) -> dict[str, ob
         raise FileNotFoundError(f"Master XbotGO logo not found: {master_path}")
 
     with Image.open(master_path) as master:
-        master_hue = extract_master_hue(master)
+        master_hue, master_saturation = extract_master_palette(master)
 
     changed: list[str] = []
     for filename in PNG_ASSETS:
         path = branding_dir / filename
         if not path.is_file():
             raise FileNotFoundError(f"Required branding asset not found: {path}")
-        if _normalise_png(path, master_hue):
+        if _normalise_png(path, master_hue, master_saturation):
             changed.append(filename)
 
     icon_path = branding_dir / "XbotGO_App_Icon.ico"
-    if icon_path.is_file() and _normalise_ico(icon_path, master_hue):
+    if icon_path.is_file() and _normalise_ico(icon_path, master_hue, master_saturation):
         changed.append(icon_path.name)
 
     return {
         "master_hue": master_hue,
         "master_hue_degrees": round(master_hue * 360 / 255, 2),
+        "master_saturation": master_saturation,
+        "master_saturation_percent": round(master_saturation * 100 / 255, 1),
         "changed_files": changed,
     }
 
@@ -179,8 +189,8 @@ def main() -> None:
     report = normalise_branding_assets()
     print(
         "Master GO hue: "
-        f"{report['master_hue_degrees']} degrees "
-        f"(Pillow HSV {report['master_hue']})."
+        f"{report['master_hue_degrees']} degrees; "
+        f"saturation {report['master_saturation_percent']}%."
     )
     changed = report["changed_files"]
     if changed:
