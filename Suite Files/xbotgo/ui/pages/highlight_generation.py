@@ -1185,6 +1185,8 @@ class HighlightGenerationPage(QWidget):
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
         if task_id == self._active_task_id:
+            if self._active_operation == "combined-preflight":
+                self._pending_combined_context = None
             self.status_label.setText(f"Highlight operation failed: {error}")
 
     def _on_task_log(self, task_id: str, level: str, message: str) -> None:
