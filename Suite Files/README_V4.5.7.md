@@ -19,11 +19,11 @@ The common master hue is applied to cyan/teal accents in:
 - `XbotGO_App_Icon_256.png`
 - `XbotGO_App_Icon.ico`
 
-This includes the GO lettering and the cyan/teal details in the football, camera, swooshes, outlines, highlights and other accent artwork.
+This includes the GO lettering and the visible cyan/teal details in the football, camera, swooshes, outlines, highlights and other accent artwork. Deep navy shadows and low-value pixels are intentionally left unchanged.
 
 ## Image quality preservation
 
-The processing changes hue only within the selected cyan/teal range. Per-pixel saturation, brightness/value and transparency are retained. This keeps the original gradients, glow, shading, highlights, shadows and anti-aliased edges instead of replacing the accents with one flat RGB colour.
+The processing changes hue only within the selected cyan/teal range. Per-pixel saturation, brightness/value and transparency are retained. Dark navy/near-black shadows are excluded from the transform. This keeps the original gradients, glow, shading, highlights, shadows and anti-aliased edges instead of replacing the accents with one flat RGB colour.
 
 The PNG and ICO files are updated in `Suite Files/assets/branding`. The application loads them directly; there is no runtime pixel recolouring.
 
@@ -43,6 +43,8 @@ The V4.5.6/V4.5.5 feature set is retained:
 
 ## Validation
 
-The branding normalisation workflow successfully processed all eight PNG/ICO assets using the bottom logo's measured master hue. Windows unit/Qt validation for V4.5.7 is pending; the run must confirm the brand processing tests and the existing V4.5.x regression suite.
+**Windows CI passed:** Python compilation succeeded and all **117 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1.
+
+The branding workflow successfully processed all eight PNG/ICO assets using the bottom logo's measured master hue. New tests cover master-hue extraction, hue normalisation, preservation of saturation/value/alpha, and exact preservation of pixels outside the selected accent range.
 
 V4.6 remains reserved for Full Match tab development.
