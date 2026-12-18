@@ -106,7 +106,7 @@ class ConfigManagerTests(unittest.TestCase):
             )
             self.assertEqual(
                 result["combined_highlights"]["profiles"]["away"]["outro"],
-                "away-full-outro.mp4",
+                "away-outro.mp4",
             )
             self.assertNotIn(
                 "full_match_intro",
