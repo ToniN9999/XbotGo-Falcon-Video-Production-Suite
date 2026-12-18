@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Sequence
 from threading import Lock
 
+from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 
@@ -60,10 +61,27 @@ def run(argv: Sequence[str] | None = None) -> int:
     sys.stdout = _LogStream(application_logger, logging.INFO)
     sys.stderr = _LogStream(application_logger, logging.ERROR)
 
+    def qt_message_handler(mode, context, message) -> None:
+        """Route Qt's native multimedia/FFmpeg diagnostics into the app log."""
+        levels = {
+            QtMsgType.QtDebugMsg: logging.DEBUG,
+            QtMsgType.QtInfoMsg: logging.INFO,
+            QtMsgType.QtWarningMsg: logging.WARNING,
+            QtMsgType.QtCriticalMsg: logging.ERROR,
+            QtMsgType.QtFatalMsg: logging.CRITICAL,
+        }
+        category = getattr(context, "category", "") or "qt"
+        application_logger.getChild(str(category)).log(
+            levels.get(mode, logging.INFO), str(message)
+        )
+
+    original_qt_handler = qInstallMessageHandler(qt_message_handler)
+
     def restore_console_streams() -> None:
         sys.stdout.flush()
         sys.stderr.flush()
         sys.stdout, sys.stderr = original_stdout, original_stderr
+        qInstallMessageHandler(original_qt_handler)
 
     app.aboutToQuit.connect(restore_console_streams)
     application_logger.info("Starting native Qt interface.")
