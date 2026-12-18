@@ -177,7 +177,7 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
 
             self.assertEqual(
                 output,
-                source.parent.parent / "Highlights - Waterbeach- -A- - Ely-.mp4",
+                (source.parent.parent / "Highlights - Waterbeach- -A- - Ely-.mp4").resolve(),
             )
 
     def test_manifest_for_different_source_is_not_used(self):
