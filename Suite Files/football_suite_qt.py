@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, QSize, QByteArray
 from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor, QPalette
 from PySide6.QtSvg import QSvgRenderer
 from lucide_icons import LUCIDE_ICONS, icon_svg
+from xbotgo import __version__
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
@@ -29,7 +30,7 @@ LOGO_MARK_PATH = BRANDING_DIR / "XbotGO_App_Icon_512.png"
 BRAND_WORDMARK_PATH = BRANDING_DIR / "XbotGO_Wordmark.png"
 FULL_LOGO_PATH = BRANDING_DIR / "XbotGO_About_Logo.png"
 APP_NAME = "XbotGO Football Match Production Suite"
-APP_VERSION = "4.1.7"
+APP_VERSION = __version__
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
