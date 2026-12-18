@@ -134,6 +134,7 @@ class TaskProgress:
     elapsed_seconds: float | None = None
     remaining_seconds: float | None = None
     overall_fraction: float | None = None
+    current_elapsed_seconds: float | None = None
 
 
 @dataclass(frozen=True)
