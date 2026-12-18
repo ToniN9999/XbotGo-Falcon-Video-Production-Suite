@@ -10,7 +10,43 @@ import falcon_combined_export as combined_engine
 import falcon_highlights as highlights_engine
 
 from xbotgo.core.errors import TaskCancelled, ValidationError
-from xbotgo.core.models import ExportResult
+from xbotgo.core.models import CombinedWorkflowResult, ExportResult
+
+
+class _ProgressPhase:
+    """Map a sub-stage's progress into one weighted workflow progress range."""
+
+    def __init__(self, target, *, offset: float, scale: float) -> None:
+        self.target = target
+        self.offset = float(offset)
+        self.scale = float(scale)
+
+    def progress(
+        self,
+        fraction: float | None,
+        stage: str,
+        message: str = "",
+        elapsed_seconds: float | None = None,
+        remaining_seconds: float | None = None,
+        overall_fraction: float | None = None,
+        current_elapsed_seconds: float | None = None,
+    ) -> None:
+        stage_fraction = overall_fraction if overall_fraction is not None else fraction
+        mapped = None
+        if stage_fraction is not None:
+            mapped = min(1.0, max(0.0, self.offset + self.scale * float(stage_fraction)))
+        self.target.progress(
+            fraction,
+            stage,
+            message,
+            elapsed_seconds=elapsed_seconds,
+            remaining_seconds=remaining_seconds,
+            overall_fraction=mapped,
+            current_elapsed_seconds=current_elapsed_seconds,
+        )
+
+    def log(self, level: str, message: str) -> None:
+        self.target.log(level, message)
 
 
 class CombinedHighlightsService:
@@ -104,19 +140,98 @@ class CombinedHighlightsService:
         settings["venue"] = selected
         return settings
 
+    def create_workflow(
+        self,
+        source_video: str | Path,
+        venue: str,
+        marker_service,
+        clip_service,
+        clip_settings: dict[str, Any],
+        cancel,
+        report,
+    ) -> CombinedWorkflowResult:
+        """Ensure the selected recording has every planned clip, then combine it."""
+        video = Path(source_video).expanduser().resolve()
+        if video.suffix.casefold() != ".mp4" or not video.is_file():
+            raise ValidationError(f"Select an existing Falcon MP4 recording: {video}")
+
+        cancel.raise_if_cancelled()
+        report.progress(None, "Validating highlight source", "Loading markers and calculating the expected clip list.")
+        review = marker_service.load(video)
+        cancel.raise_if_cancelled()
+        plan = clip_service.plan(review, clip_settings)
+        if not plan.jobs:
+            raise ValidationError("No highlight clips were produced by the current marker and clip settings.")
+
+        expected = {job.output_path.resolve() for job in plan.jobs}
+        available = set(self.available_clips(video))
+        missing = expected - available
+        generated = bool(missing)
+        if generated:
+            report.log(
+                "INFO",
+                f"{len(missing)} of {len(expected)} planned highlight clip(s) are missing; generating clips before the combined export.",
+            )
+            clip_service.generate(
+                video,
+                cancel,
+                _ProgressPhase(report, offset=0.0, scale=0.72),
+            )
+            cancel.raise_if_cancelled()
+            available = set(self.available_clips(video))
+
+        verified = tuple(sorted(expected & available, key=lambda item: item.name.casefold()))
+        if len(verified) != len(expected):
+            missing_names = sorted(path.name for path in expected - set(verified))
+            raise ValidationError(
+                "Individual clip generation did not produce every planned clip. Missing: "
+                + ", ".join(missing_names[:8])
+            )
+
+        if generated:
+            report.progress(
+                1.0, "Individual clips ready",
+                f"All {len(verified)} planned individual clips are available. Starting Combined Export.",
+                overall_fraction=0.72,
+            )
+            export_report = _ProgressPhase(report, offset=0.72, scale=0.28)
+        else:
+            report.progress(
+                1.0, "Individual clips verified",
+                f"All {len(verified)} planned individual clips already exist. Starting Combined Export.",
+                overall_fraction=0.0,
+            )
+            export_report = _ProgressPhase(report, offset=0.0, scale=1.0)
+
+        export_result = self.export(
+            video,
+            venue,
+            cancel,
+            export_report,
+            clip_paths=verified,
+        )
+        return CombinedWorkflowResult(
+            review=review,
+            plan=plan,
+            export=export_result,
+            generated_clips=generated,
+        )
+
     def export(
         self,
         source_video: str | Path,
         venue: str,
         cancel,
         report,
+        *,
+        clip_paths: tuple[Path, ...] | None = None,
     ) -> ExportResult:
         video = Path(source_video).expanduser().resolve()
         if video.suffix.casefold() != ".mp4" or not video.is_file():
             raise ValidationError(f"Select an existing Falcon MP4 recording: {video}")
 
         clips_dir = self.output_directory(video)
-        clips = self.available_clips(video)
+        clips = tuple(clip_paths) if clip_paths is not None else self.available_clips(video)
         if not clips:
             manifest = clips_dir / f"{highlights_engine.safe_stem(video.stem)}_highlights_manifest.json"
             raise ValidationError(
