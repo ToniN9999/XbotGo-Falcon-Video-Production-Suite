@@ -103,7 +103,7 @@ class FullMatchService:
         graphics_duration = 0.0
         graphic_durations: dict[str, float] = {}
         for key, label in (
-            ("intro_1", "Highlight Intro"),
+            ("intro_1", "Full Match Intro"),
             ("intro_2", "Squad Intro"),
             ("outro", "Outro"),
         ):
