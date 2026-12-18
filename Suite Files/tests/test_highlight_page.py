@@ -118,6 +118,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.play_button.text(), "Play Selected Clip")
                 self.assertFalse(page.combined_button.isEnabled())
                 settings = window.production_settings
+                settings_saved = []
+                settings.settings_saved.connect(lambda: settings_saved.append(True))
                 self.assertEqual(settings.tabs.count(), 3)
                 self.assertEqual(settings.tabs.tabText(0), "General")
                 self.assertEqual(settings.tabs.tabText(1), "Highlights")
@@ -164,6 +166,12 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 )
                 self.assertEqual(config.section("full_match")["export_mode"], "original")
                 self.assertEqual(config.section("full_match")["audio_mode"], "original")
+                self.assertTrue(settings_saved)
+                self.assertFalse(settings.full_match_music_browse.isEnabled())
+                settings.full_match_audio_mode.setCurrentIndex(
+                    settings.full_match_audio_mode.findData("background")
+                )
+                self.assertTrue(settings.full_match_music_browse.isEnabled())
                 self.assertEqual(
                     config.section("full_match")["profiles"]["away"]["intro_1"],
                     "away-full-match.mp4",
