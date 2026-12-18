@@ -19,9 +19,9 @@ V4.8 Match Workflow remains the next planned milestone.
 
 ## V4.7.0 validation
 
-**Windows CI passed:** Python compilation succeeded and all **143 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1. This includes the three new Thumbnail Frame Picker tests and the V4.6.6 regression corrections.
+**Windows CI passed:** Python compilation succeeded and all **144 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1. This includes the three new Thumbnail Frame Picker tests and the V4.6.6 regression corrections.
 
-[View the successful V4.7.0 Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50369622700)
+[View the successful V4.7.0 Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50370173327)
 
 Automated tests use synthetic fixtures. Real Falcon recordings, JPG visual quality and interactive Windows GUI behaviour still require acceptance testing on the target PC.
 
