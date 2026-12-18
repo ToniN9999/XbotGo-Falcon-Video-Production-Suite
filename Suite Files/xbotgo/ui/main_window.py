@@ -141,11 +141,27 @@ class SuiteWindow(QMainWindow):
         self.resize(1440, 900)
         self._build_shell()
         self._build_pages()
+        self._normalise_button_labels()
         self.log_refresh_timer = QTimer(self)
         self.log_refresh_timer.setInterval(1000)
         self.log_refresh_timer.timeout.connect(self.refresh_logs)
         self._apply_theme()
         self.navigate("Match Workflow")
+
+    def _normalise_button_labels(self) -> None:
+        """Use Title Case consistently for every multi-word action button."""
+        preserve = {"NVENC", "NVIDIA", "JPG", "MP4", "H.264", "OK", "UI", "USB"}
+        for button in self.findChildren(QPushButton):
+            words = button.text().split()
+            if len(words) < 2:
+                continue
+            formatted = []
+            for word in words:
+                if word.upper() in preserve:
+                    formatted.append(word.upper())
+                else:
+                    formatted.append(word[:1].upper() + word[1:].lower() if word else word)
+            button.setText(" ".join(formatted))
 
     def _navigation_icon(self, key: str) -> QIcon:
         if key not in LUCIDE_ICONS:
