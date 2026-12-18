@@ -9,6 +9,7 @@
 - Exclude low-value navy shadows and non-cyan artwork from the transformation.
 - Keep branding normalisation in the asset-preparation workflow; no runtime recolouring is introduced.
 - Extend tests to verify matching master saturation as well as hue, while preserving per-pixel brightness, alpha and untouched non-cyan pixels.
+- Windows CI passed: Python compilation and all 117 unit/Qt smoke tests.
 
 ## V4.5.7 — Unified cyan across all branding artwork
 
