@@ -3,6 +3,7 @@ name: V4 foundation tests
 on:
   push:
     branches:
+      - v4-development
       - feature/v4.2.0-foundation
       - development/v4-architecture
   pull_request:
