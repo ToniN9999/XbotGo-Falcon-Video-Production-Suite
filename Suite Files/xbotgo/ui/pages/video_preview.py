@@ -33,6 +33,8 @@ class VideoPreviewPanel(QWidget):
         self._start_ms = 0
         self._end_ms = 0
         self._pending_play = False
+        self._source_url: QUrl | None = None
+        self._always_fullscreen = False
         self._seeking = False
         self._fullscreen_dialog: QDialog | None = None
         self._fullscreen_video = None
@@ -108,16 +110,25 @@ class VideoPreviewPanel(QWidget):
         end = max(start + 1, int(float(end_seconds) * 1000))
         self._start_ms = start
         self._end_ms = end
-        self._pending_play = True
+        requested_url = QUrl.fromLocalFile(str(source))
+        same_source = self._source_url == requested_url and self.player.source() == requested_url
         self.player.stop()
+        self._pending_play = True
         self.position_slider.setRange(0, end - start)
         self.position_slider.setValue(0)
         self.time_label.setText(f"{self._clock(0)} / {self._clock(end-start)}")
         self.status_label.setText(f"Loading preview: {source.name}")
-        self.player.setSource(QUrl.fromLocalFile(str(source)))
         self.play_pause_button.setEnabled(True)
         self.position_slider.setEnabled(True)
         self.fullscreen_button.setEnabled(True)
+        if same_source and self.player.mediaStatus() in (
+            QMediaPlayer.MediaStatus.LoadedMedia,
+            QMediaPlayer.MediaStatus.BufferedMedia,
+        ):
+            self._start_pending_playback()
+        else:
+            self._source_url = requested_url
+            self.player.setSource(requested_url)
 
     def toggle_play_pause(self) -> None:
         if self.player is None:
@@ -126,6 +137,8 @@ class VideoPreviewPanel(QWidget):
             self.player.pause()
             self.play_pause_button.setText("Play")
         else:
+            if self._always_fullscreen and (self._fullscreen_dialog is None):
+                self.open_fullscreen()
             self.player.play()
             self.play_pause_button.setText("Pause")
 
@@ -134,13 +147,23 @@ class VideoPreviewPanel(QWidget):
             return
         if status in (QMediaPlayer.MediaStatus.LoadedMedia, QMediaPlayer.MediaStatus.BufferedMedia):
             if self._pending_play:
-                self.player.setPosition(self._start_ms)
-                self._pending_play = False
-                self.player.play()
-                self.play_pause_button.setText("Pause")
-                self.status_label.setText("Playing selected clip preview.")
+                self._start_pending_playback()
         elif status == QMediaPlayer.MediaStatus.InvalidMedia:
             self.status_label.setText("This video format could not be decoded by the installed Qt Multimedia backend.")
+
+    def _start_pending_playback(self) -> None:
+        if self.player is None or not self._pending_play:
+            return
+        self.player.setPosition(self._start_ms)
+        self._pending_play = False
+        if self._always_fullscreen:
+            self.open_fullscreen()
+        self.player.play()
+        self.play_pause_button.setText("Pause")
+        self.status_label.setText("Playing selected clip preview.")
+
+    def set_always_fullscreen(self, enabled: bool) -> None:
+        self._always_fullscreen = bool(enabled)
 
     def _duration_changed(self, _duration: int) -> None:
         if self.player is not None and self._end_ms <= self._start_ms:
