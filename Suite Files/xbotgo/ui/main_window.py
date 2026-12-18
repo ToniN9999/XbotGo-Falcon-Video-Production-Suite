@@ -23,6 +23,7 @@ from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.ui.dialogs import show_themed_message
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
+from xbotgo.ui.pages.full_match_generation import FullMatchGenerationPage
 from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
 
 PAGES = [
@@ -117,6 +118,7 @@ class SuiteWindow(QMainWindow):
         marker_service=None,
         clip_service=None,
         combined_highlights_service=None,
+        full_match_service=None,
         task_manager=None,
     ) -> None:
         super().__init__()
@@ -126,8 +128,10 @@ class SuiteWindow(QMainWindow):
         self.marker_service = marker_service
         self.clip_service = clip_service
         self.combined_highlights_service = combined_highlights_service
+        self.full_match_service = full_match_service
         self.task_manager = task_manager
         self.highlight_page = None
+        self.full_match_page = None
         self.production_settings = None
         self.app_directory = Path(app_directory).resolve()
         self.branding_directory = self.app_directory / "assets" / "branding"
@@ -336,6 +340,7 @@ class SuiteWindow(QMainWindow):
             available = (
                 (title == "Camera Download" and self.camera_service is not None)
                 or (title == "Highlight Generation" and self.marker_service is not None and self.clip_service is not None and self.combined_highlights_service is not None)
+                or (title == "Full Match Generation" and self.full_match_service is not None and self.task_manager is not None)
             )
             label = QLabel("Native Qt page available" if available else f"Available in {target}")
             label.setObjectName("milestoneLabel")
@@ -427,7 +432,7 @@ class SuiteWindow(QMainWindow):
         notice_layout.setContentsMargins(18, 14, 18, 14)
         notice_title = QLabel("Production availability")
         notice_title.setObjectName("cardTitle")
-        notice_body = QLabel("Camera Download, individual Highlight Generation and Combined Highlights are available in native V4. Combined Highlights is part of the Highlight Generation workflow. Keep V3.0.3 for Full Match production until its Qt replacement passes acceptance tests.")
+        notice_body = QLabel("Camera Download, Highlight Generation and Full Match Generation are available in native V4 for testing. Keep V3.0.3 as the stable production fallback until native V4 passes match-day acceptance tests.")
         notice_body.setObjectName("muted")
         notice_body.setWordWrap(True)
         notice_layout.addWidget(notice_title)
@@ -481,6 +486,25 @@ class SuiteWindow(QMainWindow):
                     str(self.config_manager.section("workflow").get("venue", "home"))
                 )
                 layout.addWidget(highlight_page)
+            elif (
+                title == "Full Match Generation"
+                and self.full_match_service is not None
+                and self.task_manager is not None
+            ):
+                self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                full_match_page = FullMatchGenerationPage(
+                    self.config_manager,
+                    self.full_match_service,
+                    self.task_manager,
+                    logger=self.logging_manager.get_logger("full-match"),
+                )
+                self.full_match_page = full_match_page
+                full_match_page.set_active_venue(
+                    str(self.config_manager.section("workflow").get("venue", "home")),
+                    save=False,
+                )
+                layout.addWidget(full_match_page)
             else:
                 message = (
                     "This page is present in the V4 navigation, but its production controls will be added "
@@ -535,7 +559,7 @@ class SuiteWindow(QMainWindow):
         self._section_title(about, APP_NAME, "A native Qt match-production application for XbotGo Falcon workflows.")
         about.addWidget(Card(
             "Application version",
-            f"V{__version__} · Camera Download, individual Highlight Generation and Combined Highlights. Full Match remains in migration.",
+            f"V{__version__} · Camera Download, Highlight Generation and native Full Match export.",
             "info",
         ))
         about.addWidget(Card(
@@ -592,6 +616,8 @@ class SuiteWindow(QMainWindow):
                 )
         if self.highlight_page is not None:
             self.highlight_page.set_active_venue(selected)
+        if self.full_match_page is not None:
+            self.full_match_page.set_active_venue(selected, save=False)
 
     def navigate(self, title: str) -> None:
         if title != "Settings" and self.production_settings is not None:
