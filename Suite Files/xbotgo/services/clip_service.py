@@ -108,7 +108,11 @@ class ClipService:
         def on_progress(index: int, count: int, fraction: float, completed: int) -> None:
             nonlocal active_clip_index, clip_started_at
             now = time.monotonic()
-            if active_clip_index != int(index):
+            if active_clip_index is None:
+                # Keep the initial start time so the first clip includes its
+                # actual elapsed processing time before the first progress event.
+                active_clip_index = int(index)
+            elif active_clip_index != int(index):
                 active_clip_index = int(index)
                 clip_started_at = now
             total = max(1, int(count))
