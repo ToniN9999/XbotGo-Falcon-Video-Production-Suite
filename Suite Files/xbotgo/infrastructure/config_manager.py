@@ -13,7 +13,7 @@ from typing import Any
 
 from xbotgo.core.errors import ConfigurationError
 
-CURRENT_SCHEMA_VERSION = 3
+CURRENT_SCHEMA_VERSION = 4
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "schema_version": CURRENT_SCHEMA_VERSION,
@@ -74,6 +74,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "full_match": {
         "source_video": "",
+        "profiles": {
+            "home": {"intro_1": ""},
+            "away": {"intro_1": ""},
+        },
         "audio_mode": "none",
         "music_file": "",
         "music_volume": 0.35,
@@ -99,7 +103,7 @@ def _merge_defaults(defaults: dict[str, Any], existing: dict[str, Any]) -> dict[
 
 
 def _migrate_legacy_profiles(raw: dict[str, Any]) -> dict[str, Any]:
-    """Move graphics into their owning export section and remove obsolete duplicates."""
+    """Keep Highlight and Full Match intros separate while sharing Squad Intro/Outro."""
     data = copy.deepcopy(raw)
     workflow = data.get("workflow", {})
     active_venue = str(
@@ -135,27 +139,44 @@ def _migrate_legacy_profiles(raw: dict[str, Any]) -> dict[str, Any]:
             full_profile = {}
         full_profile = copy.deepcopy(full_profile)
 
-        # V4.5.1 stored Full Match Intro alongside Combined Highlights graphics.
-        full_match_intro = str(combined_profile.pop("full_match_intro", "") or "").strip()
-        if full_match_intro:
-            full_profile["intro_1"] = full_match_intro
+        # V4.5.1 kept the Full Match intro beside the Combined Highlights assets.
+        # Preserve it as its own Full Match field; never overwrite Highlight Intro.
+        legacy_full_intro = str(combined_profile.pop("full_match_intro", "") or "").strip()
+        full_intro = str(full_profile.get("intro_1", "") or "").strip() or legacy_full_intro
+        full_profiles[venue] = {"intro_1": full_intro}
+
+        # The Full Match workflow uses the General Squad Intro and Outro.
+        # Bring across older Full Match-only paths only when General is blank.
+        for key in ("intro_2", "outro"):
+            existing_general = str(combined_profile.get(key, "") or "").strip()
+            legacy_full_value = str(full_profile.get(key, "") or "").strip()
+            if legacy_full_value and not existing_general:
+                combined_profile[key] = legacy_full_value
 
         combined_profiles[venue] = combined_profile
-        full_profiles[venue] = full_profile
 
-    # Older configurations held one Full Match graphics set. Associate it with
-    # the currently selected venue before removing the ambiguous flat keys.
-    legacy_full_match = {
-        key: str(full_match.get(key, "") or "").strip()
-        for key in ("intro_1", "intro_2", "outro")
-    }
+    # Older configurations held one Full Match graphics set. Associate its
+    # Full Match Intro with the currently selected venue before retiring flat keys.
+    legacy_full_intro = str(full_match.get("intro_1", "") or "").strip()
     active_profile = full_profiles.get(active_venue, {})
-    for key, value in legacy_full_match.items():
-        if value and not str(active_profile.get(key, "") or "").strip():
-            active_profile[key] = value
+    if legacy_full_intro and not str(active_profile.get("intro_1", "") or "").strip():
+        active_profile["intro_1"] = legacy_full_intro
     full_profiles[active_venue] = active_profile
-    for key in ("intro_1", "intro_2", "outro"):
+
+    # Legacy flat Squad Intro and Outro assets become the shared General assets
+    # for both venues when no venue-specific General value exists.
+    for key in ("intro_2", "outro"):
+        legacy_value = str(full_match.get(key, "") or "").strip()
+        if legacy_value:
+            for venue in ("home", "away"):
+                profile = combined_profiles.get(venue, {})
+                if not isinstance(profile, dict):
+                    profile = {}
+                if not str(profile.get(key, "") or "").strip():
+                    profile[key] = legacy_value
+                combined_profiles[venue] = profile
         full_match.pop(key, None)
+    full_match.pop("intro_1", None)
 
     # Import any remaining V3 shared Combined Highlights paths into both
     # venue profiles, but do not overwrite a venue-specific path.
@@ -164,36 +185,23 @@ def _migrate_legacy_profiles(raw: dict[str, Any]) -> dict[str, Any]:
         if legacy_value:
             for venue in ("home", "away"):
                 profile = combined_profiles.get(venue, {})
+                if not isinstance(profile, dict):
+                    profile = {}
                 if not str(profile.get(key, "") or "").strip():
                     profile[key] = legacy_value
                 combined_profiles[venue] = profile
         combined.pop(key, None)
 
-    # V4.6 stored a second Full Match graphics profile. V4.6.1 uses the
-    # General tab's Home/Away graphics for both production outputs. Migrate
-    # Full Match paths only where the shared General profile is still empty.
-    for venue in ("home", "away"):
-        combined_profile = combined_profiles.get(venue, {})
-        if not isinstance(combined_profile, dict):
-            combined_profile = {}
-        full_profile = full_profiles.get(venue, {})
-        if not isinstance(full_profile, dict):
-            full_profile = {}
-        for key in ("intro_1", "intro_2", "outro"):
-            existing_shared = str(combined_profile.get(key, "") or "").strip()
-            legacy_full_match = str(full_profile.get(key, "") or "").strip()
-            if legacy_full_match and not existing_shared:
-                combined_profile[key] = legacy_full_match
-        combined_profiles[venue] = combined_profile
-
     combined["profiles"] = combined_profiles
-    full_match.pop("profiles", None)
-    # V4.6.1 derives output paths from the source folder and shared Match Name.
+    full_match["profiles"] = {
+        venue: {"intro_1": str(full_profiles.get(venue, {}).get("intro_1", "") or "").strip()}
+        for venue in ("home", "away")
+    }
+    # V4.6.2 derives output paths from the source folder and shared Match Name.
     full_match.pop("output_video", None)
     data["combined_highlights"] = combined
     data["full_match"] = full_match
     return data
-
 
 class ConfigManager:
     """Owns the user config file located beside the Suite Files directory.
@@ -209,6 +217,113 @@ class ConfigManager:
         self._migration_pending = False
         self._preserve_invalid_file = False
         self.warnings: list[str] = []
+
+    def _restore_full_match_profiles_from_backup(self, raw: dict[str, Any]) -> dict[str, Any]:
+        """Recover Full Match intros from the automatic pre-schema-3 backup.
+
+        V4.6.1's schema-3 migration collapsed Full Match Intro into Highlight Intro.
+        The pre-v3 backup contains the original V4.6.0 per-venue profiles.
+        """
+        backup_paths = sorted(
+            self.path.parent.glob(f"{self.path.name}.pre-v3-*.bak"),
+            key=lambda item: item.name,
+            reverse=True,
+        )
+        for backup_path in backup_paths:
+            try:
+                backup = json.loads(backup_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if not isinstance(backup, dict):
+                continue
+
+            backup_full_match = backup.get("full_match", {})
+            if not isinstance(backup_full_match, dict):
+                backup_full_match = {}
+            backup_full_profiles = backup_full_match.get("profiles", {})
+            if not isinstance(backup_full_profiles, dict):
+                backup_full_profiles = {}
+            backup_combined = backup.get("combined_highlights", {})
+            if not isinstance(backup_combined, dict):
+                backup_combined = {}
+            backup_combined_profiles = backup_combined.get("profiles", {})
+            if not isinstance(backup_combined_profiles, dict):
+                backup_combined_profiles = {}
+
+            current = copy.deepcopy(raw)
+            current_full_match = current.get("full_match", {})
+            if not isinstance(current_full_match, dict):
+                current_full_match = {}
+            current_full_profiles = current_full_match.get("profiles", {})
+            if not isinstance(current_full_profiles, dict):
+                current_full_profiles = {}
+            current_combined = current.get("combined_highlights", {})
+            if not isinstance(current_combined, dict):
+                current_combined = {}
+            current_combined_profiles = current_combined.get("profiles", {})
+            if not isinstance(current_combined_profiles, dict):
+                current_combined_profiles = {}
+
+            recovered_any = False
+            for venue in ("home", "away"):
+                old_full = backup_full_profiles.get(venue, {})
+                if not isinstance(old_full, dict):
+                    old_full = {}
+                old_general = backup_combined_profiles.get(venue, {})
+                if not isinstance(old_general, dict):
+                    old_general = {}
+
+                current_full = current_full_profiles.get(venue, {})
+                if not isinstance(current_full, dict):
+                    current_full = {}
+                current_full = dict(current_full)
+                current_general = current_combined_profiles.get(venue, {})
+                if not isinstance(current_general, dict):
+                    current_general = {}
+                current_general = dict(current_general)
+
+                old_full_intro = str(
+                    old_full.get("intro_1", "") or old_general.get("full_match_intro", "") or ""
+                ).strip()
+                if old_full_intro and not str(current_full.get("intro_1", "") or "").strip():
+                    current_full["intro_1"] = old_full_intro
+                    recovered_any = True
+
+                # If schema 3 copied the old Full Match intro into a previously
+                # blank Highlight Intro field, restore that field to its old value.
+                old_highlight_intro = str(old_general.get("intro_1", "") or "").strip()
+                current_highlight_intro = str(current_general.get("intro_1", "") or "").strip()
+                if (
+                    old_full_intro
+                    and current_highlight_intro == old_full_intro
+                    and not old_highlight_intro
+                ):
+                    current_general["intro_1"] = ""
+                    recovered_any = True
+
+                for key in ("intro_2", "outro"):
+                    old_shared = str(old_general.get(key, "") or "").strip()
+                    old_full_shared = str(old_full.get(key, "") or "").strip()
+                    current_shared = str(current_general.get(key, "") or "").strip()
+                    if not current_shared and (old_shared or old_full_shared):
+                        current_general[key] = old_shared or old_full_shared
+                        recovered_any = True
+
+                current_full_profiles[venue] = current_full
+                current_combined_profiles[venue] = current_general
+
+            if recovered_any:
+                current_full_match["profiles"] = current_full_profiles
+                current_combined["profiles"] = current_combined_profiles
+                current["full_match"] = current_full_match
+                current["combined_highlights"] = current_combined
+                logging.getLogger("xbotgo.config").info(
+                    "Restored Full Match graphics from configuration backup %s.",
+                    backup_path.name,
+                )
+                return current
+
+        return raw
 
     def load(self) -> dict[str, Any]:
         if not self.path.exists():
@@ -255,6 +370,8 @@ class ConfigManager:
         self._loaded_schema = stored_schema
         self._migration_pending = stored_schema < CURRENT_SCHEMA_VERSION
         if self._migration_pending:
+            if stored_schema == 3:
+                raw = self._restore_full_match_profiles_from_backup(raw)
             raw = _migrate_legacy_profiles(raw)
             raw["schema_version"] = CURRENT_SCHEMA_VERSION
         self._data = _merge_defaults(DEFAULT_CONFIG, raw)
