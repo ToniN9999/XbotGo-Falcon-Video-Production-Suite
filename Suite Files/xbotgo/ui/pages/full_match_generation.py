@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from xbotgo.core.errors import ActiveTaskConflict, ValidationError
+from xbotgo.core.output_paths import match_output_path
 from xbotgo.core.models import (
     FullMatchExportResult,
     FullMatchPreflight,
@@ -156,6 +157,8 @@ class FullMatchGenerationPage(QWidget):
         self.output_status.setWordWrap(True)
         destination_layout.addWidget(self.output_status)
 
+        self.source_card = source_card
+        self.destination_card = destination_card
         source_destination_row = QHBoxLayout()
         source_destination_row.setSpacing(12)
         source_destination_row.addWidget(source_card, 6)
@@ -306,7 +309,7 @@ class FullMatchGenerationPage(QWidget):
             self.output_status.setText("Full Match - Match Name.mp4\nThumbnail: Full Match - Match Name.jpg")
             return
         try:
-            output = self.full_match_service.output_path(source_value, self._effective_match_name())
+            output = match_output_path(source_value, "Full Match", self._effective_match_name())
             self.output_status.setText(
                 f"Video: {output.name}\nThumbnail: {output.with_suffix('.jpg').name}\n"
                 f"Folder: {output.parent}"
@@ -454,7 +457,7 @@ class FullMatchGenerationPage(QWidget):
             )
             return
         match_name = self._persist_match_name()
-        output = self.full_match_service.output_path(source, match_name).resolve()
+        output = match_output_path(source, "Full Match", match_name).resolve()
         if output.suffix.casefold() != ".mp4":
             show_themed_message(self, "Invalid output filename", "The Full Match output must be an MP4 file.", kind="warning")
             return
