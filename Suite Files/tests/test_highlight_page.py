@@ -172,6 +172,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                     settings.full_match_audio_mode.findData("background")
                 )
                 self.assertTrue(settings.full_match_music_browse.isEnabled())
+                settings.flush_pending_save()
                 self.assertEqual(
                     config.section("full_match")["profiles"]["away"]["intro_1"],
                     "away-full-match.mp4",
