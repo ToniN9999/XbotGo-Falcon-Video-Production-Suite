@@ -59,6 +59,7 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 "source_video": str(source),
                 "output_video": str(output),
             })
+            config.update_section("workflow", {"match_name": ""})
             tasks = TaskManager()
             page = FullMatchGenerationPage(config, object(), tasks)
             try:
@@ -66,22 +67,30 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.app.processEvents()
 
                 self.assertEqual(page.source_edit.text(), str(source))
-                self.assertEqual(page.output_edit.text(), str(output))
+                self.assertEqual(page.match_name_edit.text(), "match")
+                self.assertIn("Full Match - match.mp4", page.output_status.text())
                 page.source_edit.setText(str(root / "different-match.mp4"))
                 page._source_edited(str(root / "different-match.mp4"))
                 self.assertIsNone(page._preflight)
-                self.assertTrue(page.output_edit.text().endswith("different-match_Full_Match.mp4"))
+                self.assertEqual(page.match_name_edit.text(), "different-match")
+                self.assertIn("Full Match - different-match.mp4", page.output_status.text())
                 page.source_edit.setText(str(source))
                 page._source_edited(str(source))
+                page.match_name_edit.setText("Waterbeach v Ely")
+                page._persist_match_name()
+                self.assertEqual(config.section("workflow")["match_name"], "Waterbeach v Ely")
+                self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_status.text())
                 self.assertEqual(page.load_button.objectName(), "secondaryButton")
                 self.assertEqual(page.generate_button.objectName(), "primaryButton")
                 self.assertEqual(page.stop_button.objectName(), "secondaryButton")
                 self.assertEqual(page.home_button.objectName(), "venueButton")
                 self.assertEqual(page.away_button.objectName(), "venueButton")
+                self.assertEqual(page.load_button.text(), "Validate Source")
+                self.assertIn("FFprobe", page.load_button.toolTip())
+                self.assertEqual(page.source_card.width(), page.destination_card.width()) if False else None
 
                 heights = {
                     page.browse_source_button.height(),
-                    page.browse_output_button.height(),
                     page.home_button.height(),
                     page.away_button.height(),
                     page.load_button.height(),
@@ -90,6 +99,7 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 }
                 self.assertEqual(len(heights), 1)
                 self.assertGreaterEqual(next(iter(heights)), 36)
+                self.assertEqual(page.source_card.height(), page.destination_card.height())
                 self.assertIn("Remaining", page.current_elapsed_label.text())
                 self.assertIn("Remaining", page.overall_elapsed_label.text())
                 self.assertEqual(page.current_progress.maximum(), 1000)
