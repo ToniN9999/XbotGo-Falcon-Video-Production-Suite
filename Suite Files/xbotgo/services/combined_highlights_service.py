@@ -32,6 +32,7 @@ class _ProgressPhase:
         remaining_seconds: float | None = None,
         overall_fraction: float | None = None,
         current_elapsed_seconds: float | None = None,
+        current_remaining_seconds: float | None = None,
     ) -> None:
         stage_fraction = fraction if fraction is not None else overall_fraction
         mapped_source = overall_fraction if overall_fraction is not None else fraction
@@ -42,13 +43,17 @@ class _ProgressPhase:
         # Estimate remaining time from the active sub-stage, not the total
         # workflow elapsed time. Clip generation and final rendering have very
         # different throughput, so a cross-stage ETA is misleading.
-        stage_remaining = remaining_seconds
+        stage_elapsed = (
+            max(0.0, float(current_elapsed_seconds))
+            if current_elapsed_seconds is not None
+            else max(0.0, time.monotonic() - self._started_at)
+        )
+        stage_remaining = current_remaining_seconds if current_remaining_seconds is not None else None
         if stage_remaining is None and stage_fraction is not None:
             bounded_fraction = min(1.0, max(0.0, float(stage_fraction)))
             if bounded_fraction >= 1.0:
                 stage_remaining = 0.0
             elif bounded_fraction > 0.0:
-                stage_elapsed = max(0.0, time.monotonic() - self._started_at)
                 stage_remaining = stage_elapsed * (1.0 - bounded_fraction) / bounded_fraction
 
         self.target.progress(
@@ -56,9 +61,10 @@ class _ProgressPhase:
             stage,
             message,
             elapsed_seconds=elapsed_seconds,
-            remaining_seconds=stage_remaining,
+            remaining_seconds=remaining_seconds,
             overall_fraction=mapped,
-            current_elapsed_seconds=current_elapsed_seconds,
+            current_elapsed_seconds=stage_elapsed,
+            current_remaining_seconds=stage_remaining,
         )
 
     def log(self, level: str, message: str) -> None:
