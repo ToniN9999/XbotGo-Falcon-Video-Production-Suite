@@ -1007,13 +1007,13 @@ class HighlightGenerationPage(QWidget):
             self.status_label.setText(
                 f"Combined Highlights completed using the {venue} profile: {result.output_video}"
             )
-            thumbnail_line = f"\\n\\nThumbnail: {result.thumbnail}" if result.thumbnail else ""
+            thumbnail_line = f"\n\nThumbnail: {result.thumbnail}" if result.thumbnail else ""
             show_themed_message(
                 self,
                 "Combined Highlights complete",
-                f"Venue profile: {venue}\\n"
-                f"Clips combined: {result.metadata.get('clip_count', '—')}\\n\\n"
-                f"Saved video:\\n{result.output_video}{thumbnail_line}",
+                f"Venue profile: {venue}\n"
+                f"Clips combined: {result.metadata.get('clip_count', '—')}\n\n"
+                f"Saved video:\n{result.output_video}{thumbnail_line}",
                 kind="success",
             )
             self._update_actions()
