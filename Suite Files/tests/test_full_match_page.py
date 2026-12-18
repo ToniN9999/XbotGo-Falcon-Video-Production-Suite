@@ -37,6 +37,12 @@ class FullMatchGenerationPageTests(unittest.TestCase):
 
                 self.assertEqual(page.source_edit.text(), str(source))
                 self.assertEqual(page.output_edit.text(), str(output))
+                page.source_edit.setText(str(root / "different-match.mp4"))
+                page._source_edited(str(root / "different-match.mp4"))
+                self.assertIsNone(page._preflight)
+                self.assertTrue(page.output_edit.text().endswith("different-match_Full_Match.mp4"))
+                page.source_edit.setText(str(source))
+                page._source_edited(str(source))
                 self.assertEqual(page.load_button.objectName(), "secondaryButton")
                 self.assertEqual(page.generate_button.objectName(), "primaryButton")
                 self.assertEqual(page.stop_button.objectName(), "secondaryButton")
