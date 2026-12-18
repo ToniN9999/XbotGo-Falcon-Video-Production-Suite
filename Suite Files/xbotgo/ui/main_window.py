@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QSize, QTimer
-from PySide6.QtGui import QFont, QIcon, QPalette, QPixmap, QPainter, QTextCursor
+from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter, QTextCursor
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
