@@ -560,7 +560,7 @@ class HighlightGenerationPage(QWidget):
         self.generate_button = QPushButton("Generate Clips")
         self.generate_button.setObjectName("primaryButton")
         self.generate_button.setIcon(self._icon("scissors"))
-        self.combined_button = QPushButton("Create Combined Highlights")
+        self.combined_button = QPushButton("Generate Combined Highlights")
         self.combined_button.setObjectName("primaryButton")
         self.combined_button.setIcon(self._icon("film"))
         self.combined_button.setToolTip("Join the generated clips using the active Home or Away intro/outro profile.")
@@ -1106,6 +1106,8 @@ class HighlightGenerationPage(QWidget):
         self._set_running(True)
 
     def _set_running(self, running: bool) -> None:
+        self.venue_home_button.setEnabled(not running)
+        self.venue_away_button.setEnabled(not running)
         self.source_edit.setEnabled(not running)
         self.browse_button.setEnabled(not running)
         self.load_button.setEnabled(not running)
@@ -1219,7 +1221,7 @@ class HighlightGenerationPage(QWidget):
                 if self._active_operation in {"combined-preflight", "combined-highlights", "combined-workflow"}:
                     self._pending_combined_context = None
                     self.status_label.setText(
-                        "Combined Highlights stopped. Completed individual clips are retained; click Create Combined Highlights to resume."
+                        "Combined Highlights stopped. Completed individual clips are retained; click Generate Combined Highlights to resume."
                     )
                 else:
                     self.status_label.setText(
