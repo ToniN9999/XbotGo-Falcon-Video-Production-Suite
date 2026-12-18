@@ -61,7 +61,10 @@ def _qt_icon(name: str, parent: QWidget | None = None):
     painter = QPainter(pixmap)
     renderer.render(painter)
     painter.end()
-    return QIcon(pixmap)
+    icon = QIcon()
+    icon.addPixmap(pixmap, QIcon.Mode.Normal, QIcon.State.Off)
+    icon.addPixmap(pixmap, QIcon.Mode.Disabled, QIcon.State.Off)
+    return icon
 
 
 def _time_text(seconds: float | None) -> str:
