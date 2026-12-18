@@ -386,7 +386,8 @@ class HighlightGenerationPage(QWidget):
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
         self._plan_after_marker_load = False
-        self._pending_combined_context: tuple[Path, str, dict] | None = None
+        self._pending_combined_context: tuple[Path, str, dict, str] | None = None
+        self._auto_match_name = True
         self._build_ui()
         self._load_source()
         self._set_sidecar_status(None)
@@ -462,7 +463,39 @@ class HighlightGenerationPage(QWidget):
             sidecar_row.addWidget(label)
         sidecar_row.addStretch(1)
         source_layout.addLayout(sidecar_row)
-        root.addWidget(source_card)
+
+        destination_card = QFrame()
+        destination_card.setObjectName("card")
+        destination_layout = QVBoxLayout(destination_card)
+        destination_layout.setContentsMargins(16, 14, 16, 14)
+        destination_layout.setSpacing(9)
+        destination_title = QLabel("Destination")
+        destination_title.setObjectName("cardTitle")
+        destination_layout.addWidget(destination_title)
+        destination_description = QLabel(
+            "Enter the match name. It is added after “Highlights - ” for both the MP4 and JPG thumbnail."
+        )
+        destination_description.setObjectName("muted")
+        destination_description.setWordWrap(True)
+        destination_layout.addWidget(destination_description)
+        match_name_label = QLabel("Match name")
+        match_name_label.setObjectName("muted")
+        destination_layout.addWidget(match_name_label)
+        self.match_name_edit = QLineEdit()
+        self.match_name_edit.setPlaceholderText("Enter the match name")
+        self.match_name_edit.textEdited.connect(self._match_name_edited)
+        self.match_name_edit.editingFinished.connect(self._persist_match_name)
+        destination_layout.addWidget(self.match_name_edit)
+        self.destination_preview = QLabel("Highlights - Match Name.mp4\nThumbnail: Highlights - Match Name.jpg")
+        self.destination_preview.setObjectName("muted")
+        self.destination_preview.setWordWrap(True)
+        destination_layout.addWidget(self.destination_preview)
+
+        source_destination_row = QHBoxLayout()
+        source_destination_row.setSpacing(12)
+        source_destination_row.addWidget(source_card, 6)
+        source_destination_row.addWidget(destination_card, 4)
+        root.addLayout(source_destination_row)
 
         actions = QHBoxLayout()
         self.venue_home_button = QPushButton("Home")
@@ -696,6 +729,57 @@ class HighlightGenerationPage(QWidget):
         candidate = str(workflow.get("source_video", "") or full_match.get("source_video", ""))
         if candidate and Path(candidate).is_file():
             self.source_edit.setText(candidate)
+        match_name = str(workflow.get("match_name", "") or "").strip()
+        if match_name:
+            self.match_name_edit.setText(match_name)
+            self._auto_match_name = False
+        elif candidate:
+            self._set_default_match_name(candidate)
+        self._update_destination_preview()
+
+    def _set_default_match_name(self, source_value: str) -> None:
+        source = Path(str(source_value).strip()).expanduser()
+        if source.name and source.suffix.casefold() == ".mp4":
+            self.match_name_edit.setText(source.stem)
+            self._auto_match_name = True
+        self._update_destination_preview()
+
+    def _effective_match_name(self) -> str:
+        entered = self.match_name_edit.text().strip()
+        if entered:
+            return entered
+        source = Path(self.source_edit.text().strip()).expanduser()
+        return source.stem if source.name else "Match"
+
+    def _match_name_edited(self, _value: str) -> None:
+        self._auto_match_name = False
+        self._update_destination_preview()
+
+    def _persist_match_name(self) -> str:
+        match_name = self._effective_match_name()
+        self.config_manager.update_section("workflow", {"match_name": match_name})
+        return match_name
+
+    def _update_destination_preview(self) -> None:
+        source_value = self.source_edit.text().strip()
+        if not source_value:
+            self.destination_preview.setText(
+                "Highlights - Match Name.mp4\nThumbnail: Highlights - Match Name.jpg"
+            )
+            return
+        try:
+            output = self.combined_highlights_service.output_path(
+                source_value, self._effective_match_name()
+            ) if self.combined_highlights_service is not None else None
+            if output is None:
+                self.destination_preview.setText("Highlights - Match Name.mp4")
+            else:
+                self.destination_preview.setText(
+                    f"Video: {output.name}\nThumbnail: {output.with_suffix('.jpg').name}\n"
+                    f"Folder: {output.parent}"
+                )
+        except (OSError, ValueError):
+            self.destination_preview.setText("Select a valid source recording to preview the destination.")
 
     def _current_settings(self) -> dict:
         return self.config_manager.section("highlights")
@@ -728,8 +812,12 @@ class HighlightGenerationPage(QWidget):
         self._review = None
         self._plan = None
         self.preview_panel.stop()
+        source_value = self.source_edit.text().strip()
+        if self._auto_match_name or not self.match_name_edit.text().strip():
+            self._set_default_match_name(source_value)
         self._set_sidecar_status(None)
         self._populate_plan(None)
+        self._update_destination_preview()
         self._update_actions()
 
     def _browse_source(self) -> None:
@@ -898,11 +986,13 @@ class HighlightGenerationPage(QWidget):
             show_themed_message(self, "Select a recording", "Choose the match MP4 before creating Combined Highlights.")
             return
         venue = self._active_venue
-        output = self.combined_highlights_service.output_path(source)
-        if output.exists() and not ask_themed_question(
+        match_name = self._persist_match_name()
+        output = self.combined_highlights_service.output_path(source, match_name)
+        thumbnail = output.with_suffix(".jpg")
+        if (output.exists() or thumbnail.exists()) and not ask_themed_question(
             self,
             "Replace Combined Highlights",
-            f"{output.name} already exists. Replace the existing MP4 and thumbnail?",
+            f"{output.name} or its thumbnail already exists. Replace the existing MP4 and JPG?",
             accept_text="Replace",
             reject_text="Cancel",
         ):
@@ -921,7 +1011,7 @@ class HighlightGenerationPage(QWidget):
             f"Loading markers and preparing the planned clip list for the {venue.title()} profile."
         )
         clip_settings = self._current_settings()
-        self._pending_combined_context = (source.resolve(), venue, clip_settings)
+        self._pending_combined_context = (source.resolve(), venue, clip_settings, match_name)
         self._start_task(
             "combined-preflight",
             lambda cancel, report: self.combined_highlights_service.prepare_workflow(
@@ -1101,7 +1191,7 @@ class HighlightGenerationPage(QWidget):
             pending = self._pending_combined_context
             self._pending_combined_context = None
             if pending is not None:
-                source, venue, clip_settings = pending
+                source, venue, clip_settings, match_name = pending
                 self.current_progress_title.setText("Current stage")
                 self.current_progress.setValue(0)
                 self.current_progress_label.setText("0%")
@@ -1120,6 +1210,7 @@ class HighlightGenerationPage(QWidget):
                         cancel,
                         report,
                         prepared=result,
+                        match_name=match_name,
                     ),
                     resource_key=f"combined-highlights:{source}",
                 )
