@@ -145,9 +145,14 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             self.assertNotIn(unrelated, available)
 
             report = FakeReport()
-            result = service.export(source, "away", FakeCancel(), report)
+            result = service.export(
+                source, "away", FakeCancel(), report, match_name="Waterbeach v Ely"
+            )
 
-            self.assertEqual(result.output_video, (match_root / f"Highlights - {source.stem}.mp4").resolve())
+            self.assertEqual(
+                result.output_video,
+                (match_root / "Highlights - Waterbeach v Ely.mp4").resolve(),
+            )
             self.assertEqual(result.metadata["venue"], "away")
             self.assertEqual(result.metadata["clip_count"], 2)
             self.assertEqual(engine.clip_paths, tuple(path.resolve() for path in clips))
@@ -160,6 +165,20 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             self.assertTrue(any("Away profile" in message for _, message in report.logs))
             self.assertEqual(report.progress_updates[-1][0][0], 1.0)
             self.assertTrue(result.verified)
+
+    def test_output_path_uses_match_name_and_sanitises_windows_characters(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _match_root, source, clips_dir, _clips, _unrelated = self._make_fixture(root)
+            config = self._write_config(root, clips_dir)
+            service = CombinedHighlightsService(config, FakeMediaTools(root), engine=FakeCombinedEngine())
+
+            output = service.output_path(source, 'Waterbeach: "A" / Ely?')
+
+            self.assertEqual(
+                output,
+                source.parent.parent / "Highlights - Waterbeach- -A- - Ely-.mp4",
+            )
 
     def test_manifest_for_different_source_is_not_used(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -290,11 +309,16 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
                 FakeCancel(),
                 FakeReport(),
                 prepared=prepared,
+                match_name="Cup Final",
             )
             self.assertEqual(marker_service.load_calls, 1)
             self.assertEqual(clip_service.plan_calls, 1)
             self.assertFalse(result.generated_clips)
             self.assertEqual(result.export.metadata["clip_count"], 2)
+            self.assertEqual(
+                result.export.output_video,
+                service.output_path(source, "Cup Final"),
+            )
 
     def test_create_workflow_generates_all_missing_clips_then_exports(self):
         with tempfile.TemporaryDirectory() as temporary:
