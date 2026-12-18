@@ -1,5 +1,5 @@
 @echo off
-rem XbotGO V4.5.0 launcher: start the native Qt application.
+rem XbotGO V4.5.2 launcher: start the native Qt application.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 
@@ -33,9 +33,18 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Starting XbotGO Football Match Production Suite V4.5.0...
-python main.py
-set "APP_EXIT=%ERRORLEVEL%"
+rem Launch the GUI with pythonw so Qt/FFmpeg diagnostics do not leak into PowerShell.
+where pythonw >nul 2>nul
+if errorlevel 1 (
+  echo pythonw.exe was not found. Starting with the console interpreter instead.
+  python main.py
+  set "APP_EXIT=%ERRORLEVEL%"
+  popd
+  if not "%APP_EXIT%"=="0" pause
+  endlocal & exit /b %APP_EXIT%
+)
+
+start "" /B pythonw.exe main.py
 popd
-if not "%APP_EXIT%"=="0" pause
-endlocal & exit /b %APP_EXIT%
+endlocal
+exit /b 0
