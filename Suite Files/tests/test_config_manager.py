@@ -41,7 +41,7 @@ class ConfigManagerTests(unittest.TestCase):
             manager.set_value("ui_theme", "Light")
 
             saved = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(saved["schema_version"], 2)
+            self.assertEqual(saved["schema_version"], 3)
             self.assertEqual(saved["ui_theme"], "Light")
             self.assertEqual(saved["custom"], "keep")
             self.assertTrue(list(Path(temporary).glob("*.bak")))
@@ -93,20 +93,73 @@ class ConfigManagerTests(unittest.TestCase):
                 result["combined_highlights"]["profiles"]["away"],
             )
             self.assertEqual(
-                result["full_match"]["profiles"]["home"]["intro_1"],
-                "home-full-match.mp4",
+                result["combined_highlights"]["profiles"]["away"]["intro_1"],
+                "away-highlights.mp4",
             )
-            self.assertEqual(
-                result["full_match"]["profiles"]["away"]["intro_1"],
-                "away-full-match.mp4",
-            )
-            self.assertEqual(
-                result["full_match"]["profiles"]["away"]["intro_2"],
-                "squad.mp4",
-            )
+            self.assertNotIn("profiles", result["full_match"])
+            self.assertNotIn("profiles", saved["full_match"])
             self.assertNotIn("intro_1", saved["combined_highlights"])
             self.assertNotIn("intro_1", saved["full_match"])
-            self.assertEqual(saved["schema_version"], 2)
+            self.assertEqual(saved["schema_version"], 3)
+
+    def test_v4_6_full_match_profiles_migrate_into_general_profiles(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            legacy = {
+                "schema_version": 2,
+                "workflow": {"venue": "home", "match_name": "Waterbeach v Ely"},
+                "combined_highlights": {
+                    "profiles": {
+                        "home": {"intro_1": "", "intro_2": "shared-squad.mp4", "outro": ""},
+                        "away": {"intro_1": "away-highlight.mp4", "intro_2": "", "outro": ""},
+                    }
+                },
+                "full_match": {
+                    "profiles": {
+                        "home": {
+                            "intro_1": "home-full-intro.mp4",
+                            "intro_2": "home-squad.mp4",
+                            "outro": "home-full-outro.mp4",
+                        },
+                        "away": {
+                            "intro_1": "away-full-intro.mp4",
+                            "intro_2": "away-squad.mp4",
+                            "outro": "away-full-outro.mp4",
+                        },
+                    }
+                },
+            }
+            path.write_text(json.dumps(legacy), encoding="utf-8")
+
+            manager = ConfigManager(path)
+            result = manager.load()
+            manager.save()
+            saved = json.loads(path.read_text(encoding="utf-8"))
+
+            self.assertEqual(result["workflow"]["match_name"], "Waterbeach v Ely")
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["home"]["intro_1"],
+                "home-full-intro.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["home"]["intro_2"],
+                "shared-squad.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["home"]["outro"],
+                "home-full-outro.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["away"]["intro_1"],
+                "away-highlight.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["away"]["intro_2"],
+                "away-squad.mp4",
+            )
+            self.assertNotIn("profiles", result["full_match"])
+            self.assertNotIn("profiles", saved["full_match"])
+            self.assertEqual(saved["schema_version"], 3)
 
     def test_malformed_file_is_not_overwritten(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
