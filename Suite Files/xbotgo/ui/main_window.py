@@ -358,20 +358,23 @@ class SuiteWindow(QMainWindow):
         )
 
         self._section_title(dashboard, "Migration order", "Each production stage is tested independently before it is connected to the match workflow.")
-        timeline = QVBoxLayout()
-        for number, (name, title, detail) in enumerate([
-            ("4.2", "Architecture foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
+        timeline = QHBoxLayout()
+        timeline.setSpacing(22)
+        milestones = [
+            ("4.2", "Architecture Foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
             ("4.3", "Camera Download", "Native Falcon discovery, recording list, resumable downloads and sidecar transfer."),
             ("4.4", "Individual Highlights", "Marker editing, clip planning and individual clip generation."),
             ("4.5", "Combined Highlights", "Join generated clips with the active Home/Away intro and outro profile."),
             ("4.6", "Full Match", "Native Full Match export and settings."),
             ("4.7", "Thumbnail Frame Picker", "Embedded frame preview and JPG output."),
             ("4.8", "Match Workflow", "Connect the individually tested services."),
-        ], start=1):
+        ]
+        columns = [QVBoxLayout(), QVBoxLayout()]
+        for number, (name, title, detail) in enumerate(milestones, start=1):
             line = QHBoxLayout()
             marker = QLabel(number.__format__("02d"))
             marker.setObjectName("timelineMarker")
-            marker.setFixedSize(36, 36)
+            marker.setFixedSize(32, 32)
             marker.setAlignment(Qt.AlignmentFlag.AlignCenter)
             body = QVBoxLayout()
             heading = QLabel(f"V{name}  ·  {title}")
@@ -383,8 +386,10 @@ class SuiteWindow(QMainWindow):
             body.addWidget(detail_label)
             line.addWidget(marker)
             line.addLayout(body, 1)
-            timeline.addLayout(line)
-        timeline_card = Card("V4 development plan", "The order is deliberate: build and test each capability before wiring it into the workflow.", "workflow")
+            columns[0 if number <= 4 else 1].addLayout(line)
+        timeline.addLayout(columns[0], 1)
+        timeline.addLayout(columns[1], 1)
+        timeline_card = Card("V4 Development Plan", "The order is deliberate: build and test each capability before wiring it into the workflow.", "workflow")
         timeline_card.layout().addLayout(timeline)
         dashboard.addWidget(timeline_card)
         notice = QFrame()
