@@ -63,6 +63,11 @@ class FullMatchService:
         export_mode = str(settings.get("export_mode", "youtube_optimised")).casefold()
         if export_mode not in self.EXPORT_MODES:
             raise ValidationError("Choose Original quality or YouTube Optimised in Full Match Settings.")
+        if export_mode == "original" and str(profile.get("codec", "")).casefold() not in {"h264", "hevc", "h265"}:
+            raise ValidationError(
+                f"Original Quality cannot safely preserve the {profile.get('codec', 'unknown')} video codec "
+                "with the configured graphics pipeline. Select YouTube Optimised instead."
+            )
 
         audio_mode = str(settings.get("audio_mode", "none")).casefold()
         if audio_mode not in self.AUDIO_MODES:
