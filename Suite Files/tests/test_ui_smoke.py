@@ -5,11 +5,13 @@ import unittest
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
+from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
-from xbotgo.ui.main_window import SuiteWindow
+from xbotgo.ui.main_window import SuiteWindow, _normalise_brand_cyan
 from xbotgo.application import _LogStream
 
 
@@ -72,6 +74,21 @@ class QtShellSmokeTests(unittest.TestCase):
             (20, "FFmpeg progress 25%"),
             (20, "Final status"),
         ])
+
+    def test_wordmark_and_footer_logo_cyan_share_one_brand_hue(self) -> None:
+        image = QImage(2, 1, QImage.Format.Format_ARGB32)
+        image.setPixelColor(0, 0, QColor("#00C4F5"))
+        image.setPixelColor(1, 0, QColor("#00E8C8"))
+
+        normalised = _normalise_brand_cyan(image)
+        first = normalised.pixelColor(0, 0)
+        second = normalised.pixelColor(1, 0)
+
+        self.assertEqual(first.hsvHue(), second.hsvHue())
+        self.assertEqual(first.saturation(), 255)
+        self.assertEqual(second.saturation(), 255)
+        self.assertEqual(first.value(), QColor("#00C4F5").value())
+        self.assertEqual(second.value(), QColor("#00E8C8").value())
 
     def test_theme_preference_is_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
