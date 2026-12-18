@@ -73,16 +73,16 @@ def _normalise_brand_cyan(image: QImage) -> QImage:
     if image.isNull():
         return image
     result = image.convertToFormat(QImage.Format.Format_ARGB32)
-    target_hue = QColor("#00D6E8").hsvHue()
+    target = QColor("#00D6E8")
     for y in range(result.height()):
         for x in range(result.width()):
             pixel = result.pixelColor(x, y)
             hue = pixel.hsvHue()
             saturation = pixel.saturation()
-            if pixel.alpha() > 0 and saturation >= 100 and 160 <= hue <= 205:
-                # Keep value to preserve highlights, shadows and anti-aliased
-                # shading, but use one hue/saturation for both displayed logos.
-                pixel.setHsv(target_hue, 255, pixel.value(), pixel.alpha())
+            if pixel.alpha() > 0 and saturation >= 70 and 155 <= hue <= 215:
+                # Use one exact brand cyan in both displayed logo assets.
+                # Keep alpha to retain transparent edges and anti-aliasing.
+                pixel.setRgb(target.red(), target.green(), target.blue(), pixel.alpha())
                 result.setPixelColor(x, y, pixel)
     return result
 
