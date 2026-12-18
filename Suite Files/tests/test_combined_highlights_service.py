@@ -188,12 +188,17 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
         )
 
         class MarkerService:
+            def __init__(self):
+                self.load_calls = 0
+
             def load(self, _source):
+                self.load_calls += 1
                 return review
 
         class ClipService:
             def __init__(self):
                 self.generate_calls = 0
+                self.plan_calls = 0
                 self.plan_result = ClipPlan(
                     source_video=source.resolve(),
                     output_directory=clips_dir.resolve(),
@@ -212,6 +217,7 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
                 )
 
             def plan(self, _review, _settings):
+                self.plan_calls += 1
                 return self.plan_result
 
             def generate(self, _source, _cancel, report):
@@ -239,6 +245,56 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
                 )
 
         return MarkerService(), ClipService(), review
+
+    def test_preflight_returns_a_clip_plan_for_the_page_to_display(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _match_root, source, clips_dir, _clips, _unrelated = self._make_fixture(root)
+            config = self._write_config(root, clips_dir)
+            service = CombinedHighlightsService(
+                config, FakeMediaTools(root), engine=FakeCombinedEngine()
+            )
+            marker_service, clip_service, expected_review = self._workflow_fakes(
+                source,
+                [
+                    clips_dir / f"{source.stem}_highlight_001_00h00m01s.mp4",
+                    clips_dir / f"{source.stem}_highlight_002_00h00m02s.mp4",
+                ],
+                clips_dir,
+            )
+            report = FakeReport()
+
+            prepared = service.prepare_workflow(
+                source,
+                marker_service,
+                clip_service,
+                {"before_seconds": 10, "after_seconds": 3},
+                FakeCancel(),
+                report,
+            )
+
+            self.assertIs(prepared.review, expected_review)
+            self.assertEqual(len(prepared.plan.jobs), 2)
+            self.assertEqual(marker_service.load_calls, 1)
+            self.assertEqual(clip_service.plan_calls, 1)
+            self.assertEqual(report.progress_updates[-1][0][1], "Planned clips ready")
+
+            # The export worker can reuse the preflight result rather than
+            # loading sidecars and calculating the same plan a second time.
+            result = service.create_workflow(
+                source,
+                "home",
+                marker_service,
+                clip_service,
+                {"before_seconds": 10, "after_seconds": 3},
+                FakeCancel(),
+                FakeReport(),
+                prepared=prepared,
+            )
+            self.assertEqual(marker_service.load_calls, 1)
+            self.assertEqual(clip_service.plan_calls, 1)
+            self.assertFalse(result.generated_clips)
+            self.assertEqual(result.export.metadata["clip_count"], 2)
 
     def test_create_workflow_generates_all_missing_clips_then_exports(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -350,6 +406,35 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
         self.assertIsNone(kwargs["remaining_seconds"])
         self.assertAlmostEqual(kwargs["overall_fraction"], 0.748)
         self.assertIsNone(kwargs["elapsed_seconds"])
+
+    def test_final_render_uses_smoothed_stage_eta_for_overall_remaining_time(self):
+        report = FakeReport()
+        with patch(
+            "xbotgo.services.combined_highlights_service.time.monotonic",
+            side_effect=(100.0, 106.0, 116.0),
+        ):
+            phase = _ProgressPhase(
+                report, offset=0.72, scale=0.28, final_stage=True
+            )
+            phase.progress(
+                0.10,
+                "Combined Highlights export",
+                "Final render: 10%",
+                overall_fraction=0.10,
+            )
+            phase.progress(
+                0.20,
+                "Combined Highlights export",
+                "Final render: 20%",
+                overall_fraction=0.20,
+            )
+
+        first = report.progress_updates[0][1]
+        second = report.progress_updates[1][1]
+        self.assertAlmostEqual(first["current_remaining_seconds"], 54.0)
+        self.assertAlmostEqual(first["remaining_seconds"], 54.0)
+        self.assertAlmostEqual(second["current_remaining_seconds"], 57.6)
+        self.assertAlmostEqual(second["remaining_seconds"], 57.6)
 
     def test_invalid_venue_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
