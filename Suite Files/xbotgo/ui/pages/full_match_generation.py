@@ -146,7 +146,8 @@ class FullMatchGenerationPage(QWidget):
         self.match_name_edit = QLineEdit()
         self.match_name_edit.setPlaceholderText("Enter the match name")
         self.match_name_edit.textEdited.connect(self._match_name_edited)
-        destination_label = QLabel("Match name")
+        self.match_name_edit.editingFinished.connect(self._persist_match_name)
+        destination_label = QLabel("Match Name")
         destination_label.setObjectName("muted")
         destination_layout.addWidget(destination_label)
         destination_layout.addWidget(self.match_name_edit)
@@ -339,7 +340,7 @@ class FullMatchGenerationPage(QWidget):
         profile = profiles.get(self._active_venue, {})
         profile = profile if isinstance(profile, dict) else {}
         labels = (
-            ("Full Match Intro", "intro_1"),
+            ("Highlight Intro", "intro_1"),
             ("Squad Intro", "intro_2"),
             ("Outro", "outro"),
         )
@@ -373,7 +374,7 @@ class FullMatchGenerationPage(QWidget):
         self.profile_status.setText(self._active_profile_summary())
         if changed:
             self._preflight = None
-            self.source_status.setText("Venue profile changed · Load / Validate Source again.")
+            self.source_status.setText("Venue profile changed · Validate Source again.")
         if save:
             self.config_manager.update_section("workflow", {"venue": selected})
             self.venue_changed.emit(selected)
@@ -384,8 +385,10 @@ class FullMatchGenerationPage(QWidget):
         if self._preflight is None:
             return
         self._preflight = None
+        self.profile_status.setText(self._active_profile_summary())
+        self._update_destination_preview()
         self.source_status.setText(
-            "Full Match settings changed · Load / Validate Source again before generating."
+            "Full Match settings changed · Validate Source again before generating."
         )
         self.status_label.setText(
             "Full Match settings changed. Validate the source again to apply the new profile."
@@ -435,7 +438,7 @@ class FullMatchGenerationPage(QWidget):
             show_themed_message(
                 self,
                 "Validate the source first",
-                "Load / Validate Source before generating the Full Match video.",
+                "Validate Source before generating the Full Match video.",
                 kind="warning",
             )
             return
@@ -446,7 +449,7 @@ class FullMatchGenerationPage(QWidget):
             show_themed_message(
                 self,
                 "Source or profile changed",
-                "Load / Validate Source again before generating the Full Match video.",
+                "Validate Source again before generating the Full Match video.",
                 kind="warning",
             )
             return
