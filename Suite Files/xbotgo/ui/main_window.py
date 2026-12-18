@@ -606,7 +606,7 @@ class SuiteWindow(QMainWindow):
         self._section_title(about, APP_NAME, "A native Qt match-production application for XbotGo Falcon workflows.")
         about.addWidget(Card(
             "Application version",
-            f"V{__version__} · Camera Download, Highlight Generation and native Full Match export.",
+            f"V{__version__} · Camera Download, Highlight Generation, Full Match and Thumbnail Frame Picker.",
             "info",
         ))
         about.addWidget(Card(
