@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from xbotgo.infrastructure.config_manager import ConfigManager
@@ -36,6 +37,20 @@ class QtShellSmokeTests(unittest.TestCase):
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 window.navigate("Camera Download")
                 self.assertEqual(window.header_title.text(), "Camera Download")
+            finally:
+                window.close()
+                logging_manager.close()
+
+    def test_both_migration_columns_use_the_same_compact_top_aligned_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            window, _config, logging_manager = self._create_window(root)
+            try:
+                self.assertEqual(len(window.migration_columns), 2)
+                for column in window.migration_columns:
+                    with self.subTest(column=column):
+                        self.assertEqual(column.spacing(), 6)
+                        self.assertTrue(column.alignment() & Qt.AlignmentFlag.AlignTop)
             finally:
                 window.close()
                 logging_manager.close()
