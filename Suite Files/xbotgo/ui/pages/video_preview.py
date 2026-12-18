@@ -95,6 +95,8 @@ class VideoPreviewPanel(QWidget):
         super().__init__(parent)
         self._start_ms = 0
         self._end_ms = 0
+        self._clip_start_ms = 0
+        self._clip_end_ms = 0
         self._pending_play = False
         self._source_url: QUrl | None = None
         self._always_fullscreen = False
@@ -184,6 +186,8 @@ class VideoPreviewPanel(QWidget):
         end = max(start + 1, int(float(end_seconds) * 1000))
         self._mini_player_mode = bool(mini_player)
         self._mini_initial_position_ms = start
+        self._clip_start_ms = start
+        self._clip_end_ms = end
         self._start_ms = start
         self._end_ms = end
         requested_url = QUrl.fromLocalFile(str(source))
@@ -270,8 +274,10 @@ class VideoPreviewPanel(QWidget):
 
     def set_mini_player(self, enabled: bool) -> None:
         self._mini_player_mode = bool(enabled)
-        if not enabled and self._mini_dialog is not None:
-            self._mini_dialog.close()
+        if not enabled:
+            if self._mini_dialog is not None:
+                self._mini_dialog.close()
+            self._restore_clip_window()
 
     def open_mini_player(self) -> None:
         if not MULTIMEDIA_AVAILABLE or self.player is None or self.video_widget is None:
@@ -383,6 +389,24 @@ class VideoPreviewPanel(QWidget):
             self.player.pause()
             self.player.setVideoOutput(self.video_widget)
         self._mini_dialog = None
+        if not self._mini_player_mode:
+            self._restore_clip_window()
+
+    def _restore_clip_window(self) -> None:
+        """Return the embedded preview to the currently selected clip timeline."""
+        self._start_ms = self._clip_start_ms
+        self._end_ms = self._clip_end_ms
+        self.position_slider.setRange(0, max(0, self._end_ms - self._start_ms))
+        if self.player is not None:
+            position = self.player.position()
+            if position < self._start_ms or position >= self._end_ms:
+                position = self._start_ms
+                self.player.setPosition(position)
+            relative = max(0, position - self._start_ms)
+            self.position_slider.setValue(relative)
+            self.time_label.setText(
+                f"{self._clock(relative)} / {self._clock(self._end_ms - self._start_ms)}"
+            )
 
     def stop(self) -> None:
         if self._mini_dialog is not None:
