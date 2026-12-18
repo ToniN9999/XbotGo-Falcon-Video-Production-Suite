@@ -146,6 +146,19 @@ Earlier v2 entries below describe the stable v2 development history.
 
 # Changelog
 
+## V4.5.2 — Highlight workflow reliability and mini-player
+
+- Correct the launcher version and start the native Qt application with `pythonw.exe` when available, avoiding a PowerShell console window for normal GUI launches.
+- Route Qt native multimedia/FFmpeg diagnostics through the Qt message handler into the application Logs rather than the launching console.
+- Restore automatic planned-clip population after Load / Validate Markers completes.
+- Allow Create Combined Highlights to be used without pre-generated clips: reload and validate markers, calculate the expected clip plan, generate missing clips, verify the complete manifest-backed set, then export in one cancellable background task.
+- Reset the current-clip elapsed timer for each new clip while retaining continuous overall elapsed time.
+- Add an optional Mini Player Pop Out with play/pause, full-recording timeline and time display, mute and volume controls. It shares the existing media player so the marker editor can remain accessible.
+- Remove the redundant Combined profile label and make fullscreen and mini-player modes mutually exclusive.
+- Tighten Match Workflow milestone spacing and align Highlights Settings path rows and value controls. Rename the settings cards to Individual Clips and Combined Export.
+- Move Full Match Intro paths into the Full Match configuration section, remove duplicate legacy graphics keys and migrate existing schema-1 settings to schema 2 with a backup on save.
+- Add regression tests for configuration migration and automatic clip completion when all clips are missing, partially present or already complete.
+
 ## V4.5.1 — Highlight Generation and Settings refinement
 
 - Fix Combined Highlights completion dialog line breaks and readable output formatting.
