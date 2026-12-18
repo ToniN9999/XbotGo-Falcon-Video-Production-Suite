@@ -174,6 +174,7 @@ class FullMatchGenerationPage(QWidget):
         destination_layout.addLayout(match_name_row)
 
         destination_grid = QGridLayout()
+        destination_grid.setObjectName("destinationPreviewGrid")
         destination_grid.setContentsMargins(0, 0, 0, 0)
         destination_grid.setHorizontalSpacing(5)
         destination_grid.setVerticalSpacing(2)
