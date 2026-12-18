@@ -1,6 +1,7 @@
 """Native Qt application entry point."""
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -56,8 +57,8 @@ def run(argv: Sequence[str] | None = None) -> int:
     services = build_services(app_directory)
     application_logger = services.logging.get_logger("application")
     original_stdout, original_stderr = sys.stdout, sys.stderr
-    sys.stdout = _LogStream(application_logger, 20)
-    sys.stderr = _LogStream(application_logger, 40)
+    sys.stdout = _LogStream(application_logger, logging.INFO)
+    sys.stderr = _LogStream(application_logger, logging.ERROR)
 
     def restore_console_streams() -> None:
         sys.stdout.flush()
