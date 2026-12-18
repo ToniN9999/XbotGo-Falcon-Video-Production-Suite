@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QGridLayout
+from PySide6.QtWidgets import QApplication, QGridLayout, QFrame, QLabel
 
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
@@ -172,8 +172,9 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                     self.assertLess(labels.index("Highlight Intro"), labels.index("Full Match Intro"))
                     self.assertLess(labels.index("Full Match Intro"), labels.index("Squad Intro"))
                     self.assertLess(labels.index("Squad Intro"), labels.index("Outro"))
-                self.assertFalse(
-                    settings.full_match_page.findChildren(QLabel, "fullMatchIntroProfiles")
+                self.assertEqual(
+                    len(settings.full_match_page.findChildren(QFrame, "card")),
+                    1,
                 )
             finally:
                 window.close()
