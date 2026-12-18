@@ -90,7 +90,6 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 page._persist_match_name()
                 self.assertEqual(config.section("workflow")["match_name"], "Waterbeach v Ely")
                 self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_values["video"].text())
-                self.assertEqual(page.load_button.objectName(), "secondaryButton")
                 self.assertEqual(page.generate_button.objectName(), "primaryButton")
                 self.assertEqual(page.stop_button.objectName(), "secondaryButton")
                 self.assertEqual(page.home_button.objectName(), "venueButton")
@@ -98,15 +97,15 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.assertIn("Full Match Intro: home-full-intro.mp4", page.profile_status.text())
                 self.assertIn("Squad Intro: squad.mp4", page.profile_status.text())
                 self.assertIn("Outro: outro.mp4", page.profile_status.text())
-                self.assertEqual(page.load_button.text(), "Validate Source")
-                self.assertIn("FFprobe", page.load_button.toolTip())
+                self.assertFalse(hasattr(page, "load_button"))
+                source_description = " ".join(label.text() for label in page.source_card.findChildren(QLabel))
+                self.assertIn("validated automatically when generation starts", source_description)
                 self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_values["video"].text())
 
                 heights = {
                     page.browse_source_button.height(),
                     page.home_button.height(),
                     page.away_button.height(),
-                    page.load_button.height(),
                     page.generate_button.height(),
                     page.stop_button.height(),
                 }
