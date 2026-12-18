@@ -5,8 +5,8 @@ import re
 from pathlib import Path
 
 
-_INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\\\|?*\\x00-\\x1f]')
-_WHITESPACE = re.compile(r"\\s+")
+_INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_WHITESPACE = re.compile(r"\s+")
 
 
 def safe_match_name(value: str | None, fallback: str = "Match") -> str:
