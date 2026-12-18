@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout
 from PySide6.QtTest import QTest
 
 from xbotgo.core.models import (
@@ -96,9 +96,9 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.combined_button.height(), camera_button_height)
                 self.assertEqual(page.plan_table.height(), 280)
                 self.assertEqual(page.match_name_edit.text(), "Waterbeach v Ely")
-                self.assertIn("Highlights - Waterbeach v Ely.mp4", page.destination_preview.text())
-                self.assertIn("Highlights - Waterbeach v Ely.jpg", page.destination_preview.text())
-                self.assertIn("Full Match - Waterbeach v Ely.mp4", window.full_match_page.output_status.text())
+                self.assertEqual(page.destination_values["video"].text(), "Highlights - Waterbeach v Ely.mp4")
+                self.assertEqual(page.destination_values["thumbnail"].text(), "Highlights - Waterbeach v Ely.jpg")
+                self.assertIn("Full Match - Waterbeach v Ely.mp4", window.full_match_page.output_values["video"].text())
                 page.match_name_edit.setText("Cup Final")
                 page._match_name_edited("Cup Final")
                 self.assertEqual(window.full_match_page.match_name_edit.text(), "Cup Final")
@@ -110,6 +110,9 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(window.full_match_page.match_name_edit.text(), "Waterbeach v Ely")
                 page._persist_match_name()
                 self.assertEqual(page.source_card.height(), page.destination_card.height())
+                self.assertLessEqual(page.source_card.height(), 150)
+                self.assertLessEqual(page.match_name_edit.maximumWidth(), 240)
+                self.assertEqual(page.findChild(QGridLayout, "destinationPreviewGrid").columnCount(), 3)
                 self.assertEqual(page.source_card.width(), page.plan_card.width())
                 self.assertEqual(page.destination_card.width(), page.preview_card.width())
                 self.assertFalse(hasattr(page, "save_settings_button"))
@@ -147,16 +150,18 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(settings.tabs.tabText(0), "General")
                 self.assertEqual(settings.tabs.tabText(1), "Highlights")
                 self.assertEqual(settings.tabs.tabText(2), "Full Match")
-                self.assertFalse(hasattr(settings, "full_match_profile_edits"))
+                self.assertTrue(hasattr(settings, "full_match_profile_edits"))
                 hints = [label.text() for label in settings.findChildren(QLabel)]
                 self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
                 self.assertEqual(settings.before_spin.value(), 12)
                 settings.profile_edits["home"]["intro_1"].setText("home-general-intro.mp4")
                 settings.profile_edits["home"]["intro_2"].setText("home-general-squad.mp4")
                 settings.profile_edits["home"]["outro"].setText("home-general-outro.mp4")
+                settings.full_match_profile_edits["home"]["intro_1"].setText("home-full-match-intro.mp4")
                 settings.profile_edits["away"]["intro_1"].setText("away-general-intro.mp4")
                 settings.profile_edits["away"]["intro_2"].setText("away-general-squad.mp4")
                 settings.profile_edits["away"]["outro"].setText("away-general-outro.mp4")
+                settings.full_match_profile_edits["away"]["intro_1"].setText("away-full-match-intro.mp4")
                 settings.full_match_export_mode.setCurrentIndex(
                     settings.full_match_export_mode.findData("original")
                 )
@@ -174,7 +179,14 @@ class HighlightGenerationPageTests(unittest.TestCase):
                     "full_match_intro",
                     config.section("combined_highlights")["profiles"]["home"],
                 )
-                self.assertNotIn("profiles", config.section("full_match"))
+                self.assertEqual(
+                    config.section("full_match")["profiles"]["home"]["intro_1"],
+                    "home-full-match-intro.mp4",
+                )
+                self.assertEqual(
+                    config.section("full_match")["profiles"]["away"]["intro_1"],
+                    "away-full-match-intro.mp4",
+                )
                 self.assertEqual(config.section("full_match")["export_mode"], "original")
                 self.assertEqual(config.section("full_match")["audio_mode"], "original")
                 self.assertTrue(settings_saved)
