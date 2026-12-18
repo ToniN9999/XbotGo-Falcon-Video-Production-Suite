@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import falcon_highlights
 from xbotgo.core.models import MarkerEvent, MarkerReviewResult
@@ -118,6 +119,65 @@ class ClipServiceTests(unittest.TestCase):
             self.assertIn("Highlight clip generation finished:", reporter.messages[1][1])
             self.assertEqual(reporter.messages[2], ("INFO", "Logged through application"))
             self.assertEqual(result.output_directory, (root / "Highlights Clips").resolve())
+
+    def test_current_clip_elapsed_timer_resets_for_each_clip(self):
+        class FakeGenerationEngine:
+            class FalconHighlightsError(Exception):
+                pass
+
+            class HighlightsCancelled(Exception):
+                pass
+
+            def run(self, *_args, **kwargs):
+                callback = kwargs["progress_callback"]
+                callback(1, 2, 0.5, 0)
+                callback(2, 2, 0.25, 1)
+                return 0
+
+            def load_config(self, _path):
+                return {"output_folder": "Highlights Clips"}
+
+            @staticmethod
+            def safe_stem(value):
+                return value
+
+        class FakeCancel:
+            def raise_if_cancelled(self):
+                return None
+
+        class FakeReporter:
+            def __init__(self):
+                self.progress_updates = []
+
+            def progress(self, *args, **kwargs):
+                self.progress_updates.append((args, kwargs))
+
+            def log(self, _level, _message):
+                return None
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            video = root / "match.mp4"
+            video.write_bytes(b"test")
+            config = root / "config.json"
+            config.write_text(json.dumps({"highlights": {"output_folder": "Highlights Clips"}}), encoding="utf-8")
+            reporter = FakeReporter()
+            service = ClipService(
+                config,
+                FakeMediaTools(),
+                engine=FakeGenerationEngine(),
+            )
+            with patch(
+                "xbotgo.services.clip_service.time.monotonic",
+                side_effect=(100.0, 100.5, 102.2),
+            ):
+                service.generate(video, FakeCancel(), reporter)
+
+            self.assertEqual(
+                [update[1]["current_elapsed_seconds"] for update in reporter.progress_updates],
+                [0.5, 0.0],
+            )
+            self.assertAlmostEqual(reporter.progress_updates[1][1]["overall_fraction"], 0.625)
 
     def test_rejects_negative_clip_settings(self):
         with tempfile.TemporaryDirectory() as temporary:
