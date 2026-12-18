@@ -41,6 +41,10 @@ class HighlightGenerationPageTests(unittest.TestCase):
             root = Path(temporary)
             config = ConfigManager(root / "football_suite_config.json")
             config.load()
+            source = root / "source-recording.mp4"
+            source.write_bytes(b"source fixture")
+            config.update_section("full_match", {"source_video": str(source)})
+            config.update_section("workflow", {"match_name": "Waterbeach v Ely"})
             config.update_section("highlights", {
                 "before_seconds": 12,
                 "after_seconds": 4,
@@ -89,10 +93,12 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.generate_button.height(), camera_button_height)
                 self.assertEqual(page.combined_button.height(), camera_button_height)
                 self.assertEqual(page.plan_table.height(), 280)
+                self.assertEqual(page.match_name_edit.text(), "Waterbeach v Ely")
+                self.assertIn("Highlights - Waterbeach v Ely.mp4", page.destination_preview.text())
+                self.assertIn("Highlights - Waterbeach v Ely.jpg", page.destination_preview.text())
                 self.assertEqual(page.source_card.height(), page.destination_card.height())
                 self.assertEqual(page.source_card.width(), page.plan_card.width())
                 self.assertEqual(page.destination_card.width(), page.preview_card.width())
-                self.assertIn("Highlights - Match Name.mp4", page.destination_preview.text())
                 self.assertFalse(hasattr(page, "save_settings_button"))
                 self.assertTrue(hasattr(page, "preview_panel"))
                 self.assertTrue(hasattr(page, "always_fullscreen_check"))
@@ -240,6 +246,35 @@ class HighlightGenerationPageTests(unittest.TestCase):
 
 
 
+class SettingsTabThemeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_settings_tabs_use_light_blue_in_dark_mode(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            config.set_value("ui_theme", "Dark")
+            logging_manager = LoggingManager(root / "logs")
+            logging_manager.configure()
+            tasks = TaskManager()
+            window = SuiteWindow(config, logging_manager, root, task_manager=tasks)
+            try:
+                window.show()
+                self.app.processEvents()
+                self.assertIn("QTabBar::tab", window.styleSheet())
+                self.assertIn("background: #263d56", window.styleSheet())
+                self.assertIn("Start Production", [label.text() for label in window.findChildren(QLabel)])
+                self.assertIn("Migration Order", [label.text() for label in window.findChildren(QLabel)])
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logging_manager.close()
+
+
 class CombinedPreflightUiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -292,6 +327,7 @@ class CombinedPreflightUiTests(unittest.TestCase):
                     source.resolve(),
                     "away",
                     {"before_seconds": 10, "after_seconds": 3},
+                    "Final",
                 )
 
                 with patch.object(page, "_start_task") as start_export:
