@@ -1,0 +1,23 @@
+# V4.6.3
+
+## Settings → General
+- Keep exactly two top-level cards: Application Colour and Intro & Outro.
+- Move Home and Away Full Match Intro selectors into their respective Home/Away sub-cards, immediately below Highlight Intro.
+- Keep Squad Intro and Outro in the same Home/Away sub-cards. Full Match export continues to use Full Match Intro → Squad Intro → source recording → Outro.
+- Remove the separate Full Match Intro Profiles card from Settings → Full Match; retain the Full Match export configuration there.
+
+## Production page layout
+- Make Match Name inputs expand to the Destination card's inner right margin on both Highlight Generation and Full Match Generation.
+- This makes the right inset match the Source Recording path input's left inset.
+
+## Full Match reliability and diagnostics
+- Accept both one-argument and level/message engine log callbacks.
+- Record Full Match export exceptions with traceback and context in the application log, and send a concise error entry to the task log.
+
+## Versioning
+- Synchronise the package version and VERSION.txt to 4.6.3.
+
+## Validation
+- Added a regression test for the one-argument exporter log callback.
+- Updated the Full Match page layout test for the expanding Match Name input.
+- Automated tests and real Falcon/NVENC export acceptance must pass before treating this release as production-verified.
