@@ -146,6 +146,7 @@ class SuiteWindow(QMainWindow):
         self._build_shell()
         self._build_pages()
         self._normalise_button_labels()
+        self._normalise_heading_labels()
         self.log_refresh_timer = QTimer(self)
         self.log_refresh_timer.setInterval(1000)
         self.log_refresh_timer.timeout.connect(self.refresh_logs)
@@ -166,6 +167,24 @@ class SuiteWindow(QMainWindow):
                 else:
                     formatted.append(word[:1].upper() + word[1:].lower() if word else word)
             button.setText(" ".join(formatted))
+
+    def _normalise_heading_labels(self) -> None:
+        """Use Title Case consistently for the larger page and card headings."""
+        preserve = {
+            "MP4", "JPG", "NVENC", "NVIDIA", "H.264", "HEVC",
+            "FFMPEG", "FFmpeg", "USB", "V4", "XbotGO", "Qt", "YouTube",
+        }
+        heading_names = {"pageTitle", "sectionTitle", "cardTitle"}
+        for label in self.findChildren(QLabel):
+            if label.objectName() not in heading_names:
+                continue
+            words = label.text().split()
+            formatted = [
+                word.upper() if word.upper() in preserve
+                else word[:1].upper() + word[1:]
+                for word in words
+            ]
+            label.setText(" ".join(formatted))
 
     def _navigation_icon(self, key: str) -> QIcon:
         if key not in LUCIDE_ICONS:
@@ -204,7 +223,11 @@ class SuiteWindow(QMainWindow):
             glyph.setAlignment(Qt.AlignmentFlag.AlignCenter)
             glyph.setPixmap(_svg_pixmap(icon_svg(icon_name, color=self.colors["accent"]), 24))
             row.addWidget(glyph)
-        heading = QLabel(title)
+        heading_text = " ".join(
+            word[:1].upper() + word[1:] if word else word
+            for word in title.split()
+        )
+        heading = QLabel(heading_text)
         heading.setObjectName("sectionTitle")
         row.addWidget(heading, 1)
         layout.addLayout(row)
@@ -661,6 +684,8 @@ class SuiteWindow(QMainWindow):
 
     def _apply_theme(self) -> None:
         colors = self.colors
+        tab_background = colors["accent_soft"] if self.theme_name == "Dark" else "#ffffff"
+        tab_hover = "#314e70" if self.theme_name == "Dark" else "#f3f8fd"
         for glyph in self.findChildren(QLabel, "cardGlyph"):
             icon_name = glyph.property("lucideIconName")
             if icon_name in LUCIDE_ICONS:
@@ -705,6 +730,10 @@ class SuiteWindow(QMainWindow):
             #milestoneLabel {{ color: {colors['accent']}; font-size: 9pt; font-weight: 700; padding-top: 6px; }}
             #timelineMarker {{ background: {colors['accent_soft']}; color: {colors['accent']}; border-radius: 18px; font-weight: 700; }}
             #noticeCard {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 12px; }}
+            QTabWidget::pane {{ background: {colors['surface']}; border: 1px solid {colors['border']}; border-radius: 8px; top: -1px; }}
+            QTabBar::tab {{ background: {tab_background}; color: {colors['text']}; border: 1px solid {colors['border']}; border-bottom-color: {colors['border']}; border-top-left-radius: 7px; border-top-right-radius: 7px; padding: 8px 18px; margin-right: 5px; min-width: 74px; font-weight: 600; }}
+            QTabBar::tab:selected {{ background: {tab_background}; border-color: {colors['accent']}; color: {colors['text']}; }}
+            QTabBar::tab:hover {{ background: {tab_hover}; border-color: {colors['accent']}; }}
             QPushButton#primaryButton, QPushButton#secondaryButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 5px 10px; min-height: 28px; max-height: 36px; font-weight: 600; }}
             QPushButton#primaryButton:hover, QPushButton#secondaryButton:hover {{ border-color: {colors['accent']}; background: {colors['accent_soft']}; }}
             QPushButton#primaryButton:disabled, QPushButton#secondaryButton:disabled {{ color: {colors['muted']}; }}
