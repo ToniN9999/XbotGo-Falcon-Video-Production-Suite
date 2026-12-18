@@ -41,12 +41,12 @@ class ConfigManagerTests(unittest.TestCase):
             manager.set_value("ui_theme", "Light")
 
             saved = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(saved["schema_version"], 3)
+            self.assertEqual(saved["schema_version"], 4)
             self.assertEqual(saved["ui_theme"], "Light")
             self.assertEqual(saved["custom"], "keep")
             self.assertTrue(list(Path(temporary).glob("*.bak")))
 
-    def test_v4_5_1_graphics_are_moved_into_the_correct_sections(self) -> None:
+    def test_v4_5_1_full_match_intro_is_kept_separate_from_highlight_intro(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "football_suite_config.json"
             legacy = {
@@ -56,13 +56,13 @@ class ConfigManagerTests(unittest.TestCase):
                     "profiles": {
                         "home": {
                             "intro_1": "home-highlights.mp4",
-                            "intro_2": "squad.mp4",
+                            "intro_2": "home-squad.mp4",
                             "outro": "home-outro.mp4",
                             "full_match_intro": "home-full-match.mp4",
                         },
                         "away": {
                             "intro_1": "away-highlights.mp4",
-                            "intro_2": "squad.mp4",
+                            "intro_2": "away-squad.mp4",
                             "outro": "away-outro.mp4",
                             "full_match_intro": "away-full-match.mp4",
                         },
@@ -73,8 +73,8 @@ class ConfigManagerTests(unittest.TestCase):
                 },
                 "full_match": {
                     "intro_1": "away-full-match.mp4",
-                    "intro_2": "squad.mp4",
-                    "outro": "away-outro.mp4",
+                    "intro_2": "legacy-squad.mp4",
+                    "outro": "legacy-outro.mp4",
                 },
             }
             path.write_text(json.dumps(legacy), encoding="utf-8")
@@ -85,24 +85,40 @@ class ConfigManagerTests(unittest.TestCase):
             saved = json.loads(path.read_text(encoding="utf-8"))
 
             self.assertEqual(
-                result["combined_highlights"]["profiles"]["away"]["intro_1"],
-                "away-highlights.mp4",
-            )
-            self.assertNotIn(
-                "full_match_intro",
-                result["combined_highlights"]["profiles"]["away"],
+                result["combined_highlights"]["profiles"]["home"]["intro_1"],
+                "home-highlights.mp4",
             )
             self.assertEqual(
                 result["combined_highlights"]["profiles"]["away"]["intro_1"],
                 "away-highlights.mp4",
             )
-            self.assertNotIn("profiles", result["full_match"])
-            self.assertNotIn("profiles", saved["full_match"])
-            self.assertNotIn("intro_1", saved["combined_highlights"])
-            self.assertNotIn("intro_1", saved["full_match"])
-            self.assertEqual(saved["schema_version"], 3)
+            self.assertEqual(
+                result["full_match"]["profiles"]["home"]["intro_1"],
+                "home-full-match.mp4",
+            )
+            self.assertEqual(
+                result["full_match"]["profiles"]["away"]["intro_1"],
+                "away-full-match.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["away"]["intro_2"],
+                "away-squad.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["away"]["outro"],
+                "away-outro.mp4",
+            )
+            self.assertNotIn(
+                "full_match_intro",
+                result["combined_highlights"]["profiles"]["away"],
+            )
+            self.assertEqual(saved["schema_version"], 4)
+            self.assertEqual(
+                saved["full_match"]["profiles"]["home"]["intro_1"],
+                "home-full-match.mp4",
+            )
 
-    def test_v4_6_full_match_profiles_migrate_into_general_profiles(self) -> None:
+    def test_v4_6_full_match_profiles_keep_their_own_intro(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "football_suite_config.json"
             legacy = {
@@ -140,7 +156,15 @@ class ConfigManagerTests(unittest.TestCase):
             self.assertEqual(result["workflow"]["match_name"], "Waterbeach v Ely")
             self.assertEqual(
                 result["combined_highlights"]["profiles"]["home"]["intro_1"],
+                "",
+            )
+            self.assertEqual(
+                result["full_match"]["profiles"]["home"]["intro_1"],
                 "home-full-intro.mp4",
+            )
+            self.assertEqual(
+                result["full_match"]["profiles"]["away"]["intro_1"],
+                "away-full-intro.mp4",
             )
             self.assertEqual(
                 result["combined_highlights"]["profiles"]["home"]["intro_2"],
@@ -151,18 +175,84 @@ class ConfigManagerTests(unittest.TestCase):
                 "home-full-outro.mp4",
             )
             self.assertEqual(
-                result["combined_highlights"]["profiles"]["away"]["intro_1"],
-                "away-highlight.mp4",
-            )
-            self.assertEqual(
                 result["combined_highlights"]["profiles"]["away"]["intro_2"],
                 "away-squad.mp4",
             )
-            self.assertNotIn("profiles", result["full_match"])
-            self.assertNotIn("profiles", saved["full_match"])
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["away"]["outro"],
+                "away-outro.mp4",
+            )
             self.assertNotIn("output_video", result["full_match"])
             self.assertNotIn("output_video", saved["full_match"])
-            self.assertEqual(saved["schema_version"], 3)
+            self.assertEqual(saved["schema_version"], 4)
+
+    def test_schema_3_migration_recovers_full_match_intros_from_pre_v3_backup(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            current = {
+                "schema_version": 3,
+                "workflow": {"venue": "home", "match_name": "Waterbeach v Ely"},
+                "combined_highlights": {
+                    "profiles": {
+                        "home": {
+                            "intro_1": "home-full-intro.mp4",
+                            "intro_2": "home-squad.mp4",
+                            "outro": "home-outro.mp4",
+                        },
+                        "away": {
+                            "intro_1": "away-highlight.mp4",
+                            "intro_2": "away-squad.mp4",
+                            "outro": "away-outro.mp4",
+                        },
+                    }
+                },
+                "full_match": {"source_video": "D:/Matches/source.mp4"},
+            }
+            backup = {
+                "schema_version": 2,
+                "combined_highlights": {
+                    "profiles": {
+                        "home": {"intro_1": "", "intro_2": "home-squad.mp4", "outro": "home-outro.mp4"},
+                        "away": {"intro_1": "away-highlight.mp4", "intro_2": "away-squad.mp4", "outro": "away-outro.mp4"},
+                    }
+                },
+                "full_match": {
+                    "profiles": {
+                        "home": {"intro_1": "home-full-intro.mp4", "intro_2": "home-squad.mp4", "outro": "home-outro.mp4"},
+                        "away": {"intro_1": "away-full-intro.mp4", "intro_2": "away-squad.mp4", "outro": "away-outro.mp4"},
+                    }
+                },
+            }
+            path.write_text(json.dumps(current), encoding="utf-8")
+            backup_path = path.with_name(f"{path.name}.pre-v3-20261218-090000.bak")
+            backup_path.write_text(json.dumps(backup), encoding="utf-8")
+
+            manager = ConfigManager(path)
+            result = manager.load()
+            manager.save()
+            saved = json.loads(path.read_text(encoding="utf-8"))
+
+            self.assertEqual(
+                result["full_match"]["profiles"]["home"]["intro_1"],
+                "home-full-intro.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["home"]["intro_1"],
+                "",
+            )
+            self.assertEqual(
+                result["full_match"]["profiles"]["away"]["intro_1"],
+                "away-full-intro.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["away"]["intro_1"],
+                "away-highlight.mp4",
+            )
+            self.assertEqual(saved["schema_version"], 4)
+            self.assertEqual(
+                saved["full_match"]["profiles"]["home"]["intro_1"],
+                "home-full-intro.mp4",
+            )
 
     def test_malformed_file_is_not_overwritten(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
