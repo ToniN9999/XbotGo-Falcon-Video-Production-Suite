@@ -263,6 +263,15 @@ class FullMatchGenerationPage(QWidget):
             self.source_edit.setText(source)
         if output:
             self.output_edit.setText(output)
+            if source:
+                expected = Path(source).expanduser().with_name(
+                    f"{Path(source).stem}_Full_Match.mp4"
+                )
+                try:
+                    if Path(output).expanduser().resolve() == expected.resolve():
+                        self._auto_output_path = output
+                except OSError:
+                    pass
         elif source:
             self._set_default_output(source)
 
