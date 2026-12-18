@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from xbotgo.core.errors import ValidationError
+from xbotgo.core.models import ClipJob, ClipPlan, MarkerEvent, MarkerReviewResult
 from xbotgo.services.combined_highlights_service import CombinedHighlightsService
 
 
@@ -36,6 +37,9 @@ class FakeReport:
 class FakeCancel:
     def is_set(self):
         return False
+
+    def raise_if_cancelled(self):
+        return None
 
 
 class FakeCombinedEngine:
@@ -167,6 +171,163 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             config = self._write_config(root, clips_dir)
             service = CombinedHighlightsService(config, FakeMediaTools(root), engine=FakeCombinedEngine())
             self.assertEqual(service.available_clips(source), ())
+
+    def _workflow_fakes(self, source: Path, clips: list[Path], clips_dir: Path):
+        review = MarkerReviewResult(
+            source_video=source.resolve(),
+            duration_seconds=180.0,
+            marker_file=source.parent / ".data" / f"{source.stem}.mark",
+            track_file=source.parent / ".data" / f"{source.stem}.track",
+            edits_file=source.parent / ".data" / f"{source.stem}.mark.edits.json",
+            using_edited_markers=False,
+            markers=(
+                MarkerEvent("1", "click", 12.0),
+                MarkerEvent("2", "click", 55.0),
+            ),
+        )
+
+        class MarkerService:
+            def load(self, _source):
+                return review
+
+        class ClipService:
+            def __init__(self):
+                self.generate_calls = 0
+                self.plan_result = ClipPlan(
+                    source_video=source.resolve(),
+                    output_directory=clips_dir.resolve(),
+                    duration_seconds=180.0,
+                    source_marker_count=2,
+                    merged_marker_count=0,
+                    jobs=tuple(
+                        ClipJob(
+                            start_seconds=float(index * 20),
+                            end_seconds=float(index * 20 + 8),
+                            output_path=clip.resolve(),
+                            marker_ids=(str(index),),
+                        )
+                        for index, clip in enumerate(clips, start=1)
+                    ),
+                )
+
+            def plan(self, _review, _settings):
+                return self.plan_result
+
+            def generate(self, _source, _cancel, report):
+                self.generate_calls += 1
+                clips_dir.mkdir(parents=True, exist_ok=True)
+                for clip in clips:
+                    clip.parent.mkdir(parents=True, exist_ok=True)
+                    clip.write_bytes(b"generated clip")
+                manifest_path = clips_dir / f"{source.stem}_highlights_manifest.json"
+                manifest_path.write_text(
+                    json.dumps({
+                        "source_video": str(source.resolve()),
+                        "clips": [
+                            {"output_path": str(clip.resolve()), "status": "created"}
+                            for clip in clips
+                        ],
+                    }),
+                    encoding="utf-8",
+                )
+                report.progress(
+                    1.0,
+                    "Generating highlight clips",
+                    "All individual clips generated.",
+                    overall_fraction=1.0,
+                )
+
+        return MarkerService(), ClipService(), review
+
+    def test_create_workflow_generates_all_missing_clips_then_exports(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            match_root, source, clips_dir, clips, _unrelated = self._make_fixture(root)
+            # Remove the manifest and clips to exercise the no-clips-yet path.
+            for clip in clips:
+                clip.unlink()
+            (clips_dir / f"{source.stem}_highlights_manifest.json").unlink()
+            config = self._write_config(root, clips_dir)
+            engine = FakeCombinedEngine()
+            service = CombinedHighlightsService(config, FakeMediaTools(root), engine=engine)
+            marker_service, clip_service, review = self._workflow_fakes(source, clips, clips_dir)
+            report = FakeReport()
+
+            result = service.create_workflow(
+                source,
+                "away",
+                marker_service,
+                clip_service,
+                {"before_seconds": 10, "after_seconds": 3},
+                FakeCancel(),
+                report,
+            )
+
+            self.assertEqual(clip_service.generate_calls, 1)
+            self.assertTrue(result.generated_clips)
+            self.assertIs(result.review, review)
+            self.assertEqual(result.plan.jobs[0].output_path.resolve(), clips[0].resolve())
+            self.assertEqual(result.export.output_video, (match_root / f"Highlights - {source.stem}.mp4").resolve())
+            self.assertEqual(result.export.metadata["clip_count"], 2)
+            self.assertEqual(engine.clip_paths, tuple(clip.resolve() for clip in clips))
+            self.assertAlmostEqual(report.progress_updates[-1][1]["overall_fraction"], 1.0)
+
+    def test_create_workflow_reuses_existing_complete_clip_set(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _match_root, source, clips_dir, clips, _unrelated = self._make_fixture(root)
+            config = self._write_config(root, clips_dir)
+            engine = FakeCombinedEngine()
+            service = CombinedHighlightsService(config, FakeMediaTools(root), engine=engine)
+            marker_service, clip_service, _review = self._workflow_fakes(source, clips, clips_dir)
+
+            result = service.create_workflow(
+                source,
+                "home",
+                marker_service,
+                clip_service,
+                {"before_seconds": 10, "after_seconds": 3},
+                FakeCancel(),
+                FakeReport(),
+            )
+
+            self.assertEqual(clip_service.generate_calls, 0)
+            self.assertFalse(result.generated_clips)
+            self.assertEqual(result.export.metadata["clip_count"], 2)
+            self.assertEqual(engine.clip_paths, tuple(clip.resolve() for clip in clips))
+
+    def test_create_workflow_generates_only_when_manifest_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _match_root, source, clips_dir, clips, _unrelated = self._make_fixture(root)
+            manifest_path = clips_dir / f"{source.stem}_highlights_manifest.json"
+            manifest_path.write_text(
+                json.dumps({
+                    "source_video": str(source.resolve()),
+                    "clips": [{"output_path": str(clips[0].resolve()), "status": "created"}],
+                }),
+                encoding="utf-8",
+            )
+            clips[1].unlink()
+            config = self._write_config(root, clips_dir)
+            engine = FakeCombinedEngine()
+            service = CombinedHighlightsService(config, FakeMediaTools(root), engine=engine)
+            marker_service, clip_service, _review = self._workflow_fakes(source, clips, clips_dir)
+
+            result = service.create_workflow(
+                source,
+                "away",
+                marker_service,
+                clip_service,
+                {"before_seconds": 10, "after_seconds": 3},
+                FakeCancel(),
+                FakeReport(),
+            )
+
+            self.assertEqual(clip_service.generate_calls, 1)
+            self.assertTrue(result.generated_clips)
+            self.assertEqual(result.export.metadata["clip_count"], 2)
+            self.assertEqual(engine.clip_paths, tuple(clip.resolve() for clip in clips))
 
     def test_invalid_venue_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
