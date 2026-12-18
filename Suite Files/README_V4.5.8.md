@@ -29,6 +29,6 @@ The existing V4.5.7 feature set is retained, including persisted preview prefere
 
 ## Validation
 
-Windows CI validation is pending for this revision. The updated tests verify both master hue and saturation matching, while preserving each pixel's brightness/value and alpha and leaving non-cyan pixels unchanged.
+**Windows CI passed:** Python compilation succeeded and all **117 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1.
 
-V4.5.7 previously passed 117 Windows unit and Qt smoke tests. V4.5.8 must complete its own compile and test run before local acceptance.
+The tests verify master hue and saturation matching, while preserving each selected pixel's brightness/value and alpha and leaving deep shadows and non-cyan pixels unchanged. The branding preparation workflow successfully regenerated all eight PNG/ICO assets from the bottom-logo master palette.
