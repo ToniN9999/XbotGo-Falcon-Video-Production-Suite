@@ -1,5 +1,5 @@
 @echo off
-rem XbotGO V4.5.2 launcher: start the native Qt application.
+rem XbotGO V4.5.3 launcher: start the native Qt application.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 
