@@ -269,7 +269,8 @@ class FullMatchGenerationPage(QWidget):
     def _source_edited(self, value: str) -> None:
         self._preflight = None
         self.source_status.setText("Source changed · Load / Validate Source before generating.")
-        if self._auto_output_path and self.output_edit.text().strip() == self._auto_output_path:
+        current_output = self.output_edit.text().strip()
+        if not current_output or (self._auto_output_path and current_output == self._auto_output_path):
             self._set_default_output(value)
         self._update_actions()
 
@@ -291,7 +292,7 @@ class FullMatchGenerationPage(QWidget):
         )
         if path:
             self.source_edit.setText(path)
-            self._set_default_output(path)
+            self._source_edited(path)
 
     def _browse_output(self) -> None:
         current = self.output_edit.text().strip()
