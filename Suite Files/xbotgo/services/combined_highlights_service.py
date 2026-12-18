@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ class _ProgressPhase:
         self.target = target
         self.offset = float(offset)
         self.scale = float(scale)
+        self._started_at = time.monotonic()
 
     def progress(
         self,
@@ -31,16 +33,30 @@ class _ProgressPhase:
         overall_fraction: float | None = None,
         current_elapsed_seconds: float | None = None,
     ) -> None:
-        stage_fraction = overall_fraction if overall_fraction is not None else fraction
+        stage_fraction = fraction if fraction is not None else overall_fraction
+        mapped_source = overall_fraction if overall_fraction is not None else fraction
         mapped = None
-        if stage_fraction is not None:
-            mapped = min(1.0, max(0.0, self.offset + self.scale * float(stage_fraction)))
+        if mapped_source is not None:
+            mapped = min(1.0, max(0.0, self.offset + self.scale * float(mapped_source)))
+
+        # Estimate remaining time from the active sub-stage, not the total
+        # workflow elapsed time. Clip generation and final rendering have very
+        # different throughput, so a cross-stage ETA is misleading.
+        stage_remaining = remaining_seconds
+        if stage_remaining is None and stage_fraction is not None:
+            bounded_fraction = min(1.0, max(0.0, float(stage_fraction)))
+            if bounded_fraction >= 1.0:
+                stage_remaining = 0.0
+            elif bounded_fraction > 0.0:
+                stage_elapsed = max(0.0, time.monotonic() - self._started_at)
+                stage_remaining = stage_elapsed * (1.0 - bounded_fraction) / bounded_fraction
+
         self.target.progress(
             fraction,
             stage,
             message,
             elapsed_seconds=elapsed_seconds,
-            remaining_seconds=remaining_seconds,
+            remaining_seconds=stage_remaining,
             overall_fraction=mapped,
             current_elapsed_seconds=current_elapsed_seconds,
         )
