@@ -1,10 +1,10 @@
-# XbotGO Football Match Production Suite — V4.5.6
+# XbotGO Football Match Production Suite — V4.5.7
 
 This folder contains the native Qt V4 application, its production services, tests, tools and documentation. **V3.0.3 on `main` remains the stable production baseline** while native V4 continues through staged testing on `v4-development`.
 
-## V4.5.6 scope
+## V4.5.7 scope
 
-V4.5.6 is a maintenance revision of Highlight Generation, Combined Highlights and the Match Workflow dashboard. It does not start the V4.6 Full Match implementation.
+V4.5.7 is a maintenance revision of Highlight Generation, Combined Highlights and the Match Workflow dashboard. It does not start the V4.6 Full Match implementation.
 
 - Native Camera Download and Highlight Generation.
 - Marker and track validation, marker editing and a planned-clips table that populates after marker loading.
@@ -17,7 +17,7 @@ V4.5.6 is a maintenance revision of Highlight Generation, Combined Highlights an
 - Create Combined Highlights first prepares and displays the planned clip table, then generates missing clips and exports.
 - The Video Preview fullscreen and Mini Player options are saved in the configuration and restored on startup.
 - Top-bar remaining time reports the current clip/export stage; bottom-bar remaining time reports the complete workflow.
-- Original XbotGO branding artwork is displayed without global pixel recolouring; original detail, shading and cyan variations are preserved.
+- The branding PNG/ICO files use the bottom full logo's GO lettering as the master cyan hue. That hue is applied to all cyan/teal accents across lettering, ball, camera, swooshes and app icons while preserving per-pixel shading, gradients and transparency.
 - Both Match Workflow migration columns use identical compact spacing and top alignment.
 - Task cancellation, stage progress and per-clip elapsed timing.
 
@@ -39,7 +39,7 @@ The exporter uses only files that match the selected recording's plan and manife
 
 ## Configuration
 
-V4.5.6 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
+V4.5.7 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
 
 The user-specific `football_suite_config.json` remains beside the launcher. Keep it when updating the application.
 
@@ -53,7 +53,7 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-**V4.5.5 Windows CI passed:** Python compilation succeeded and all **112 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. The V4.5.5 tests covered the V4.5.x functionality and Combined Highlights preflight. **V4.5.6 Windows CI is pending**; it adds a regression test confirming the original branding pixels are preserved without recolouring.
+**V4.5.5 Windows CI passed:** Python compilation succeeded and all **112 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. The V4.5.5 tests covered the V4.5.x functionality and Combined Highlights preflight. **V4.5.7 Windows CI is pending**; it adds a regression test confirming the original branding pixels are preserved without recolouring.
 
 Before using it for match production, still check HEVC playback, Mini Player seeking/audio and clip boundaries with the actual Falcon recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher on the target PC.
 
