@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -68,6 +69,7 @@ class FullMatchGenerationPage(QWidget):
         self._preflight: FullMatchPreflight | None = None
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
+        self._operation_started_at: float | None = None
         self._auto_match_name = True
         self._build_ui()
         self._load_saved_selection()
@@ -98,7 +100,6 @@ class FullMatchGenerationPage(QWidget):
             self.browse_source_button,
             self.home_button,
             self.away_button,
-            self.load_button,
             self.generate_button,
             self.stop_button,
         ):
@@ -225,13 +226,6 @@ class FullMatchGenerationPage(QWidget):
         self.home_button.clicked.connect(lambda: self.set_active_venue("home"))
         self.away_button.clicked.connect(lambda: self.set_active_venue("away"))
 
-        self.load_button = QPushButton("Validate Source")
-        self.load_button.setObjectName("secondaryButton")
-        self.load_button.setIcon(self._icon("clipboard-check"))
-        self.load_button.setToolTip(
-            "Probes the MP4 with FFprobe and validates the selected shared graphics, audio mode and thumbnail time. "
-            "No video is generated and the source recording is not modified."
-        )
         self.generate_button = QPushButton("Generate Full Match")
         self.generate_button.setObjectName("primaryButton")
         self.generate_button.setIcon(self._icon("file-video"))
@@ -240,13 +234,11 @@ class FullMatchGenerationPage(QWidget):
         self.stop_button.setIcon(self._icon("circle-stop"))
         self.stop_button.setEnabled(False)
         for button in (
-            self.load_button,
             self.generate_button,
             self.stop_button,
         ):
             button.setProperty("compactCameraButton", True)
             button.setFixedHeight(36)
-        self.load_button.clicked.connect(self.load_source)
         self.generate_button.clicked.connect(self.generate_full_match)
         self.stop_button.clicked.connect(self.stop_task)
         for button in (
@@ -319,7 +311,7 @@ class FullMatchGenerationPage(QWidget):
 
     def _source_edited(self, value: str) -> None:
         self._preflight = None
-        self.source_status.setText("Source changed · Validate Source before generating.")
+        self.source_status.setText("Source changed · Will validate when Generate Full Match is pressed.")
         if self._auto_match_name or not self.match_name_edit.text().strip():
             self._set_default_match_name(value)
         self._update_destination_preview()
@@ -444,7 +436,7 @@ class FullMatchGenerationPage(QWidget):
         self.profile_status.setText(self._active_profile_summary())
         if changed:
             self._preflight = None
-            self.source_status.setText("Venue profile changed · Validate Source again.")
+            self.source_status.setText("Venue profile changed · Will validate when generating.")
         if save:
             self.config_manager.update_section("workflow", {"venue": selected})
             self.venue_changed.emit(selected)
@@ -458,10 +450,10 @@ class FullMatchGenerationPage(QWidget):
         self.profile_status.setText(self._active_profile_summary())
         self._update_destination_preview()
         self.source_status.setText(
-            "Full Match settings changed · Validate Source again before generating."
+            "Full Match settings changed · Will validate when generating."
         )
         self.status_label.setText(
-            "Full Match settings changed. Validate the source again to apply the new profile."
+            "Full Match settings changed. The selected profile will be revalidated on generation."
         )
         self._update_actions()
 
@@ -504,70 +496,58 @@ class FullMatchGenerationPage(QWidget):
     def generate_full_match(self) -> None:
         if self._active_task_id:
             return
-        if self._preflight is None:
-            show_themed_message(
-                self,
-                "Validate the source first",
-                "Validate Source before generating the Full Match video.",
-                kind="warning",
-            )
-            return
         source = Path(self.source_edit.text().strip()).expanduser().resolve()
-        if source != self._preflight.source_video or self._preflight.venue != self._active_venue:
-            self._preflight = None
-            self._update_actions()
+        if not source.is_file() or source.suffix.casefold() != ".mp4":
             show_themed_message(
-                self,
-                "Source or profile changed",
-                "Validate Source again before generating the Full Match video.",
+                self, "Select a Falcon recording",
+                "Choose an existing MP4 recording before generating the Full Match video.",
                 kind="warning",
             )
             return
         match_name = self._persist_match_name()
         output = match_output_path(source, "Full Match", match_name).resolve()
-        if output.suffix.casefold() != ".mp4":
-            show_themed_message(self, "Invalid output filename", "The Full Match output must be an MP4 file.", kind="warning")
-            return
-        if output == source:
-            show_themed_message(self, "Invalid output filename", "The Full Match output cannot overwrite the source recording.", kind="warning")
+        if output.suffix.casefold() != ".mp4" or output == source:
+            show_themed_message(
+                self, "Invalid output filename",
+                "The Full Match output must be an MP4 and cannot overwrite the source recording.",
+                kind="warning",
+            )
             return
         thumbnail = output.with_suffix(".jpg")
         overwrite = False
         if output.exists() or thumbnail.exists():
             overwrite = ask_themed_question(
-                self,
-                "Replace Full Match export",
+                self, "Replace Full Match export",
                 f"{output.name} or its thumbnail already exists. Replace the existing MP4 and JPG?",
-                accept_text="Replace",
-                reject_text="Cancel",
-                kind="warning",
+                accept_text="Replace", reject_text="Cancel", kind="warning",
             )
             if not overwrite:
                 return
-
         try:
-            self.config_manager.update_section(
-                "full_match",
-                {"source_video": str(source)},
-            )
+            self.config_manager.update_section("full_match", {"source_video": str(source)})
         except OSError as exc:
             show_themed_message(self, "Could not save output path", str(exc), kind="error")
             return
 
+        venue = self._active_venue
+        self._preflight = None
         self._reset_progress()
-        self.status_label.setText(
-            f"Preparing Full Match export using the {self._active_venue.title()} profile."
-        )
+        self.source_status.setText("Validating source and selected profile…")
+        self.status_label.setText(f"Validating source before Full Match generation ({venue.title()} profile).")
+
+        def validate_and_export(cancel, report):
+            prepared = self.full_match_service.prepare_source(source, venue, cancel, report)
+            cancel.raise_if_cancelled()
+            self._preflight = prepared
+            report.progress(0.0, "Starting Full Match export", "Source validation passed; starting export.")
+            return self.full_match_service.export(
+                prepared, output, cancel, report, overwrite=overwrite,
+            )
+
         self._start_task(
             "full-match-export",
-            lambda cancel, report: self.full_match_service.export(
-                self._preflight,
-                output,
-                cancel,
-                report,
-                overwrite=overwrite,
-            ),
-            resource_key=f"full-match-export:{source.resolve()}",
+            validate_and_export,
+            resource_key=f"full-match-export:{source}",
         )
 
     def stop_task(self) -> None:
@@ -583,8 +563,8 @@ class FullMatchGenerationPage(QWidget):
             return
         self._active_task_id = task_id
         self._active_operation = operation
+        self._operation_started_at = time.monotonic()
         self.stop_button.setEnabled(True)
-        self.load_button.setEnabled(False)
         self.browse_source_button.setEnabled(False)
         self.source_edit.setEnabled(False)
         self.match_name_edit.setEnabled(False)
@@ -593,7 +573,6 @@ class FullMatchGenerationPage(QWidget):
     def _update_actions(self) -> None:
         running = bool(self._active_task_id)
         valid_source = Path(self.source_edit.text().strip()).expanduser().is_file()
-        self.load_button.setEnabled(not running and valid_source)
         self.generate_button.setEnabled(
             not running
             and self._preflight is not None
@@ -662,6 +641,7 @@ class FullMatchGenerationPage(QWidget):
                 )
             self._active_task_id = None
             self._active_operation = None
+            self._operation_started_at = None
             self._update_actions()
 
     def _on_task_result(self, task_id: str, result) -> None:
@@ -691,16 +671,19 @@ class FullMatchGenerationPage(QWidget):
             self.status_label.setText(
                 f"Full Match export completed and verified: {result.output_video}"
             )
+            export_seconds = (time.monotonic() - self._operation_started_at) if self._operation_started_at is not None else None
             show_themed_message(
                 self,
                 "Full Match created",
                 (
                     f"Video: {result.output_video}\n"
                     f"Thumbnail: {result.thumbnail}\n"
-                    f"Duration: {_clock_text(result.duration_seconds)}\n"
+                    f"Export time: {_clock_text(export_seconds)}\n"
+                    f"Video duration: {_clock_text(result.duration_seconds)}\n"
                     f"Profile: {result.width}×{result.height} at {result.frame_rate:.3f} fps"
                 ),
                 kind="success",
+                wide=True,
             )
             return
 
