@@ -1,5 +1,18 @@
 # Release history
 
+## V4.6.1 — Shared match destinations and Full Match settings refinement
+
+- Remove the duplicate Home/Away graphics editors from the Full Match Settings tab. Full Match now uses the same Highlight Intro, Squad Intro and Outro paths configured on General.
+- Migrate existing V4.6 Full Match graphics into General profiles only where the corresponding General field is blank; General values take precedence. Remove the duplicate Full Match graphics profile and obsolete saved output path from configuration schema 3.
+- Add one shared Match Name field to Highlight Generation and Full Match Generation. Changes on either page update the other page and persist to `workflow.match_name`.
+- Generate Combined Highlights as `Highlights - {Match Name}.mp4` and Full Match as `Full Match - {Match Name}.mp4`, with a matching JPG thumbnail for each.
+- Put output files in the match folder, including when the selected source lives in its `Raw Files` subfolder. Sanitise invalid Windows filename characters and use the source stem as the default match name when no name has been entered.
+- Add paired Source Recording and Destination cards to Highlight Generation, with the same 60/40 width split as Planned Clips and Video Preview and matched top-card heights. Use the same paired card layout on Full Match.
+- Rename the Full Match source action to **Validate Source** and add an explanatory tooltip and source-card description. The action probes/validates the source and configured options; it does not start video generation or modify the input.
+- Style Settings tabs light blue in Dark mode and white in Light mode.
+- Standardise larger page/section/card headings to Title Case.
+- Keep the Full Match export engine and independent task/service architecture unchanged; extend regression tests for shared naming, config migration, shared graphics, cross-page name synchronisation and paired layouts.
+
 ## V4.6.0 — Native Full Match Generation
 
 - Add a native Full Match Generation page using the existing V4 Highlight Generation card, button, icon, spacing, colour and progress styling.
