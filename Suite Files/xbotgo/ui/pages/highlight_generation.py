@@ -35,6 +35,7 @@ from xbotgo.core.errors import ActiveTaskConflict, ValidationError
 from xbotgo.core.models import (
     ClipGenerationResult,
     ClipPlan,
+    CombinedWorkflowPlan,
     CombinedWorkflowResult,
     ExportResult,
     MarkerEvent,
@@ -385,6 +386,7 @@ class HighlightGenerationPage(QWidget):
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
         self._plan_after_marker_load = False
+        self._pending_combined_context: tuple[Path, str, dict] | None = None
         self._build_ui()
         self._load_source()
         self._set_sidecar_status(None)
@@ -618,13 +620,13 @@ class HighlightGenerationPage(QWidget):
         progress_layout.addWidget(progress_title)
 
         current_row = QHBoxLayout()
-        self.current_progress_title = QLabel("Current clip")
+        self.current_progress_title = QLabel("Current stage")
         current_row.addWidget(self.current_progress_title)
         self.current_progress_label = QLabel("0%")
         self.current_progress_label.setObjectName("muted")
         current_row.addStretch(1)
         current_row.addWidget(self.current_progress_label)
-        self.current_elapsed_label = QLabel("Elapsed 00:00")
+        self.current_elapsed_label = QLabel("Elapsed 00:00 · Remaining —")
         self.current_elapsed_label.setObjectName("muted")
         current_row.addWidget(self.current_elapsed_label)
         progress_layout.addLayout(current_row)
@@ -872,7 +874,7 @@ class HighlightGenerationPage(QWidget):
         self.overall_progress.setValue(0)
         self.current_progress_label.setText("0%")
         self.overall_progress_label.setText("0%")
-        self.current_elapsed_label.setText("Elapsed 00:00")
+        self.current_elapsed_label.setText("Elapsed 00:00 · Remaining —")
         self.overall_elapsed_label.setText("Elapsed 00:00 · Remaining —")
         video = self._plan.source_video
         self._start_task(
@@ -905,29 +907,32 @@ class HighlightGenerationPage(QWidget):
             reject_text="Cancel",
         ):
             return
+        if not self._save_settings(show_message=False):
+            return
         self.preview_panel.stop()
+        self.current_progress_title.setText("Preparing planned clips")
         self.current_progress.setValue(0)
         self.current_progress_label.setText("0%")
         self.overall_progress.setValue(0)
         self.overall_progress_label.setText("0%")
-        self.current_elapsed_label.setText("Elapsed 00:00")
+        self.current_elapsed_label.setText("Elapsed 00:00 · Remaining —")
         self.overall_elapsed_label.setText("Elapsed 00:00 · Remaining estimating")
         self.status_label.setText(
-            f"Checking the planned clips and starting Combined Export using the {venue.title()} profile."
+            f"Loading markers and preparing the planned clip list for the {venue.title()} profile."
         )
         clip_settings = self._current_settings()
+        self._pending_combined_context = (source.resolve(), venue, clip_settings)
         self._start_task(
-            "combined-workflow",
-            lambda cancel, report: self.combined_highlights_service.create_workflow(
+            "combined-preflight",
+            lambda cancel, report: self.combined_highlights_service.prepare_workflow(
                 source,
-                venue,
                 self.marker_service,
                 self.clip_service,
                 clip_settings,
                 cancel,
                 report,
             ),
-            resource_key=f"combined-highlights:{source}",
+            resource_key=f"combined-highlights:{source.resolve()}",
         )
 
     def stop_task(self) -> None:
@@ -944,7 +949,8 @@ class HighlightGenerationPage(QWidget):
         self._active_task_id = task_id
         self._active_operation = operation
         self.current_progress_title.setText(
-            "Current stage" if operation == "combined-workflow"
+            "Preparing planned clips" if operation == "combined-preflight"
+            else "Current stage" if operation == "combined-workflow"
             else "Combined export" if operation == "combined-highlights"
             else "Current clip"
         )
@@ -1061,7 +1067,8 @@ class HighlightGenerationPage(QWidget):
             self.status_label.setText("Cancellation requested. Waiting for the current FFmpeg operation to stop.")
         if snapshot.finished_at is not None:
             if snapshot.state == TaskState.CANCELLED:
-                if self._active_operation in {"combined-highlights", "combined-workflow"}:
+                if self._active_operation in {"combined-preflight", "combined-highlights", "combined-workflow"}:
+                    self._pending_combined_context = None
                     self.status_label.setText(
                         "Combined Highlights stopped. Completed individual clips are retained; click Create Combined Highlights to resume."
                     )
@@ -1081,6 +1088,34 @@ class HighlightGenerationPage(QWidget):
 
     def _on_task_result(self, task_id: str, result) -> None:
         if task_id != self._active_task_id:
+            return
+        if isinstance(result, CombinedWorkflowPlan):
+            self._review = result.review
+            self._plan = result.plan
+            self._set_sidecar_status(result.review)
+            self._populate_plan(result.plan)
+            self.status_label.setText(
+                f"{len(result.plan.jobs)} planned highlight clip(s) ready. "
+                "Checking existing clips before Combined Export."
+            )
+            pending = self._pending_combined_context
+            self._pending_combined_context = None
+            if pending is not None:
+                source, venue, clip_settings = pending
+                self._start_task(
+                    "combined-workflow",
+                    lambda cancel, report: self.combined_highlights_service.create_workflow(
+                        source,
+                        venue,
+                        self.marker_service,
+                        self.clip_service,
+                        clip_settings,
+                        cancel,
+                        report,
+                        prepared=result,
+                    ),
+                    resource_key=f"combined-highlights:{source}",
+                )
             return
         if isinstance(result, MarkerReviewResult):
             self._review = result
