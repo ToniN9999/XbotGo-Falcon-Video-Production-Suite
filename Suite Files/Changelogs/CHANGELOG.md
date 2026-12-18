@@ -144,7 +144,21 @@ Earlier v2 entries below describe the stable v2 development history.
 - Standardise page headings and persist the rescan preference.
 - No changes to the export engines.
 
-# Changelog index
+# Changelog
+
+## V4.5.1 — Highlight Generation and Settings refinement
+
+- Fix Combined Highlights completion dialog line breaks and readable output formatting.
+- Automatically start playback when Play Selected Clip is pressed; support optional fullscreen playback.
+- Standardise multi-word button labels to Title Case.
+- Add Home/Away selection directly to Highlight Generation.
+- Reorganise Match Workflow migration milestones into two compact columns.
+- Replace the scrolling Settings page with General and Highlights tabs.
+- Add separate Home/Away Highlight Intro and Full Match Intro profile fields, retaining Outro profiles.
+- Align Intro and Outro profile controls consistently.
+- Route application and FFmpeg diagnostics to the Logs page instead of the PowerShell console.
+
+ index
 
 - `CHANGELOG_v3.0.0.txt` — first numbered V3 release, including Match Workflow and settings navigation.
 - `CHANGELOG_v2.4.0.txt` — major UI and application-folder reorganisation.
