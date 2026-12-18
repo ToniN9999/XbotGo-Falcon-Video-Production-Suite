@@ -4,6 +4,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from typing import Sequence
+from threading import Lock
 
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
@@ -20,6 +21,7 @@ class _LogStream:
         self.logger = logger
         self.level = level
         self._buffer = ""
+        self._lock = Lock()
 
     def write(self, value: str) -> int:
         text = str(value)
@@ -31,9 +33,10 @@ class _LogStream:
         return len(text)
 
     def flush(self) -> None:
-        if self._buffer.strip():
-            self.logger.log(self.level, self._buffer.rstrip())
-        self._buffer = ""
+        with self._lock:
+            if self._buffer.strip():
+                self.logger.log(self.level, self._buffer.rstrip())
+            self._buffer = ""
 
     def isatty(self) -> bool:
         return False
