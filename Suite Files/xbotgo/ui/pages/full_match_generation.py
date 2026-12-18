@@ -639,7 +639,6 @@ class FullMatchGenerationPage(QWidget):
                 )
             self._active_task_id = None
             self._active_operation = None
-            self._operation_started_at = None
             self._update_actions()
 
     def _on_task_result(self, task_id: str, result) -> None:
@@ -683,6 +682,7 @@ class FullMatchGenerationPage(QWidget):
                 kind="success",
                 wide=True,
             )
+            self._operation_started_at = None
             return
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
@@ -694,6 +694,7 @@ class FullMatchGenerationPage(QWidget):
         self.status_label.setText(f"Full Match operation failed: {error}. See Logs for details.")
         self._active_task_id = None
         self._active_operation = None
+        self._operation_started_at = None
         self._update_actions()
 
     def _on_task_log(self, task_id: str, level: str, message: str) -> None:
