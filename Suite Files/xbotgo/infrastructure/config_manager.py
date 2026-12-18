@@ -189,6 +189,8 @@ def _migrate_legacy_profiles(raw: dict[str, Any]) -> dict[str, Any]:
 
     combined["profiles"] = combined_profiles
     full_match.pop("profiles", None)
+    # V4.6.1 derives output paths from the source folder and shared Match Name.
+    full_match.pop("output_video", None)
     data["combined_highlights"] = combined
     data["full_match"] = full_match
     return data
