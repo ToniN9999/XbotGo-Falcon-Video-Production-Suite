@@ -523,6 +523,10 @@ class SuiteWindow(QMainWindow):
             self.config_manager,
             logger=self.logging_manager.get_logger("settings.production"),
         )
+        if self.full_match_page is not None:
+            self.production_settings.settings_saved.connect(
+                self.full_match_page.invalidate_preflight
+            )
         theme_card = Card("Application Colour", "Choose the interface theme. This preference is stored in the suite configuration.", "theme")
         combo = QComboBox()
         combo.setObjectName("themeCombo")
