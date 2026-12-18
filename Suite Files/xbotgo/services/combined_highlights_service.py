@@ -103,10 +103,10 @@ class _ProgressPhase:
         # rows consistent once clip generation has finished.
         if self.final_stage:
             overall_remaining = stage_remaining
-        elif remaining_seconds is not None and stage_remaining is not None:
-            overall_remaining = max(float(remaining_seconds), float(stage_remaining))
         else:
-            overall_remaining = remaining_seconds if remaining_seconds is not None else stage_remaining
+            # A sub-stage estimate is not a complete-workflow estimate.
+            # Only forward an explicit workflow ETA supplied by the caller.
+            overall_remaining = remaining_seconds
         self.target.progress(
             fraction,
             stage,
