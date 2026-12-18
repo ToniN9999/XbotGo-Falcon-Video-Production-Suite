@@ -240,6 +240,13 @@ class ConfigManager:
             backup_full_match = backup.get("full_match", {})
             if not isinstance(backup_full_match, dict):
                 backup_full_match = {}
+            backup_workflow = backup.get("workflow", {})
+            if not isinstance(backup_workflow, dict):
+                backup_workflow = {}
+            backup_active_venue = str(backup_workflow.get("venue", "home") or "home").casefold()
+            if backup_active_venue not in {"home", "away"}:
+                backup_active_venue = "home"
+            legacy_flat_full_intro = str(backup_full_match.get("intro_1", "") or "").strip()
             backup_full_profiles = backup_full_match.get("profiles", {})
             if not isinstance(backup_full_profiles, dict):
                 backup_full_profiles = {}
@@ -283,7 +290,14 @@ class ConfigManager:
                 current_general = dict(current_general)
 
                 old_full_intro = str(
-                    old_full.get("intro_1", "") or old_general.get("full_match_intro", "") or ""
+                    old_full.get("intro_1", "")
+                    or old_general.get("full_match_intro", "")
+                    or (
+                        legacy_flat_full_intro
+                        if venue == backup_active_venue
+                        else ""
+                    )
+                    or ""
                 ).strip()
                 if old_full_intro and not str(current_full.get("intro_1", "") or "").strip():
                     current_full["intro_1"] = old_full_intro
