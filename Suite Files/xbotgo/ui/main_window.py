@@ -133,8 +133,8 @@ class SuiteWindow(QMainWindow):
         self.branding_directory = self.app_directory / "assets" / "branding"
         self.theme_name = config.get("ui_theme", "Light")
         self.colors = DARK if self.theme_name == "Dark" else LIGHT
-        self.page_widgets: dict[str, QScrollArea] = {}
-        self.page_surfaces: dict[str, tuple[QScrollArea, QWidget, QWidget]] = {}
+        self.page_widgets: dict[str, QWidget] = {}
+        self.page_surfaces: dict[str, tuple[QWidget, QWidget, QWidget]] = {}
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(self.branding_directory / "XbotGO_App_Icon.ico")))
         self.setMinimumSize(1050, 700)
