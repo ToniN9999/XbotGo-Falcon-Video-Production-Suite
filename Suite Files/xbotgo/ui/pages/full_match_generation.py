@@ -64,7 +64,7 @@ class FullMatchGenerationPage(QWidget):
         self._preflight: FullMatchPreflight | None = None
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
-        self._auto_output_path = ""
+        self._auto_match_name = True
         self._build_ui()
         self._load_saved_selection()
         self.set_active_venue(self._active_venue, save=False)
@@ -86,7 +86,6 @@ class FullMatchGenerationPage(QWidget):
             height = self.browse_source_button.sizeHint().height()
         for button in (
             self.browse_source_button,
-            self.browse_output_button,
             self.home_button,
             self.away_button,
             self.load_button,
@@ -117,8 +116,8 @@ class FullMatchGenerationPage(QWidget):
         root.setSpacing(12)
 
         source_card, source_layout = self._card(
-            "Source recording",
-            "Select the complete Falcon MP4 recording. Full Match checks the video profile and selected Home/Away graphics before export.",
+            "Source Recording",
+            "Select the complete Falcon MP4 recording. Validate Source checks its video profile and confirms the selected Home/Away graphics and audio options. It does not start an export.",
         )
         source_row = QHBoxLayout()
         self.source_edit = QLineEdit()
@@ -139,33 +138,32 @@ class FullMatchGenerationPage(QWidget):
         self.source_status.setObjectName("muted")
         self.source_status.setWordWrap(True)
         source_layout.addWidget(self.source_status)
-        root.addWidget(source_card)
 
-        output_card, output_layout = self._card(
-            "Output file",
-            "The verified MP4 and a matching JPG thumbnail are written to this location. The source recording is never overwritten.",
+        destination_card, destination_layout = self._card(
+            "Destination",
+            "The MP4 and matching JPG thumbnail are saved in the match folder using the match name below.",
         )
-        output_row = QHBoxLayout()
-        self.output_edit = QLineEdit()
-        self.output_edit.setPlaceholderText("Choose the Full Match output MP4")
-        self.output_edit.setClearButtonEnabled(True)
-        self.browse_output_button = QPushButton("Browse")
-        self.browse_output_button.setObjectName("secondaryButton")
-        self.browse_output_button.setProperty("compactCameraButton", True)
-        self.browse_output_button.setIcon(self._icon("folder-open"))
-        self.browse_output_button.setFixedHeight(36)
-        self.browse_output_button.clicked.connect(self._browse_output)
-        output_row.addWidget(self.output_edit, 1)
-        output_row.addWidget(self.browse_output_button)
-        output_layout.addLayout(output_row)
-        self.output_status = QLabel("Output thumbnail will use the same filename with a .jpg extension.")
+        self.match_name_edit = QLineEdit()
+        self.match_name_edit.setPlaceholderText("Enter the match name")
+        self.match_name_edit.textEdited.connect(self._match_name_edited)
+        destination_label = QLabel("Match name")
+        destination_label.setObjectName("muted")
+        destination_layout.addWidget(destination_label)
+        destination_layout.addWidget(self.match_name_edit)
+        self.output_status = QLabel("Full Match - Match Name.mp4\nThumbnail: Full Match - Match Name.jpg")
         self.output_status.setObjectName("muted")
-        output_layout.addWidget(self.output_status)
-        root.addWidget(output_card)
+        self.output_status.setWordWrap(True)
+        destination_layout.addWidget(self.output_status)
+
+        source_destination_row = QHBoxLayout()
+        source_destination_row.setSpacing(12)
+        source_destination_row.addWidget(source_card, 6)
+        source_destination_row.addWidget(destination_card, 4)
+        root.addLayout(source_destination_row)
 
         profile_card, profile_layout = self._card(
-            "Active Full Match profile",
-            "The shared Home/Away selection is used for Full Match Intro, Squad Intro and Outro. Configure the files and export quality in Settings → Full Match.",
+            "Active Full Match Profile",
+            "Full Match uses the Home/Away Highlight Intro, Squad Intro and Outro files configured in Settings → General. Export quality and audio options remain in Settings → Full Match.",
         )
         self.profile_status = QLabel()
         self.profile_status.setObjectName("muted")
@@ -183,9 +181,13 @@ class FullMatchGenerationPage(QWidget):
         self.home_button.clicked.connect(lambda: self.set_active_venue("home"))
         self.away_button.clicked.connect(lambda: self.set_active_venue("away"))
 
-        self.load_button = QPushButton("Load / Validate Source")
+        self.load_button = QPushButton("Validate Source")
         self.load_button.setObjectName("secondaryButton")
-        self.load_button.setIcon(self._icon("refresh-cw"))
+        self.load_button.setIcon(self._icon("clipboard-check"))
+        self.load_button.setToolTip(
+            "Probes the MP4 with FFprobe and validates the selected shared graphics, audio mode and thumbnail time. "
+            "No video is generated and the source recording is not modified."
+        )
         self.generate_button = QPushButton("Generate Full Match")
         self.generate_button.setObjectName("primaryButton")
         self.generate_button.setIcon(self._icon("file-video"))
@@ -259,38 +261,62 @@ class FullMatchGenerationPage(QWidget):
 
     def _load_saved_selection(self) -> None:
         settings = self.config_manager.section("full_match")
+        workflow = self.config_manager.section("workflow")
         source = str(settings.get("source_video", "") or "")
-        output = str(settings.get("output_video", "") or "")
+        match_name = str(workflow.get("match_name", "") or "").strip()
         if source:
             self.source_edit.setText(source)
-        if output:
-            self.output_edit.setText(output)
-            if source:
-                expected = Path(source).expanduser().with_name(
-                    f"{Path(source).stem}_Full_Match.mp4"
-                )
-                try:
-                    if Path(output).expanduser().resolve() == expected.resolve():
-                        self._auto_output_path = output
-                except OSError:
-                    pass
+        if match_name:
+            self.match_name_edit.setText(match_name)
+            self._auto_match_name = False
         elif source:
-            self._set_default_output(source)
+            self._set_default_match_name(source)
+        self._update_destination_preview()
 
     def _source_edited(self, value: str) -> None:
         self._preflight = None
-        self.source_status.setText("Source changed · Load / Validate Source before generating.")
-        current_output = self.output_edit.text().strip()
-        if not current_output or (self._auto_output_path and current_output == self._auto_output_path):
-            self._set_default_output(value)
+        self.source_status.setText("Source changed · Validate Source before generating.")
+        if self._auto_match_name or not self.match_name_edit.text().strip():
+            self._set_default_match_name(value)
+        self._update_destination_preview()
         self._update_actions()
 
-    def _set_default_output(self, source_value: str) -> None:
+    def _set_default_match_name(self, source_value: str) -> None:
         source = Path(str(source_value).strip()).expanduser()
         if source.name and source.suffix.casefold() == ".mp4":
-            output = str(source.with_name(f"{source.stem}_Full_Match.mp4"))
-            self.output_edit.setText(output)
-            self._auto_output_path = output
+            self.match_name_edit.setText(source.stem)
+            self._auto_match_name = True
+        self._update_destination_preview()
+
+    def _effective_match_name(self) -> str:
+        entered = self.match_name_edit.text().strip()
+        if entered:
+            return entered
+        source = Path(self.source_edit.text().strip()).expanduser()
+        return source.stem if source.name else "Match"
+
+    def _match_name_edited(self, _value: str) -> None:
+        self._auto_match_name = False
+        self._update_destination_preview()
+
+    def _update_destination_preview(self) -> None:
+        source_value = self.source_edit.text().strip()
+        if not source_value:
+            self.output_status.setText("Full Match - Match Name.mp4\nThumbnail: Full Match - Match Name.jpg")
+            return
+        try:
+            output = self.full_match_service.output_path(source_value, self._effective_match_name())
+            self.output_status.setText(
+                f"Video: {output.name}\nThumbnail: {output.with_suffix('.jpg').name}\n"
+                f"Folder: {output.parent}"
+            )
+        except (OSError, ValueError):
+            self.output_status.setText("Select a valid source recording to preview the destination.")
+
+    def _persist_match_name(self) -> str:
+        match_name = self._effective_match_name()
+        self.config_manager.update_section("workflow", {"match_name": match_name})
+        return match_name
 
     def _browse_source(self) -> None:
         current = self.source_edit.text().strip()
@@ -305,26 +331,10 @@ class FullMatchGenerationPage(QWidget):
             self.source_edit.setText(path)
             self._source_edited(path)
 
-    def _browse_output(self) -> None:
-        current = self.output_edit.text().strip()
-        start = str(Path(current).parent) if current else str(Path.home())
-        suggested = current or "Full_Match.mp4"
-        path, _ = QFileDialog.getSaveFileName(
-            self,
-            "Save Full Match video",
-            str(Path(start) / Path(suggested).name),
-            "MP4 video files (*.mp4)",
-        )
-        if path:
-            output = Path(path)
-            if output.suffix.casefold() != ".mp4":
-                output = output.with_suffix(".mp4")
-            self.output_edit.setText(str(output))
-            self._auto_output_path = ""
-
     def _active_profile_summary(self) -> str:
         full_match = self.config_manager.section("full_match")
-        profiles = full_match.get("profiles", {})
+        general = self.config_manager.section("combined_highlights")
+        profiles = general.get("profiles", {})
         profiles = profiles if isinstance(profiles, dict) else {}
         profile = profiles.get(self._active_venue, {})
         profile = profile if isinstance(profile, dict) else {}
@@ -440,16 +450,8 @@ class FullMatchGenerationPage(QWidget):
                 kind="warning",
             )
             return
-        output_value = self.output_edit.text().strip()
-        if not output_value:
-            show_themed_message(
-                self,
-                "Choose an output file",
-                "Select where the Full Match MP4 should be saved.",
-                kind="warning",
-            )
-            return
-        output = Path(output_value).expanduser().resolve()
+        match_name = self._persist_match_name()
+        output = self.full_match_service.output_path(source, match_name).resolve()
         if output.suffix.casefold() != ".mp4":
             show_themed_message(self, "Invalid output filename", "The Full Match output must be an MP4 file.", kind="warning")
             return
@@ -472,10 +474,7 @@ class FullMatchGenerationPage(QWidget):
         try:
             self.config_manager.update_section(
                 "full_match",
-                {
-                    "source_video": str(source),
-                    "output_video": str(output),
-                },
+                {"source_video": str(source), "output_video": str(output)},
             )
         except OSError as exc:
             show_themed_message(self, "Could not save output path", str(exc), kind="error")
@@ -513,9 +512,8 @@ class FullMatchGenerationPage(QWidget):
         self.stop_button.setEnabled(True)
         self.load_button.setEnabled(False)
         self.browse_source_button.setEnabled(False)
-        self.browse_output_button.setEnabled(False)
         self.source_edit.setEnabled(False)
-        self.output_edit.setEnabled(False)
+        self.match_name_edit.setEnabled(False)
         self.generate_button.setEnabled(False)
 
     def _update_actions(self) -> None:
@@ -525,13 +523,12 @@ class FullMatchGenerationPage(QWidget):
         self.generate_button.setEnabled(
             not running
             and self._preflight is not None
-            and bool(self.output_edit.text().strip())
+            and bool(self.source_edit.text().strip())
         )
         self.stop_button.setEnabled(running)
         self.browse_source_button.setEnabled(not running)
-        self.browse_output_button.setEnabled(not running)
         self.source_edit.setEnabled(not running)
-        self.output_edit.setEnabled(not running)
+        self.match_name_edit.setEnabled(not running)
         self.home_button.setEnabled(not running)
         self.away_button.setEnabled(not running)
 
