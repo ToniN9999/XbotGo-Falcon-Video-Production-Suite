@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QSize, QTimer
-from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter, QTextCursor
+from PySide6.QtGui import QColor, QFont, QIcon, QImage, QPalette, QPixmap, QPainter, QTextCursor
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
@@ -68,9 +68,39 @@ def _svg_pixmap(svg_text: str, size: int | QSize = 24) -> QPixmap:
     return pixmap
 
 
-def _asset_pixmap(path: Path, size: int | QSize) -> QPixmap:
+def _normalise_brand_cyan(image: QImage) -> QImage:
+    """Give cyan artwork a shared XbotGO hue while retaining logo shading."""
+    if image.isNull():
+        return image
+    result = image.convertToFormat(QImage.Format.Format_ARGB32)
+    target_hue = QColor("#00D6E8").hsvHue()
+    for y in range(result.height()):
+        for x in range(result.width()):
+            pixel = result.pixelColor(x, y)
+            hue = pixel.hsvHue()
+            saturation = pixel.saturation()
+            if pixel.alpha() > 0 and saturation >= 100 and 160 <= hue <= 205:
+                # Keep value to preserve highlights, shadows and anti-aliased
+                # shading, but use one hue/saturation for both displayed logos.
+                pixel.setHsv(target_hue, 255, pixel.value(), pixel.alpha())
+                result.setPixelColor(x, y, pixel)
+    return result
+
+
+def _asset_pixmap(
+    path: Path,
+    size: int | QSize,
+    *,
+    normalise_brand_cyan: bool = False,
+) -> QPixmap:
     target = QSize(size, size) if isinstance(size, int) else size
-    pixmap = QPixmap(str(path))
+    if normalise_brand_cyan:
+        image = QImage(str(path))
+        if image.isNull():
+            return QPixmap(target)
+        pixmap = QPixmap.fromImage(_normalise_brand_cyan(image))
+    else:
+        pixmap = QPixmap(str(path))
     if pixmap.isNull():
         return QPixmap(target)
     return pixmap.scaled(
@@ -236,7 +266,11 @@ class SuiteWindow(QMainWindow):
         wordmark.setObjectName("brandName")
         wordmark.setFixedSize(112, 24)
         wordmark.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        wordmark.setPixmap(_asset_pixmap(self.branding_directory / "XbotGO_Wordmark.png", QSize(112, 24)))
+        wordmark.setPixmap(_asset_pixmap(
+            self.branding_directory / "XbotGO_Wordmark.png",
+            QSize(112, 24),
+            normalise_brand_cyan=True,
+        ))
         brand_text.addWidget(wordmark)
         subtitle = QLabel("FOOTBALL MATCH\nPRODUCTION SUITE")
         subtitle.setObjectName("brandSub")
@@ -273,7 +307,11 @@ class SuiteWindow(QMainWindow):
         footer_logo.setObjectName("sidebarFooterLogo")
         footer_logo.setFixedSize(212, 166)
         footer_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer_logo.setPixmap(_asset_pixmap(self.branding_directory / "XbotGO_About_Logo.png", QSize(210, 165)))
+        footer_logo.setPixmap(_asset_pixmap(
+            self.branding_directory / "XbotGO_About_Logo.png",
+            QSize(210, 165),
+            normalise_brand_cyan=True,
+        ))
         side.addWidget(footer_logo, 0, Qt.AlignmentFlag.AlignHCenter)
         root_layout.addWidget(sidebar)
 
