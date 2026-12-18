@@ -39,8 +39,10 @@ class BrandingPaletteTests(unittest.TestCase):
         result_hsv = result.convert("HSV")
         for x in (0, 1):
             hue, saturation, value = result_hsv.getpixel((x, 0))
-            self.assertEqual(hue, master_hue)
-            self.assertEqual(saturation, master_saturation)
+            # RGB byte quantisation can move the reconstructed HSV values by
+            # one step even though the same target palette was applied.
+            self.assertLessEqual(abs(hue - master_hue), 1)
+            self.assertLessEqual(abs(saturation - master_saturation), 1)
             self.assertEqual(
                 value,
                 original_hsv.getpixel((x, 0))[2],
