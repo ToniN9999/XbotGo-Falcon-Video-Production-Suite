@@ -12,7 +12,7 @@
 - Add initial service and Qt navigation tests for Thumbnail Frame Picker.
 - Preserve the Full Match and Combined Highlights export engines, encoding options and output quality settings.
 
-Validation: Windows CI passed. Python compilation succeeded and all 143 unit and Qt smoke tests passed on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1.
+Validation: Windows CI passed. Python compilation succeeded and all 144 unit and Qt smoke tests passed on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1.
 
 # Release history
 
