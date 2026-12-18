@@ -127,6 +127,14 @@ class ExportResult:
 
 
 @dataclass(frozen=True)
+class CombinedWorkflowResult:
+    review: MarkerReviewResult
+    plan: ClipPlan
+    export: ExportResult
+    generated_clips: bool
+
+
+@dataclass(frozen=True)
 class TaskProgress:
     fraction: float | None
     stage: str
