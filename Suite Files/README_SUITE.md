@@ -52,8 +52,8 @@ The Windows launcher identifies itself as V4.5.4. When `pythonw.exe` is availabl
 
 ## Validation status
 
-**Windows CI passed:** Python compilation succeeded and all **107 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. The tests include configuration migration, Settings persistence, both Match Workflow migration columns, Mini Player theme and clip boundary, phase-specific Combined Export ETA, and automatic clip completion for missing, partial and complete clip sets.
+**Windows CI passed:** Python compilation succeeded and all **109 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. The tests include configuration migration, preview preference persistence, logo cyan normalisation, both Match Workflow migration columns, Mini Player theme and clip boundary, independent current-stage/overall ETAs, phase-specific Combined Export ETA, and automatic clip completion for missing, partial and complete clip sets.
 
-Before using it for match production, still check HEVC playback, Mini Player seeking/audio and clip boundaries with the actual Falcon recording, individual clip generation, a real Combined Highlights export and the normal launcher on the target PC.
+Before using it for match production, still check HEVC playback, Mini Player seeking/audio and clip boundaries with the actual Falcon recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher on the target PC.
 
 V4.6 remains reserved for the start of native Full Match tab development.
