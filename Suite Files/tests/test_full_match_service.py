@@ -204,7 +204,7 @@ class FullMatchServiceTests(unittest.TestCase):
             self.assertEqual(engine.export_calls[0]["cancel_event"], cancel)
             self.assertEqual(engine.export_calls[0]["settings"]["intro_1"], prepared.settings["intro_1"])
             self.assertEqual(report.progress_updates[0][0][1], "Full Match export")
-            self.assertEqual(report.progress_updates[-1][0][1], 1.0)
+            self.assertEqual(report.progress_updates[-1][0][1], "Full Match export complete")
 
     def test_export_does_not_replace_existing_output_without_approval(self):
         with tempfile.TemporaryDirectory() as temporary:
