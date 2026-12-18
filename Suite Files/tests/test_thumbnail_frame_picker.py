@@ -116,7 +116,7 @@ class ThumbnailFramePickerPageTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_native_page_is_registered_and_uses_legacy_default_frame_time(self):
+    def test_native_page_is_registered_and_persists_global_frame_time(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             config = ConfigManager(root / "football_suite_config.json")
@@ -137,6 +137,12 @@ class ThumbnailFramePickerPageTests(unittest.TestCase):
                     self.assertIn("Thumbnail Frame Picker", window.page_widgets)
                     self.assertEqual(window.thumbnail_page.time_spin.value(), 1.1)
                     self.assertFalse(window.thumbnail_page.save_button.isEnabled())
+                    self.assertFalse(hasattr(window.thumbnail_page, "load_button"))
+                    window.thumbnail_page._save_preferred_frame_time(1.375)
+                    self.assertEqual(config.section("thumbnail")["frame_time_seconds"], 1.375)
+                    reloaded = ConfigManager(root / "football_suite_config.json")
+                    reloaded.load()
+                    self.assertEqual(reloaded.section("thumbnail")["frame_time_seconds"], 1.375)
                     window.navigate("Thumbnail Frame Picker")
                     self.app.processEvents()
                     self.assertEqual(window.header_title.text(), "Thumbnail Frame Picker")
