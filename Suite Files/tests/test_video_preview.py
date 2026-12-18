@@ -76,7 +76,7 @@ class MiniPlayerTests(unittest.TestCase):
             self.assertIsNotNone(dialog)
             self.assertEqual(dialog.windowTitle(), "XbotGO Mini Player")
             self.assertEqual(dialog.objectName(), "miniPlayerDialog")
-            self.assertTrue(dialog.autoFillBackground())
+            self.assertIn("background-color: #123456;", dialog.styleSheet())
             self.assertEqual(
                 dialog.palette().color(QPalette.ColorRole.Window).name(),
                 "#123456",
