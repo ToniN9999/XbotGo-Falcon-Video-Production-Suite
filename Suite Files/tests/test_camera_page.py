@@ -53,7 +53,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertFalse(page.stop_button.isEnabled())
                 self.assertIn("Camera Download", window.page_widgets)
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
-                self.assertEqual(page.resume_button.text(), "Resume selected")
+                self.assertEqual(page.resume_button.text(), "Resume Selected")
                 self.assertFalse(page.resume_button.isEnabled())
                 expected_table_height = 36 + (6 * 34) + 4
                 self.assertEqual(page.recording_table.minimumHeight(), expected_table_height)
