@@ -58,8 +58,8 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-V4.5.8 previously passed 117 Windows unit and Qt smoke tests. **V4.6.0 Windows CI is running** against the native Full Match service, Settings tab, page navigation, synthetic export fixtures and the existing V4.5.x regression suite.
+**V4.6.0 Windows CI passed:** Python compilation succeeded and all **128 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests cover Full Match source and graphics preflight, Home/Away selection, audio validation, output overwrite protection, synthetic MP4/JPG export, native page and navigation integration, Full Match Settings persistence and preflight invalidation, plus the existing V4.5.x regression suite.
 
-Target-PC acceptance remains necessary for real Falcon HEVC recordings, Original Quality stream-copy output, YouTube Optimised H.264 output, NVIDIA NVENC/NVDEC compatibility, each audio mode, graphics and the generated MP4/JPG files. Keep V3.0.3 as the stable production fallback until these real exports pass.
+This is automated validation with synthetic fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and the final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until those real match exports pass on the target PC.
 
 V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
