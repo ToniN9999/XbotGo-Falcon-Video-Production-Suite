@@ -94,6 +94,7 @@ def run(argv: Sequence[str] | None = None) -> int:
         clip_service=services.clips,
         combined_highlights_service=services.combined_highlights,
         full_match_service=services.full_match,
+        thumbnail_service=services.thumbnail,
         task_manager=services.tasks,
     )
     app.aboutToQuit.connect(services.tasks.cancel_all)
