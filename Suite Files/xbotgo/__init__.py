@@ -1,4 +1,4 @@
 """XbotGO Football Match Production Suite — native Qt application."""
 
-__version__ = "4.5.4"
+__version__ = "4.5.5"
 APP_NAME = "XbotGO Football Match Production Suite"
