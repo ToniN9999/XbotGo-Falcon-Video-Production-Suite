@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -363,6 +363,8 @@ class MarkerEditorDialog(QDialog):
 
 class HighlightGenerationPage(QWidget):
     """Review Falcon markers, preview clip windows and generate individual clips."""
+
+    match_name_changed = Signal(str)
 
     def __init__(
         self,
@@ -753,6 +755,7 @@ class HighlightGenerationPage(QWidget):
         if source.name and source.suffix.casefold() == ".mp4":
             self.match_name_edit.setText(source.stem)
             self._auto_match_name = True
+            self.match_name_changed.emit(source.stem)
         self._update_destination_preview()
 
     def _effective_match_name(self) -> str:
@@ -762,8 +765,15 @@ class HighlightGenerationPage(QWidget):
         source = Path(self.source_edit.text().strip()).expanduser()
         return source.stem if source.name else "Match"
 
-    def _match_name_edited(self, _value: str) -> None:
+    def _match_name_edited(self, value: str) -> None:
         self._auto_match_name = False
+        self._update_destination_preview()
+        self.match_name_changed.emit(str(value))
+
+    def set_shared_match_name(self, value: str) -> None:
+        """Reflect the other production page's shared Match Name without writing config."""
+        self._auto_match_name = False
+        self.match_name_edit.setText(str(value))
         self._update_destination_preview()
 
     def _persist_match_name(self) -> str:
