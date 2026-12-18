@@ -9,6 +9,7 @@ V4.5.1 fixes preview playback, improves Highlight Generation controls, reorganis
 - Added Home/Away controls directly to Highlight Generation.
 - Reorganised Settings into General and Highlights tabs, with separate Highlight Intro, Squad Intro, Full Match Intro and Outro profiles for Home and Away.
 - Reorganised Match Workflow milestones into two columns and standardised multi-word button labels.
+- Redirected Python stdout/stderr to the application log; FFmpeg/FFprobe output remains captured by the export workers.
 - Corrected Combined Highlights completion dialog line breaks.
 
 ## Production workflow
