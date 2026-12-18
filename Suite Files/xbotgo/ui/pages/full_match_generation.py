@@ -572,9 +572,7 @@ class FullMatchGenerationPage(QWidget):
         running = bool(self._active_task_id)
         valid_source = Path(self.source_edit.text().strip()).expanduser().is_file()
         self.generate_button.setEnabled(
-            not running
-            and self._preflight is not None
-            and bool(self.source_edit.text().strip())
+            not running and valid_source
         )
         self.stop_button.setEnabled(running)
         self.browse_source_button.setEnabled(not running)
