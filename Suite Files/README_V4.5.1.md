@@ -15,11 +15,11 @@ V4.5.1 fixes preview playback, improves Highlight Generation controls, reorganis
 ## Production workflow
 
 1. Choose the match venue (**Home** or **Away**) on Match Workflow. This is a match-level selection saved in the suite configuration.
-2. Select the Falcon MP4 on Highlight Generation.
+2. Select the Falcon MP4 on Highlight Generation and choose Home or Away directly beside Load Markers.
 3. Load and validate the matching .mark and .track sidecars.
 4. Edit markers if necessary and preview the individual clip plan.
 5. Generate individual highlight clips.
-6. Select **Create Combined Highlights** to join the individual clips with the chosen Home/Away Match Intro, Squad Intro and Outro profile.
+6. Select **Create Combined Highlights** to join the individual clips with the chosen Home/Away Highlight Intro, Squad Intro and Outro profile.
 
 Combined Highlights is a button on Highlight Generation. It does not add a separate navigation page.
 
@@ -29,10 +29,11 @@ The right-hand panel on Highlight Generation is now an embedded player for the s
 
 ## Home and Away profiles
 
-The active venue is selected once on Match Workflow and reused by Combined Highlights. Settings contains separate asset paths for each venue:
+The active venue can be selected on Match Workflow or directly on Highlight Generation; both controls update the same saved workflow setting. Settings contains separate asset paths for each venue:
 
-- Match Intro
+- Highlight Intro
 - Squad Intro
+- Full Match Intro (reserved for the future Full Match workflow)
 - Outro
 
 The selected profile is used in that order around the generated highlight clips. Existing shared intro/outro paths from earlier configurations are imported as a fallback when loading the settings for the first time. After editing and saving the new profiles, the old shared paths are cleared.
@@ -50,7 +51,7 @@ Combined Highlights reuses the existing falcon_combined_export.py timeline rende
 
 These settings are automatically saved. Pending changes are flushed when leaving Settings.
 
-The Combined Highlights service resolves the bundled FFmpeg and FFprobe executables, runs the export as a cancellable background task, reports progress to the application and prevents separate FFmpeg console windows from appearing.
+The Combined Highlights service resolves the bundled FFmpeg and FFprobe executables, runs the export as a cancellable background task, reports progress to the application and captures child-process output. Python stdout/stderr is redirected to the application log.
 
 ## Clip selection safety
 
@@ -60,7 +61,7 @@ The output MP4 is saved in the match folder when the source recording is inside 
 
 ## Settings and interface
 
-- Individual clip-generation options and Combined Highlights options are in Settings rather than taking space on the production page.
+- Settings uses horizontal General and Highlights tabs. General contains application colour and Home/Away intro/outro profiles; Highlights contains individual clip and Combined Highlights options.
 - The Highlight Generation production page retains the eight-row planned-clips table and its internal scrollbar.
 - The preview panel replaces the old Clip Settings panel.
 - Checkbox indicators have stronger contrast in Light and Dark themes.
@@ -68,8 +69,6 @@ The output MP4 is saved in the match folder when the source recording is inside 
 
 ## Validation
 
-Windows CI completed Python compilation and **97 unit/Qt tests** successfully on two independent Windows jobs. Tests include manifest filtering, venue-specific asset selection, automatic settings persistence, Home/Away selection and the existing camera/highlight workflows.
-
-Automated tests do not replace local acceptance testing. In particular, the embedded preview needs testing with the target PC's Falcon HEVC recordings, and Combined Highlights needs a real FFmpeg render using the user's configured intros, outro and audio choices.
+The V4.5.1 regression tests have been updated for the new preview, venue controls, settings tabs and console logging behaviour. They still need to be run on the target Windows installation. Local acceptance testing must include switching between clips from the same Falcon recording, fullscreen playback, a real Combined Highlights export and confirmation that PowerShell stays clear while diagnostics appear in the Logs tab.
 
 V3.0.3 and the production branch remain unchanged as the stable fallback.
