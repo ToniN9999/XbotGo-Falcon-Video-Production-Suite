@@ -409,6 +409,7 @@ class SuiteWindow(QMainWindow):
             line.addWidget(marker, 0, Qt.AlignmentFlag.AlignTop)
             line.addLayout(body, 1)
             columns[0 if number <= 4 else 1].addLayout(line)
+        self.migration_columns = tuple(columns)
         timeline.addLayout(columns[0], 1)
         timeline.addLayout(columns[1], 1)
         timeline_card = Card("V4 Development Plan", "The order is deliberate: build and test each capability before wiring it into the workflow.", "workflow")
