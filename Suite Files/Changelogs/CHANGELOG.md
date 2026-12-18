@@ -1,5 +1,13 @@
 # Release history
 
+## V4.5.7 — Unified cyan across all branding artwork
+
+- Use the GO lettering in `XbotGO_About_Logo.png` as the master XbotGO cyan hue (measured from the source artwork at 180.71° HSV).
+- Apply that same hue to cyan/teal accent pixels throughout the top wordmark, full logo, light-background logo, horizontal sidebar logo and all application-icon PNG/ICO variants.
+- Normalise the artwork files themselves in `assets/branding`; the application loads the finished files directly and performs no runtime logo recolouring.
+- Preserve each pixel's saturation, brightness/value and alpha so gradients, glows, highlights, shadows and transparent edges remain.
+- Add a reproducible Pillow-based branding preparation tool, a dedicated workflow that commits the generated asset files to `v4-development`, and unit tests for the hue transform and preservation of image shading/alpha.
+
 ## V4.5.6 — Restore original branding artwork
 
 - Removed the broad cyan-pixel replacement introduced in V4.5.5. It altered cyan details throughout the ball, camera and swoosh artwork instead of only the GO lettering.
