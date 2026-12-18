@@ -1,13 +1,15 @@
-# XbotGO Football Match Production Suite — V4.7.0
+# XbotGO Football Match Production Suite — V4.7.1
 
 This folder contains the native Qt V4 application, its production services, tests, tools and documentation. **V3.0.3 on `main` remains the stable production baseline** while native V4 continues through staged testing on `v4-development`.
 
-## V4.7.0 scope
+## V4.7.1 scope
 
-V4.7.0 delivers the native Qt Thumbnail Frame Picker and corrects the outstanding V4.6.6 Windows CI regressions.
+V4.7.1 refines the native Qt Thumbnail Frame Picker workflow introduced in V4.7.0.
 
 - Select a Falcon MP4 and probe its duration and video dimensions with the shared FFprobe toolchain.
-- Choose a frame using a precise time entry to millisecond precision or a timeline slider. The initial frame time is 1.1 seconds.
+- Choose a frame using a precise time entry to millisecond precision or a timeline slider. The initial frame time is 1.1 seconds; the last-used value is saved globally and restored on the next launch. A short recording clamps the active selection without changing the saved preference.
+- Browse loads the selected video automatically. A manually entered or pasted path can be loaded by pressing Enter; the redundant Load Video button is removed.
+- Use a wider success dialog that presents the JPG filename and frame time clearly without displaying an unwieldy full path in the message.
 - Preview the selected frame embedded in the Qt page, scaled to fit the available space while preserving aspect ratio.
 - Save a full-resolution JPG beside the source MP4 using FFmpeg quality setting 2. Ask before replacing an existing JPG.
 - Run probing, preview extraction and JPG generation through the shared background TaskManager with status, progress and cancellation.
@@ -17,11 +19,11 @@ V4.7.0 delivers the native Qt Thumbnail Frame Picker and corrects the outstandin
 
 V4.8 Match Workflow remains the next planned milestone.
 
-## V4.7.0 validation
+## V4.7.1 validation
 
 **Windows CI passed:** Python compilation succeeded and all **144 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1. This includes the three new Thumbnail Frame Picker tests and the V4.6.6 regression corrections.
 
-[View the successful V4.7.0 Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50370173327)
+Windows CI validation for V4.7.1 is pending. The V4.7.0 baseline passed 144 unit and Qt smoke tests.
 
 Automated tests use synthetic fixtures. Real Falcon recordings, JPG visual quality and interactive Windows GUI behaviour still require acceptance testing on the target PC.
 
@@ -87,7 +89,7 @@ The current reported Falcon video-download throughput is approximately **45–60
 
 ## Launcher and diagnostics
 
-The V4.7.0 Windows launcher starts the native Qt application. When `pythonw.exe` is available it starts the Qt GUI without opening a PowerShell console. Python output and Qt native messages are routed to the application log; expected FFmpeg child-process output is captured by the production services.
+The V4.7.1 Windows launcher starts the native Qt application. When `pythonw.exe` is available it starts the Qt GUI without opening a PowerShell console. Python output and Qt native messages are routed to the application log; expected FFmpeg child-process output is captured by the production services.
 
 ## Validation status
 
