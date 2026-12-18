@@ -222,6 +222,7 @@ class FullMatchService:
                 current_fraction,
                 str(stage),
                 str(detail or stage),
+                remaining_seconds=remaining_seconds,
                 overall_fraction=fraction,
                 current_elapsed_seconds=elapsed_seconds,
                 current_remaining_seconds=remaining_seconds,
