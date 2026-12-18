@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -101,7 +102,15 @@ class ClipService:
         ffmpeg = self.media_tools.require("ffmpeg")
         ffprobe = self.media_tools.resolve("ffprobe")
 
+        active_clip_index: int | None = None
+        clip_started_at = time.monotonic()
+
         def on_progress(index: int, count: int, fraction: float, completed: int) -> None:
+            nonlocal active_clip_index, clip_started_at
+            now = time.monotonic()
+            if active_clip_index != int(index):
+                active_clip_index = int(index)
+                clip_started_at = now
             total = max(1, int(count))
             overall = min(1.0, max(0.0, (int(completed) + float(fraction)) / total))
             report.progress(
@@ -109,6 +118,7 @@ class ClipService:
                 "Generating highlight clips",
                 f"Clip {index} of {count} — {fraction * 100:.0f}% complete.",
                 overall_fraction=overall,
+                current_elapsed_seconds=max(0.0, now - clip_started_at),
             )
 
         try:
