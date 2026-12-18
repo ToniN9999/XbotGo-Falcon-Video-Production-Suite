@@ -369,6 +369,19 @@ class FullMatchGenerationPage(QWidget):
             self.venue_changed.emit(selected)
         self._update_actions()
 
+    def invalidate_preflight(self) -> None:
+        """Require source validation again after graphics or export settings change."""
+        if self._preflight is None:
+            return
+        self._preflight = None
+        self.source_status.setText(
+            "Full Match settings changed · Load / Validate Source again before generating."
+        )
+        self.status_label.setText(
+            "Full Match settings changed. Validate the source again to apply the new profile."
+        )
+        self._update_actions()
+
     def load_source(self) -> None:
         if self._active_task_id:
             return
