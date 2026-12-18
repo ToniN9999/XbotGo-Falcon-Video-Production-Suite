@@ -568,12 +568,22 @@ class HighlightGenerationPage(QWidget):
         preview_title.setObjectName("cardTitle")
         preview_heading.addWidget(preview_title)
         preview_heading.addStretch(1)
+        preview_preferences = self.config_manager.section("preview")
+        saved_fullscreen = bool(preview_preferences.get("always_fullscreen", False))
+        saved_mini_player = bool(preview_preferences.get("mini_player_pop_out", False))
+        if saved_fullscreen:
+            saved_mini_player = False
+
         self.always_fullscreen_check = QCheckBox("Always Play Full Screen")
         self.always_fullscreen_check.setToolTip("Automatically open fullscreen when Play or Play Selected Clip is pressed.")
         self.mini_player_check = QCheckBox("Mini Player Pop Out")
         self.mini_player_check.setToolTip(
             "Open a separate, non-modal player with the full source-video timeline, mute and volume controls."
         )
+        # Restore the saved state before connecting signals so opening the page
+        # does not cause a redundant configuration write.
+        self.always_fullscreen_check.setChecked(saved_fullscreen)
+        self.mini_player_check.setChecked(saved_mini_player)
         self.always_fullscreen_check.toggled.connect(
             lambda enabled: self.mini_player_check.setChecked(False) if enabled else None
         )
@@ -591,6 +601,8 @@ class HighlightGenerationPage(QWidget):
         preview_layout.addWidget(preview_description)
         self.preview_panel = VideoPreviewPanel(preview_card)
         self.preview_panel.setMinimumWidth(240)
+        self.preview_panel.set_always_fullscreen(saved_fullscreen)
+        self.preview_panel.set_mini_player(saved_mini_player)
         preview_layout.addWidget(self.preview_panel, 1)
         main_row.addWidget(plan_card, 6)
         main_row.addWidget(preview_card, 4)
@@ -647,8 +659,20 @@ class HighlightGenerationPage(QWidget):
         return _qt_icon(name, self)
 
     def preview_panel_mode_changed(self, *_args) -> None:
-        self.preview_panel.set_always_fullscreen(self.always_fullscreen_check.isChecked())
-        self.preview_panel.set_mini_player(self.mini_player_check.isChecked())
+        always_fullscreen = self.always_fullscreen_check.isChecked()
+        mini_player = self.mini_player_check.isChecked()
+        self.preview_panel.set_always_fullscreen(always_fullscreen)
+        self.preview_panel.set_mini_player(mini_player)
+        try:
+            self.config_manager.update_section(
+                "preview",
+                {
+                    "always_fullscreen": always_fullscreen,
+                    "mini_player_pop_out": mini_player,
+                },
+            )
+        except OSError:
+            self.logger.exception("Could not save video preview preferences.")
 
     def _sync_highlight_venue_buttons(self) -> None:
         self.venue_home_button.setChecked(self._active_venue == "home")
