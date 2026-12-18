@@ -115,6 +115,7 @@ class ConfigManagerTests(unittest.TestCase):
                     }
                 },
                 "full_match": {
+                    "output_video": "C:/old/Full_Match.mp4",
                     "profiles": {
                         "home": {
                             "intro_1": "home-full-intro.mp4",
@@ -159,6 +160,8 @@ class ConfigManagerTests(unittest.TestCase):
             )
             self.assertNotIn("profiles", result["full_match"])
             self.assertNotIn("profiles", saved["full_match"])
+            self.assertNotIn("output_video", result["full_match"])
+            self.assertNotIn("output_video", saved["full_match"])
             self.assertEqual(saved["schema_version"], 3)
 
     def test_malformed_file_is_not_overwritten(self) -> None:
