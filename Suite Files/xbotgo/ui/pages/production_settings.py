@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
     QWidget,
+    QTabWidget,
 )
 
 
@@ -65,8 +66,20 @@ class ProductionSettingsWidget(QWidget):
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 8)
-        root.setSpacing(14)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(10)
+        self.tabs = QTabWidget()
+        self.general_page = QWidget()
+        self.highlights_page = QWidget()
+        self.general_layout = QVBoxLayout(self.general_page)
+        self.highlights_layout = QVBoxLayout(self.highlights_page)
+        self.general_layout.setContentsMargins(0, 10, 0, 0)
+        self.highlights_layout.setContentsMargins(0, 10, 0, 0)
+        self.general_layout.setSpacing(12)
+        self.highlights_layout.setSpacing(12)
+        self.tabs.addTab(self.general_page, "General")
+        self.tabs.addTab(self.highlights_page, "Highlights")
+        root.addWidget(self.tabs)
 
         clip_card, clip_layout = self._card(
             "Individual clip settings",
@@ -107,12 +120,11 @@ class ProductionSettingsWidget(QWidget):
         for check in (self.include_start, self.require_track, self.overwrite_clips):
             clip_checks.addWidget(check)
         clip_layout.addLayout(clip_checks)
-        root.addWidget(clip_card)
+        self.highlights_layout.addWidget(clip_card)
 
         profiles_card, profiles_layout = self._card(
             "Intro and outro profiles",
-            "Configure separate video assets for Home and Away matches. The active venue is selected on Match Workflow and is shared by the export stages. "
-            "Match Intro is used first, Squad Intro second, followed by the generated highlights and the selected Outro.",
+            "Configure separate Home and Away video assets. Combined Highlights uses Highlight Intro, Squad Intro, the generated clips and Outro. Full Match Intro is reserved for the Full Match workflow.",
         )
         self.profile_edits: dict[str, dict[str, QLineEdit]] = {"home": {}, "away": {}}
         for venue in ("home", "away"):
@@ -124,26 +136,32 @@ class ProductionSettingsWidget(QWidget):
             venue_title = QLabel(f"{venue.title()} match")
             venue_title.setObjectName("cardTitle")
             venue_layout.addWidget(venue_title)
-            for key, label in (
-                ("intro_1", "Match Intro"),
+            profile_grid = QGridLayout()
+            profile_grid.setHorizontalSpacing(12)
+            profile_grid.setVerticalSpacing(8)
+            for row_index, (key, label) in enumerate((
+                ("intro_1", "Highlight Intro"),
                 ("intro_2", "Squad Intro"),
+                ("full_match_intro", "Full Match Intro"),
                 ("outro", "Outro"),
-            ):
-                row = QHBoxLayout()
-                row.addWidget(QLabel(label))
+            )):
+                profile_label = QLabel(label)
+                profile_label.setFixedWidth(125)
                 edit = QLineEdit()
                 edit.setPlaceholderText(f"Select the {venue} {label.lower()} video")
                 browse = QPushButton("Browse")
                 browse.setObjectName("secondaryButton")
+                browse.setFixedWidth(92)
                 browse.clicked.connect(
                     lambda _checked=False, target=edit, caption=f"Choose {venue.title()} {label}": self._browse_video(target, caption)
                 )
-                row.addWidget(edit, 1)
-                row.addWidget(browse)
-                venue_layout.addLayout(row)
+                profile_grid.addWidget(profile_label, row_index, 0)
+                profile_grid.addWidget(edit, row_index, 1)
+                profile_grid.addWidget(browse, row_index, 2)
                 self.profile_edits[venue][key] = edit
+            venue_layout.addLayout(profile_grid)
             profiles_layout.addWidget(venue_frame)
-        root.addWidget(profiles_card)
+        self.general_layout.addWidget(profiles_card)
 
         export_card, export_layout = self._card(
             "Combined Highlights export settings",
@@ -191,7 +209,7 @@ class ProductionSettingsWidget(QWidget):
         for check in (self.music_enabled, self.original_audio, self.delete_clips, self.gpu_encoding):
             export_checks.addWidget(check)
         export_layout.addLayout(export_checks)
-        root.addWidget(export_card)
+        self.highlights_layout.addWidget(export_card)
 
         status_row = QHBoxLayout()
         hint = QLabel("Settings are automatically saved when changed.")
@@ -201,7 +219,8 @@ class ProductionSettingsWidget(QWidget):
         status_row.addWidget(hint, 1)
         status_row.addWidget(self.status_label)
         root.addLayout(status_row)
-        root.addStretch(1)
+        self.general_layout.addStretch(1)
+        self.highlights_layout.addStretch(1)
 
         self._autosave_controls = [
             self.before_spin, self.after_spin, self.merge_spin, self.track_spin,
@@ -219,6 +238,10 @@ class ProductionSettingsWidget(QWidget):
                 else control.valueChanged
             )
             signal.connect(self._changed)
+
+    def add_general_widget(self, widget: QWidget) -> None:
+        """Insert an application-level preference card at the top of General."""
+        self.general_layout.insertWidget(0, widget)
 
     def _load(self) -> None:
         highlights = self.config_manager.section("highlights")
@@ -238,8 +261,8 @@ class ProductionSettingsWidget(QWidget):
         for venue in ("home", "away"):
             profile = profiles.get(venue, {})
             profile = profile if isinstance(profile, dict) else {}
-            for key in ("intro_1", "intro_2", "outro"):
-                legacy_value = combined.get(key, "")
+            for key in ("intro_1", "intro_2", "full_match_intro", "outro"):
+                legacy_value = combined.get(key, "") if key != "full_match_intro" else ""
                 self.profile_edits[venue][key].setText(str(profile.get(key) or legacy_value or ""))
 
         self.transition.setCurrentText(str(combined.get("transition", "Cross dissolve")))
