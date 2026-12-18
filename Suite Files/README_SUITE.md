@@ -1,28 +1,47 @@
-# XbotGO Football Match Production Suite
+# XbotGO Football Match Production Suite — V4.5.2
 
-This is the application module directory for **XbotGO Football Match Production Suite V4.5.1**. V3.0.3 remains the stable production baseline on `main`. For user instructions and quick start, see the [main README](../README.md).
+This folder contains the native Qt V4 application, its production services, tests, tools and documentation. **V3.0.3 on `main` remains the stable production baseline** while native V4 continues through staged testing on `v4-development`.
 
-V4.5.1 includes native Camera Download, Individual and Combined Highlights workflows, embedded preview playback, and General/Highlights settings tabs. Interface icons use a shared set of official Lucide SVGs across the PySide6 shell, legacy Tkinter production pages, and embedded Falcon downloader. The selected eight navigation icons are consistent with matching dashboard cards and action controls. The Qt sidebar uses the approved XbotGO wordmark at the top and the complete Logo A artwork at the bottom; the About page keeps its information cards without a second large logo. The app retains one legacy Tkinter production workspace. Install its optional dependency with `python -m pip install -r requirements-qt.txt` from the application folder. The main launcher uses the Qt interface when PySide6 is installed and otherwise starts the existing Tkinter production interface.
+## V4.5.2 scope
 
-**Migration status:** Qt is still a transitional interface, not full feature parity. Production actions still hand off to the legacy Tkinter workspace. Only one legacy workspace is launched from a Qt session during the migration. The Lucide icon source and its license notice are included in Suite Files. Camera downloads, marker review, clip generation, Combined Highlights and Full Match exports still execute in the established production application. The next migration phase is to connect those workflows directly to Qt. The production processing modules and video-generation behaviour remain unchanged.
+V4.5.2 is a maintenance revision of Highlight Generation and Combined Highlights. It does not start the V4.6 Full Match implementation.
 
-## V3.0.3 maintenance candidate
+- Native Camera Download and Highlight Generation.
+- Marker and track validation, marker editing and a planned-clips table that populates after marker loading.
+- Individual clip generation as a separate action.
+- Combined Highlights can validate the planned set, create missing clips and export in a single background operation.
+- Embedded video preview, optional fullscreen playback and an optional non-modal Mini Player Pop Out.
+- General and Highlights Settings tabs with separate Home/Away highlight graphics and Full Match Intro configuration.
+- Task cancellation, stage progress and per-clip elapsed timing.
 
-- Clearer preferred Falcon IP and automatic fallback explanation in Settings.
-- Download completion dialog with Stay on Camera Download / Return to Match Workflow choices.
-- Match Workflow resets all production progress indicators and timers before starting a new Combined Highlights pipeline.
-- Requires Windows GUI and end-to-end camera/export validation before release.
+## Mini Player
 
+Select **Mini Player Pop Out** beside the fullscreen option before playing a planned clip. The floating window uses the existing media player and opens at the selected clip's start point while showing the full source-video timeline. It provides play/pause, seeking, source time, mute and volume controls. This allows the marker editor and planned-clips table to remain accessible while reviewing the recording.
 
-V3.0.3 retains the V3.0.2 session-only active match selection behaviour session-only. The Match Workflow recording/name, Camera Download match folder, Highlight Generation output name and Full Match output name start blank after restart. Highlight and Full Match output names are independent; editing one no longer fills the other. Recording destination and export/discovery preferences remain saved.
+## Combined Highlights workflow
 
+Use **Generate Clips** to create individual clips only. Use **Create Combined Highlights** to complete the whole Combined Highlights stage:
 
-## V3.0.3 startup fix
+1. Validate the selected MP4 and reload its marker/track data.
+2. Recalculate the expected clip plan from the current marker and clip settings.
+3. Compare that plan with the source recording's manifest-verified clips.
+4. Generate missing clips and retain valid clips that already exist.
+5. Verify that every planned clip is present, then export the Combined Highlights video and thumbnail using the active Home/Away profile.
 
-- Corrected two over-indented filename-preview calls that caused an `IndentationError` during application startup.
-- No workflow behaviour changes beyond restoring successful application launch.
+The exporter uses only files that match the selected recording's plan and manifest; unrelated MP4 files in the output folder are not included. The operation runs in the background and can be stopped.
 
+## Configuration
 
-## V4.0.2 preview
+V4.5.2 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
 
-Based on V3.0.3, carrying forward its workflow and session-only selection fixes and removing top-level tabs and using sidebar-only navigation, plus Light/Dark appearance. Validate on Windows before match production.
+The user-specific `football_suite_config.json` remains beside the launcher. Keep it when updating the application.
+
+## Launcher and diagnostics
+
+The Windows launcher identifies itself as V4.5.2. When `pythonw.exe` is available it starts the Qt GUI without opening a PowerShell console. Python output and Qt native messages are routed to the application log; expected FFmpeg child-process output is captured by the production services.
+
+## Validation status
+
+Regression tests have been added/updated for configuration migration, Settings persistence, mini-player mode selection and the combined workflow with missing, partially present and complete clip sets. **These tests have not been run in the target Windows installation in this revision.** Before using it for match production, run the test suite and manually check HEVC playback, Mini Player seeking/audio controls, clip generation and a real Combined Highlights export on the target PC.
+
+V4.6 remains reserved for the start of native Full Match tab development.
