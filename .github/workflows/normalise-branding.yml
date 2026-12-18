@@ -42,5 +42,10 @@ jobs:
             Write-Host "Branding assets already use the master cyan palette."
           } else {
             git commit -m "Apply master XbotGO cyan across branding assets"
+            git fetch origin v4-development
+            git rebase origin/v4-development
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not rebase the generated branding assets onto the latest v4-development branch."
+            }
             git push origin HEAD:v4-development
           }
