@@ -24,8 +24,8 @@ class _LogStream:
     def write(self, value: str) -> int:
         text = str(value)
         self._buffer += text
-        while "\\n" in self._buffer:
-            line, self._buffer = self._buffer.split("\\n", 1)
+        while "\n" in self._buffer:
+            line, self._buffer = self._buffer.split("\n", 1)
             if line.strip():
                 self.logger.log(self.level, line.rstrip())
         return len(text)
