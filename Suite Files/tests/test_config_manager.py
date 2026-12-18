@@ -254,6 +254,55 @@ class ConfigManagerTests(unittest.TestCase):
                 "home-full-intro.mp4",
             )
 
+    def test_schema_3_migration_recovers_legacy_flat_intro_from_pre_v3_backup(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "football_suite_config.json"
+            current = {
+                "schema_version": 3,
+                "workflow": {"venue": "away"},
+                "combined_highlights": {
+                    "profiles": {
+                        "home": {"intro_1": "home-highlight-intro.mp4", "intro_2": "", "outro": ""},
+                        "away": {"intro_1": "away-full-match-intro.mp4", "intro_2": "", "outro": ""},
+                    }
+                },
+                "full_match": {"source_video": "D:/Matches/source.mp4"},
+            }
+            backup = {
+                "schema_version": 1,
+                "workflow": {"venue": "away"},
+                "combined_highlights": {
+                    "profiles": {
+                        "home": {"intro_1": "home-highlight-intro.mp4"},
+                        "away": {"intro_1": ""},
+                    }
+                },
+                "full_match": {
+                    "intro_1": "away-full-match-intro.mp4",
+                    "intro_2": "",
+                    "outro": "",
+                },
+            }
+            path.write_text(json.dumps(current), encoding="utf-8")
+            backup_path = path.with_name(f"{path.name}.pre-v3-20261218-090001.bak")
+            backup_path.write_text(json.dumps(backup), encoding="utf-8")
+
+            manager = ConfigManager(path)
+            result = manager.load()
+
+            self.assertEqual(
+                result["full_match"]["profiles"]["away"]["intro_1"],
+                "away-full-match-intro.mp4",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["away"]["intro_1"],
+                "",
+            )
+            self.assertEqual(
+                result["combined_highlights"]["profiles"]["home"]["intro_1"],
+                "home-highlight-intro.mp4",
+            )
+
     def test_malformed_file_is_not_overwritten(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "football_suite_config.json"
