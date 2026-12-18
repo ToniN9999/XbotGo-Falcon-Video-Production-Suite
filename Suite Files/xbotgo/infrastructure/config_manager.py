@@ -18,6 +18,10 @@ CURRENT_SCHEMA_VERSION = 2
 DEFAULT_CONFIG: dict[str, Any] = {
     "schema_version": CURRENT_SCHEMA_VERSION,
     "ui_theme": "Light",
+    "preview": {
+        "always_fullscreen": False,
+        "mini_player_pop_out": False,
+    },
     "recording_destination": str(Path.home() / "Videos" / "Football Recordings"),
     "download": {
         "days_back": 7,
