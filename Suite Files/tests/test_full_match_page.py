@@ -129,6 +129,58 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 tasks.cancel_all()
                 tasks.wait_for_done(1000)
 
+    def test_general_settings_has_two_cards_and_home_away_intro_profiles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            logging_manager = LoggingManager(root / "logs")
+            logging_manager.configure()
+            tasks = TaskManager()
+            window = SuiteWindow(
+                config,
+                logging_manager,
+                root,
+                full_match_service=object(),
+                task_manager=tasks,
+            )
+            try:
+                settings = window.production_settings
+                self.assertEqual(
+                    len(settings.general_page.findChildren(QFrame, "card")),
+                    2,
+                )
+                venue_cards = settings.general_page.findChildren(QFrame, "surfaceAlt")
+                self.assertEqual(len(venue_cards), 2)
+                for venue in ("home", "away"):
+                    self.assertEqual(
+                        set(settings.profile_edits[venue]),
+                        {"intro_1", "intro_2", "outro"},
+                    )
+                    self.assertEqual(
+                        set(settings.full_match_profile_edits[venue]),
+                        {"intro_1"},
+                    )
+                    self.assertIs(
+                        settings.full_match_profile_edits[venue]["intro_1"].parentWidget(),
+                        settings.profile_edits[venue]["intro_1"].parentWidget(),
+                    )
+                    labels = [
+                        label.text()
+                        for label in venue_cards[0 if venue == "home" else 1].findChildren(QLabel)
+                    ]
+                    self.assertLess(labels.index("Highlight Intro"), labels.index("Full Match Intro"))
+                    self.assertLess(labels.index("Full Match Intro"), labels.index("Squad Intro"))
+                    self.assertLess(labels.index("Squad Intro"), labels.index("Outro"))
+                self.assertFalse(
+                    settings.full_match_page.findChildren(QLabel, "fullMatchIntroProfiles")
+                )
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logging_manager.close()
+
     def test_settings_changes_invalidate_the_prepared_source(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
