@@ -244,7 +244,6 @@ class FullMatchGenerationPage(QWidget):
         for button in (
             self.home_button,
             self.away_button,
-            self.load_button,
             self.generate_button,
             self.stop_button,
         ):
@@ -538,7 +537,6 @@ class FullMatchGenerationPage(QWidget):
         def validate_and_export(cancel, report):
             prepared = self.full_match_service.prepare_source(source, venue, cancel, report)
             cancel.raise_if_cancelled()
-            self._preflight = prepared
             report.progress(0.0, "Starting Full Match export", "Source validation passed; starting export.")
             return self.full_match_service.export(
                 prepared, output, cancel, report, overwrite=overwrite,
