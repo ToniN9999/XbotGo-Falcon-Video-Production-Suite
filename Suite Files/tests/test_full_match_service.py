@@ -112,7 +112,7 @@ class FullMatchServiceTests(unittest.TestCase):
             "width": 1920, "height": 1080, "fps": 30.0,
             "duration": 6.0, "has_audio": False, "codec": "h264",
         }
-        config.update_section("full_match", {
+        config.update_section("combined_highlights", {
             "profiles": {
                 "home": {
                     "intro_1": str(intro),
@@ -125,6 +125,8 @@ class FullMatchServiceTests(unittest.TestCase):
                     "outro": "",
                 },
             },
+        })
+        config.update_section("full_match", {
             "audio_mode": audio_mode,
             "music_file": music_file,
             "export_mode": "youtube_optimised",
@@ -133,6 +135,15 @@ class FullMatchServiceTests(unittest.TestCase):
         })
         service = FullMatchService(config, FakeMediaTools(), engine=engine)
         return service, config, engine, source, intro, squad, outro
+
+    def test_output_path_uses_shared_match_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            service, _config, _engine, source, *_ = self._make_service(root)
+            self.assertEqual(
+                service.output_path(source, "Waterbeach v Ely"),
+                root / "Full Match - Waterbeach v Ely.mp4",
+            )
 
     def test_preflight_resolves_home_graphics_and_validates_source_profile(self):
         with tempfile.TemporaryDirectory() as temporary:
