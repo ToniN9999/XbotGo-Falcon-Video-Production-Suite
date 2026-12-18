@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from PySide6.QtWidgets import QApplication
+
+from xbotgo.infrastructure.config_manager import ConfigManager
+from xbotgo.ui.pages.full_match_generation import FullMatchGenerationPage
+from xbotgo.workers.task_manager import TaskManager
+
+
+class FullMatchGenerationPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_page_uses_highlight_generation_button_styles_and_common_dimensions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "match.mp4"
+            source.write_bytes(b"source fixture")
+            output = root / "match_Full_Match.mp4"
+
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            config.update_section("full_match", {
+                "source_video": str(source),
+                "output_video": str(output),
+            })
+            tasks = TaskManager()
+            page = FullMatchGenerationPage(config, object(), tasks)
+            try:
+                page.show()
+                self.app.processEvents()
+
+                self.assertEqual(page.source_edit.text(), str(source))
+                self.assertEqual(page.output_edit.text(), str(output))
+                self.assertEqual(page.load_button.objectName(), "secondaryButton")
+                self.assertEqual(page.generate_button.objectName(), "primaryButton")
+                self.assertEqual(page.stop_button.objectName(), "secondaryButton")
+                self.assertEqual(page.home_button.objectName(), "venueButton")
+                self.assertEqual(page.away_button.objectName(), "venueButton")
+
+                heights = {
+                    page.browse_source_button.height(),
+                    page.browse_output_button.height(),
+                    page.home_button.height(),
+                    page.away_button.height(),
+                    page.load_button.height(),
+                    page.generate_button.height(),
+                    page.stop_button.height(),
+                }
+                self.assertEqual(len(heights), 1)
+                self.assertGreaterEqual(next(iter(heights)), 36)
+                self.assertIn("Remaining", page.current_elapsed_label.text())
+                self.assertIn("Remaining", page.overall_elapsed_label.text())
+                self.assertEqual(page.current_progress.maximum(), 1000)
+                self.assertEqual(page.overall_progress.maximum(), 1000)
+                self.assertFalse(page.generate_button.isEnabled())
+            finally:
+                page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+
+    def test_page_uses_shared_home_away_venue_selection(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            tasks = TaskManager()
+            page = FullMatchGenerationPage(config, object(), tasks)
+            try:
+                page.set_active_venue("away")
+                self.assertEqual(config.section("workflow")["venue"], "away")
+                self.assertTrue(page.away_button.isChecked())
+                self.assertFalse(page.home_button.isChecked())
+                page.set_active_venue("home")
+                self.assertEqual(config.section("workflow")["venue"], "home")
+                self.assertTrue(page.home_button.isChecked())
+            finally:
+                page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+
+
+if __name__ == "__main__":
+    unittest.main()
