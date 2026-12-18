@@ -316,13 +316,13 @@ class ProductionSettingsWidget(QWidget):
         full_music_label.setFixedWidth(125)
         self.full_match_music_file = QLineEdit()
         self.full_match_music_file.setPlaceholderText("Select MP3/M4A/WAV when Background music is selected")
-        full_music_browse = QPushButton("Browse")
-        full_music_browse.setObjectName("secondaryButton")
-        full_music_browse.setFixedWidth(92)
-        full_music_browse.clicked.connect(self._browse_full_match_music)
+        self.full_match_music_browse = QPushButton("Browse")
+        self.full_match_music_browse.setObjectName("secondaryButton")
+        self.full_match_music_browse.setFixedWidth(92)
+        self.full_match_music_browse.clicked.connect(self._browse_full_match_music)
         full_music_row.addWidget(full_music_label)
         full_music_row.addWidget(self.full_match_music_file, 1)
-        full_music_row.addWidget(full_music_browse)
+        full_music_row.addWidget(self.full_match_music_browse)
         full_export_layout.addLayout(full_music_row)
         full_match_hint = QLabel(
             "YouTube Optimised targets the configured H.264 bitrate and checks available hardware encoding. "
@@ -535,10 +535,7 @@ class ProductionSettingsWidget(QWidget):
         self.full_match_crf.setEnabled(not youtube_optimised)
         self.full_match_music_file.setEnabled(background_audio)
         self.full_match_music_volume.setEnabled(background_audio)
-        # The Browse button sits beside the music field in this card.
-        for button in self.full_match_page.findChildren(QPushButton):
-            if button.text() == "Browse" and button.parent() is self.full_match_music_file.parent():
-                button.setEnabled(background_audio)
+        self.full_match_music_browse.setEnabled(background_audio)
 
     def _browse_full_match_music(self) -> None:
         current = self.full_match_music_file.text().strip()
