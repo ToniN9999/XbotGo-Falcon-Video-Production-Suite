@@ -69,7 +69,7 @@ def _svg_pixmap(svg_text: str, size: int | QSize = 24) -> QPixmap:
 
 
 def _normalise_brand_cyan(image: QImage) -> QImage:
-    """Give cyan artwork a shared XbotGO hue while retaining logo shading."""
+    """Apply one exact XbotGO cyan to logo pixels while preserving transparency."""
     if image.isNull():
         return image
     result = image.convertToFormat(QImage.Format.Format_ARGB32)
