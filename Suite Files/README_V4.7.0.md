@@ -25,4 +25,4 @@ V4.7.0 completes the next native Qt migration milestone by adding a dedicated Th
 No changes are made to the Full Match or Combined Highlights export engines, encoding settings, bitrate, quality, hardware acceleration or graphics composition.
 
 ### Validation status
-Windows CI validation is pending. A successful CI run will verify Python compilation and the complete unit/Qt test suite. Actual Falcon footage and Windows GUI acceptance still require testing on the target PC.
+Windows CI passed on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1. Python compilation succeeded and all 143 unit and Qt smoke tests passed. Actual Falcon footage and Windows GUI acceptance still require testing on the target PC.
