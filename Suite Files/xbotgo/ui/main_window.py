@@ -528,6 +528,13 @@ class SuiteWindow(QMainWindow):
                     save=False,
                 )
                 full_match_page.venue_changed.connect(self.set_active_venue)
+                if self.highlight_page is not None:
+                    self.highlight_page.match_name_changed.connect(
+                        full_match_page.set_shared_match_name
+                    )
+                    full_match_page.match_name_changed.connect(
+                        self.highlight_page.set_shared_match_name
+                    )
                 layout.addWidget(full_match_page)
             else:
                 message = (
