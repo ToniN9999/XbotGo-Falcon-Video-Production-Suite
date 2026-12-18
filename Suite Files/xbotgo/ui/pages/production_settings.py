@@ -71,14 +71,19 @@ class ProductionSettingsWidget(QWidget):
         self.tabs = QTabWidget()
         self.general_page = QWidget()
         self.highlights_page = QWidget()
+        self.full_match_page = QWidget()
         self.general_layout = QVBoxLayout(self.general_page)
         self.highlights_layout = QVBoxLayout(self.highlights_page)
+        self.full_match_layout = QVBoxLayout(self.full_match_page)
         self.general_layout.setContentsMargins(0, 10, 0, 0)
         self.highlights_layout.setContentsMargins(0, 10, 0, 0)
+        self.full_match_layout.setContentsMargins(0, 10, 0, 0)
         self.general_layout.setSpacing(12)
         self.highlights_layout.setSpacing(12)
+        self.full_match_layout.setSpacing(12)
         self.tabs.addTab(self.general_page, "General")
         self.tabs.addTab(self.highlights_page, "Highlights")
+        self.tabs.addTab(self.full_match_page, "Full Match")
         root.addWidget(self.tabs)
 
         clip_card, clip_layout = self._card(
@@ -128,7 +133,7 @@ class ProductionSettingsWidget(QWidget):
 
         profiles_card, profiles_layout = self._card(
             "Intro and outro profiles",
-            "Configure separate Home and Away video assets. Combined Highlights uses Highlight Intro, Squad Intro, the generated clips and Outro. Full Match Intro is reserved for the Full Match workflow.",
+            "Configure separate Home and Away graphics used by Combined Highlights: Highlight Intro, Squad Intro, the generated clips and Outro.",
         )
         self.profile_edits: dict[str, dict[str, QLineEdit]] = {"home": {}, "away": {}}
         for venue in ("home", "away"):
@@ -146,7 +151,6 @@ class ProductionSettingsWidget(QWidget):
             for row_index, (key, label) in enumerate((
                 ("intro_1", "Highlight Intro"),
                 ("intro_2", "Squad Intro"),
-                ("full_match_intro", "Full Match Intro"),
                 ("outro", "Outro"),
             )):
                 profile_label = QLabel(label)
@@ -221,6 +225,115 @@ class ProductionSettingsWidget(QWidget):
         export_layout.addLayout(export_checks)
         self.highlights_layout.addWidget(export_card)
 
+        full_graphics_card, full_graphics_layout = self._card(
+            "Full Match graphics",
+            "Configure the video bookends for each venue. The complete Falcon recording is placed between the selected intro graphics and outro.",
+        )
+        self.full_match_profile_edits: dict[str, dict[str, QLineEdit]] = {
+            "home": {},
+            "away": {},
+        }
+        for venue in ("home", "away"):
+            venue_frame = QFrame()
+            venue_frame.setObjectName("surfaceAlt")
+            venue_layout = QVBoxLayout(venue_frame)
+            venue_layout.setContentsMargins(12, 10, 12, 10)
+            venue_layout.setSpacing(7)
+            venue_title = QLabel(f"{venue.title()} match")
+            venue_title.setObjectName("cardTitle")
+            venue_layout.addWidget(venue_title)
+            profile_grid = QGridLayout()
+            profile_grid.setHorizontalSpacing(12)
+            profile_grid.setVerticalSpacing(8)
+            for row_index, (key, label) in enumerate((
+                ("intro_1", "Full Match Intro"),
+                ("intro_2", "Squad Intro"),
+                ("outro", "Outro"),
+            )):
+                profile_label = QLabel(label)
+                profile_label.setFixedWidth(125)
+                edit = QLineEdit()
+                edit.setPlaceholderText(f"Select the {venue} {label.lower()} video")
+                browse = QPushButton("Browse")
+                browse.setObjectName("secondaryButton")
+                browse.setFixedWidth(92)
+                browse.clicked.connect(
+                    lambda _checked=False, target=edit, caption=f"Choose {venue.title()} {label}": self._browse_video(target, caption)
+                )
+                profile_grid.addWidget(profile_label, row_index, 0)
+                profile_grid.addWidget(edit, row_index, 1)
+                profile_grid.addWidget(browse, row_index, 2)
+                self.full_match_profile_edits[venue][key] = edit
+            venue_layout.addLayout(profile_grid)
+            full_graphics_layout.addWidget(venue_frame)
+        self.full_match_layout.addWidget(full_graphics_card)
+
+        full_export_card, full_export_layout = self._card(
+            "Full Match export",
+            "Choose the output profile, audio source and thumbnail frame. The original Falcon recording is not re-encoded in Original Quality mode.",
+        )
+        full_export_grid = QGridLayout()
+        full_export_grid.setHorizontalSpacing(14)
+        full_export_grid.setVerticalSpacing(8)
+        full_export_grid.setColumnStretch(0, 1)
+        full_export_grid.setColumnMinimumWidth(1, 165)
+
+        self.full_match_export_mode = QComboBox()
+        self.full_match_export_mode.addItem("YouTube Optimised", "youtube_optimised")
+        self.full_match_export_mode.addItem("Original Quality", "original")
+        self.full_match_audio_mode = QComboBox()
+        self.full_match_audio_mode.addItem("No audio", "none")
+        self.full_match_audio_mode.addItem("Original recording audio", "original")
+        self.full_match_audio_mode.addItem("Background music", "background")
+        self.full_match_bitrate = self._number(27700, 50000, 0, 500)
+        self.full_match_bitrate.setMinimum(8000)
+        self.full_match_preset = QComboBox()
+        self.full_match_preset.addItems([
+            "ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow"
+        ])
+        self.full_match_crf = self._number(18, 51, 0, 1)
+        self.full_match_thumbnail_time = self._number(1.1, 3600, 2, 0.1)
+        self.full_match_music_volume = self._number(0.35, 1, 2, 0.05)
+        self.full_match_export_mode.setFixedWidth(165)
+        self.full_match_audio_mode.setFixedWidth(165)
+        self.full_match_preset.setFixedWidth(165)
+
+        for row_index, (label, control) in enumerate((
+            ("Export quality", self.full_match_export_mode),
+            ("Audio source", self.full_match_audio_mode),
+            ("YouTube bitrate (kbps)", self.full_match_bitrate),
+            ("Graphics encoding preset", self.full_match_preset),
+            ("Graphics quality (CRF)", self.full_match_crf),
+            ("JPG thumbnail time (seconds)", self.full_match_thumbnail_time),
+            ("Background music volume (0–1)", self.full_match_music_volume),
+        )):
+            full_export_grid.addWidget(QLabel(label), row_index, 0)
+            full_export_grid.addWidget(control, row_index, 1, Qt.AlignmentFlag.AlignRight)
+        full_export_layout.addLayout(full_export_grid)
+
+        full_music_row = QHBoxLayout()
+        full_music_label = QLabel("Background music")
+        full_music_label.setFixedWidth(125)
+        self.full_match_music_file = QLineEdit()
+        self.full_match_music_file.setPlaceholderText("Select MP3/M4A/WAV when Background music is selected")
+        full_music_browse = QPushButton("Browse")
+        full_music_browse.setObjectName("secondaryButton")
+        full_music_browse.setFixedWidth(92)
+        full_music_browse.clicked.connect(self._browse_full_match_music)
+        full_music_row.addWidget(full_music_label)
+        full_music_row.addWidget(self.full_match_music_file, 1)
+        full_music_row.addWidget(full_music_browse)
+        full_export_layout.addLayout(full_music_row)
+        full_match_hint = QLabel(
+            "YouTube Optimised targets the configured H.264 bitrate and checks available hardware encoding. "
+            "Original Quality preserves the Falcon video stream and only prepares the short graphics."
+        )
+        full_match_hint.setObjectName("muted")
+        full_match_hint.setWordWrap(True)
+        full_export_layout.addWidget(full_match_hint)
+        self.full_match_layout.addWidget(full_export_card)
+        self.full_match_layout.addStretch(1)
+
         status_row = QHBoxLayout()
         hint = QLabel("Settings are automatically saved when changed.")
         hint.setObjectName("muted")
@@ -239,7 +352,16 @@ class ProductionSettingsWidget(QWidget):
             self.thumbnail_time, self.video_bitrate, self.music_file, self.music_enabled,
             self.original_audio, self.delete_clips, self.gpu_encoding,
             *self.profile_edits["home"].values(), *self.profile_edits["away"].values(),
+            *self.full_match_profile_edits["home"].values(),
+            *self.full_match_profile_edits["away"].values(),
+            self.full_match_export_mode, self.full_match_audio_mode,
+            self.full_match_bitrate, self.full_match_preset, self.full_match_crf,
+            self.full_match_thumbnail_time, self.full_match_music_volume,
+            self.full_match_music_file,
         ]
+        self.full_match_export_mode.currentIndexChanged.connect(self._sync_full_match_option_states)
+        self.full_match_audio_mode.currentIndexChanged.connect(self._sync_full_match_option_states)
+        self._sync_full_match_option_states()
         for control in self._autosave_controls:
             signal = (
                 control.textEdited if isinstance(control, QLineEdit)
@@ -278,7 +400,8 @@ class ProductionSettingsWidget(QWidget):
             self.profile_edits[venue]["intro_1"].setText(str(combined_profile.get("intro_1", "") or ""))
             self.profile_edits[venue]["intro_2"].setText(str(combined_profile.get("intro_2", "") or ""))
             self.profile_edits[venue]["outro"].setText(str(combined_profile.get("outro", "") or ""))
-            self.profile_edits[venue]["full_match_intro"].setText(str(full_profile.get("intro_1", "") or ""))
+            for key in ("intro_1", "intro_2", "outro"):
+                self.full_match_profile_edits[venue][key].setText(str(full_profile.get(key, "") or ""))
 
         self.transition.setCurrentText(str(combined.get("transition", "Cross dissolve")))
         self.transition_seconds.setValue(float(combined.get("transition_seconds", 0.5)))
@@ -291,6 +414,20 @@ class ProductionSettingsWidget(QWidget):
         self.original_audio.setChecked(bool(combined.get("original_audio_enabled", True)))
         self.delete_clips.setChecked(bool(combined.get("delete_clips_after_export", False)))
         self.gpu_encoding.setChecked(bool(combined.get("use_gpu_encoding", False)))
+
+        self.full_match_export_mode.setCurrentIndex(
+            max(0, self.full_match_export_mode.findData(str(full_match.get("export_mode", "youtube_optimised"))))
+        )
+        self.full_match_audio_mode.setCurrentIndex(
+            max(0, self.full_match_audio_mode.findData(str(full_match.get("audio_mode", "none"))))
+        )
+        self.full_match_bitrate.setValue(float(full_match.get("youtube_bitrate_kbps", 27700)))
+        self.full_match_preset.setCurrentText(str(full_match.get("preset", "veryfast")))
+        self.full_match_crf.setValue(float(full_match.get("crf", 18)))
+        self.full_match_thumbnail_time.setValue(float(full_match.get("thumbnail_time_seconds", 1.1)))
+        self.full_match_music_volume.setValue(float(full_match.get("music_volume", 0.35)))
+        self.full_match_music_file.setText(str(full_match.get("music_file", "") or ""))
+        self._sync_full_match_option_states()
 
     def _changed(self, *_args) -> None:
         if not self._loading:
@@ -329,7 +466,20 @@ class ProductionSettingsWidget(QWidget):
             for venue in ("home", "away")
         }
         for venue in ("home", "away"):
-            full_match_profiles[venue]["intro_1"] = self.profile_edits[venue]["full_match_intro"].text().strip()
+            for key in ("intro_1", "intro_2", "outro"):
+                full_match_profiles[venue][key] = self.full_match_profile_edits[venue][key].text().strip()
+
+        full_match = {
+            "profiles": full_match_profiles,
+            "audio_mode": str(self.full_match_audio_mode.currentData() or "none"),
+            "music_file": self.full_match_music_file.text().strip(),
+            "music_volume": self.full_match_music_volume.value(),
+            "export_mode": str(self.full_match_export_mode.currentData() or "youtube_optimised"),
+            "youtube_bitrate_kbps": int(self.full_match_bitrate.value()),
+            "preset": self.full_match_preset.currentText(),
+            "crf": int(self.full_match_crf.value()),
+            "thumbnail_time_seconds": self.full_match_thumbnail_time.value(),
+        }
 
         combined = {
             "profiles": combined_profiles,
@@ -348,9 +498,7 @@ class ProductionSettingsWidget(QWidget):
         try:
             self.config_manager.update_section("highlights", highlights, save=False)
             self.config_manager.update_section("combined_highlights", combined, save=False)
-            self.config_manager.update_section(
-                "full_match", {"profiles": full_match_profiles}, save=False
-            )
+            self.config_manager.update_section("full_match", full_match, save=False)
             self.config_manager.save()
         except OSError as exc:
             self.status_label.setText("Settings not saved")
@@ -377,6 +525,30 @@ class ProductionSettingsWidget(QWidget):
         )
         if path:
             target.setText(path)
+            self._changed()
+
+    def _sync_full_match_option_states(self, *_args) -> None:
+        youtube_optimised = self.full_match_export_mode.currentData() == "youtube_optimised"
+        background_audio = self.full_match_audio_mode.currentData() == "background"
+        self.full_match_bitrate.setEnabled(youtube_optimised)
+        self.full_match_preset.setEnabled(not youtube_optimised)
+        self.full_match_crf.setEnabled(not youtube_optimised)
+        self.full_match_music_file.setEnabled(background_audio)
+        self.full_match_music_volume.setEnabled(background_audio)
+        # The Browse button sits beside the music field in this card.
+        for button in self.full_match_page.findChildren(QPushButton):
+            if button.text() == "Browse" and button.parent() is self.full_match_music_file.parent():
+                button.setEnabled(background_audio)
+
+    def _browse_full_match_music(self) -> None:
+        current = self.full_match_music_file.text().strip()
+        start = str(Path(current).parent) if current else str(Path.home())
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose Full Match background music", start,
+            "Audio files (*.mp3 *.m4a *.wav);;All files (*.*)"
+        )
+        if path:
+            self.full_match_music_file.setText(path)
             self._changed()
 
     def _browse_music(self) -> None:
