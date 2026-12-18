@@ -1,8 +1,23 @@
-# XbotGO Football Match Production Suite — V4.6.2
+# XbotGO Football Match Production Suite — V4.7.0
 
 This folder contains the native Qt V4 application, its production services, tests, tools and documentation. **V3.0.3 on `main` remains the stable production baseline** while native V4 continues through staged testing on `v4-development`.
 
-## V4.6.2 scope
+## V4.7.0 scope
+
+V4.7.0 delivers the native Qt Thumbnail Frame Picker and corrects the outstanding V4.6.6 Windows CI regressions.
+
+- Select a Falcon MP4 and probe its duration and video dimensions with the shared FFprobe toolchain.
+- Choose a frame using a precise time entry to millisecond precision or a timeline slider. The initial frame time is 1.1 seconds.
+- Preview the selected frame embedded in the Qt page, scaled to fit the available space while preserving aspect ratio.
+- Save a full-resolution JPG beside the source MP4 using FFmpeg quality setting 2. Ask before replacing an existing JPG.
+- Run probing, preview extraction and JPG generation through the shared background TaskManager with status, progress and cancellation.
+- Use unique temporary preview files and atomic JPG replacement to avoid fixed-name collisions and partial destination files.
+- Correct Combined Highlights stage ETA reporting, Full Match settings-change validation guidance and Highlight Generation Match Name field width.
+- Keep Full Match and Combined Highlights export pipelines unchanged.
+
+V4.8 Match Workflow remains the next planned milestone.
+
+## V4.6.2 retained functionality
 
 V4.6.2 restores separate Home/Away Full Match Intro assets while retaining the shared Match Name and compact Source/Destination layouts introduced in V4.6.1.
 
@@ -63,7 +78,7 @@ The current reported Falcon video-download throughput is approximately **45–60
 
 ## Launcher and diagnostics
 
-The Windows launcher remains unchanged in this revision. When `pythonw.exe` is available it starts the Qt GUI without opening a PowerShell console. Python output and Qt native messages are routed to the application log; expected FFmpeg child-process output is captured by the production services.
+The V4.7.0 Windows launcher starts the native Qt application. When `pythonw.exe` is available it starts the Qt GUI without opening a PowerShell console. Python output and Qt native messages are routed to the application log; expected FFmpeg child-process output is captured by the production services.
 
 ## Validation status
 
