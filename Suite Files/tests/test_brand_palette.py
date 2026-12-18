@@ -51,6 +51,11 @@ class BrandingPaletteTests(unittest.TestCase):
         self.assertEqual(result.getpixel((2, 0)), source.getpixel((2, 0)))
         self.assertEqual(result.getpixel((3, 0)), source.getpixel((3, 0)))
 
+    def test_low_value_navy_shadow_pixels_are_left_untouched(self):
+        source = Image.new("RGBA", (1, 1), (8, 25, 42, 255))
+        result = normalise_cyan_hue(source, 128)
+        self.assertEqual(result.getpixel((0, 0)), source.getpixel((0, 0)))
+
     def test_pixels_outside_the_cyan_hue_range_are_unchanged(self):
         source = Image.new("RGBA", (3, 1))
         source.putpixel((0, 0), (30, 110, 245, 255))  # blue
