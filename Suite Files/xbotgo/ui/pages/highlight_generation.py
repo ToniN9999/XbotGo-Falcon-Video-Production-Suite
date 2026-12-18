@@ -513,7 +513,7 @@ class HighlightGenerationPage(QWidget):
         self.stop_button.clicked.connect(self.stop_task)
         root.addLayout(actions)
 
-        self.active_profile_label = QLabel()
+        self.active_profile_label = QLabel(f"Combined profile: {self._active_venue.title()}")
         self.active_profile_label.setObjectName("muted")
         actions.addWidget(self.active_profile_label)
         main_row = QHBoxLayout()
@@ -570,7 +570,7 @@ class HighlightGenerationPage(QWidget):
         preview_heading.addWidget(preview_title)
         preview_heading.addStretch(1)
         self.always_fullscreen_check = QCheckBox("Always Play Full Screen")
-        self.always_fullscreen_check.setToolTip("Automatically open fullscreen when Play or Play Selected Preview is pressed.")
+        self.always_fullscreen_check.setToolTip("Automatically open fullscreen when Play or Play Selected Clip is pressed.")
         preview_heading.addWidget(self.always_fullscreen_check)
         preview_layout.addLayout(preview_heading)
         preview_description = QLabel("Select a planned clip and play it here. Use full screen for a larger view.")
