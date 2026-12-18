@@ -11,7 +11,7 @@ V4.6.0 adds the first native Qt Full Match Generation page and service, reusing 
 - Individual clip generation as a separate action.
 - Combined Highlights can validate the planned set, create missing clips and export in a single background operation.
 - Embedded video preview, optional fullscreen playback and an optional non-modal Mini Player Pop Out.
-- General and Highlights Settings tabs with separate Home/Away highlight graphics and Full Match Intro configuration.
+- General, Highlights and Full Match Settings tabs with separate Home/Away graphics profiles for each export workflow.
 - Mini Player uses the application theme and stops selected-clip playback at its planned end, while retaining the full-recording timeline for manual source review.
 - Combined Export ETA uses a smoothed recent rendering rate; on the final stage, the current-stage and complete-workflow remaining times agree.
 - Create Combined Highlights first prepares and displays the planned clip table, then generates missing clips and exports.
@@ -44,7 +44,7 @@ The exporter uses only files that match the selected recording's plan and manife
 
 ## Configuration
 
-V4.5.8 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro, Squad Intro and Outro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
+V4.6.0 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro, Squad Intro and Outro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
 
 The user-specific `football_suite_config.json` remains beside the launcher. Keep it when updating the application.
 
@@ -58,8 +58,8 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-**V4.5.8 Windows CI passed:** Python compilation succeeded and all **117 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests cover master hue/saturation extraction and matching, preserved brightness/value and alpha, unchanged dark shadows and non-cyan pixels, plus the existing V4.5.x regression suite.
+V4.5.8 previously passed 117 Windows unit and Qt smoke tests. **V4.6.0 Windows CI is running** against the native Full Match service, Settings tab, page navigation, synthetic export fixtures and the existing V4.5.x regression suite.
 
-The branding preparation workflow regenerated all eight PNG/ICO assets using the bottom full logo's GO lettering as the master palette. Before using it for match production, still check the visual result on the target display, Falcon HEVC playback, Mini Player seeking/audio and clip boundaries with the actual recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher.
+Target-PC acceptance remains necessary for real Falcon HEVC recordings, Original Quality stream-copy output, YouTube Optimised H.264 output, NVIDIA NVENC/NVDEC compatibility, each audio mode, graphics and the generated MP4/JPG files. Keep V3.0.3 as the stable production fallback until these real exports pass.
 
-V4.6 Full Match is now available for testing. V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
+V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
