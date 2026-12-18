@@ -67,8 +67,12 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-V4.6.2 Windows CI validation is pending. The run covers Python compilation, schema-4 migration and recovery from V4.6.1 backups, Full Match Intro separation, graphics sequence, compact card dimensions, aligned Destination previews and existing V4.5.x/V4.6.x regression tests.
+**Windows CI passed:** Python compilation succeeded and all **138 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1.
 
-Automated tests use synthetic media fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until those real match exports pass on the target PC.
+The suite covers schema-4 migration, recovery of per-venue and legacy flat Full Match Intro paths from schema-3 backups, Home/Away Full Match Intro separation from Highlight Intro, shared Squad Intro/Outro migration, output naming, cross-page Match Name synchronisation, compact card heights, aligned Destination grids, Settings themes and the existing V4.5.x/V4.6.x regressions.
+
+[View the successful V4.6.2 Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50320946017)
+
+Automated tests use synthetic fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until real match exports pass on the target PC.
 
 V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
