@@ -1,10 +1,10 @@
-# XbotGO Football Match Production Suite — V4.5.8
+# XbotGO Football Match Production Suite — V4.6.0
 
 This folder contains the native Qt V4 application, its production services, tests, tools and documentation. **V3.0.3 on `main` remains the stable production baseline** while native V4 continues through staged testing on `v4-development`.
 
-## V4.5.8 scope
+## V4.6.0 scope
 
-V4.5.8 is a maintenance revision of Highlight Generation, Combined Highlights and the Match Workflow dashboard. It does not start the V4.6 Full Match implementation.
+V4.6.0 adds the first native Qt Full Match Generation page and service, reusing the established Falcon export engine. Thumbnail Frame Picker and Match Workflow integration remain future milestones.
 
 - Native Camera Download and Highlight Generation.
 - Marker and track validation, marker editing and a planned-clips table that populates after marker loading.
@@ -20,6 +20,11 @@ V4.5.8 is a maintenance revision of Highlight Generation, Combined Highlights an
 - The branding PNG/ICO files use the bottom full logo's GO lettering as the master cyan reference. Both hue and saturation are matched across visible cyan/teal accents in lettering, ball, camera, swooshes and app icons; per-pixel brightness and transparency are retained for gradients and shading, while dark navy shadows remain unchanged.
 - Both Match Workflow migration columns use identical compact spacing and top alignment.
 - Task cancellation, stage progress and per-clip elapsed timing.
+- Native Full Match Generation page with source validation, Home/Away profile selection, output path, progress and cancellation.
+- Dedicated Full Match Settings tab with per-venue Full Match Intro, Squad Intro and Outro, quality mode, bitrate, graphics encoding options, audio selection, background music and thumbnail time.
+- Reuse of the established `falcon_full_match_export.py` engine for Original Quality stream-copy output and YouTube Optimised H.264 rendering, including encoder checks/fallback, output verification and JPG thumbnail creation.
+- Full Match source/graphics validation and export run as independent background tasks with progress, Stop/cancellation and Logs reporting.
+- Full Match Settings changes invalidate a previous source preflight, requiring revalidation before export.
 
 ## Mini Player
 
@@ -39,7 +44,7 @@ The exporter uses only files that match the selected recording's plan and manife
 
 ## Configuration
 
-V4.5.8 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
+V4.5.8 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro, Squad Intro and Outro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
 
 The user-specific `football_suite_config.json` remains beside the launcher. Keep it when updating the application.
 
@@ -57,4 +62,4 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 The branding preparation workflow regenerated all eight PNG/ICO assets using the bottom full logo's GO lettering as the master palette. Before using it for match production, still check the visual result on the target display, Falcon HEVC playback, Mini Player seeking/audio and clip boundaries with the actual recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher.
 
-V4.6 remains reserved for the start of native Full Match tab development.
+V4.6 Full Match is now available for testing. V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
