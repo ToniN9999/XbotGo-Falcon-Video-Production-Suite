@@ -470,12 +470,13 @@ class FullMatchGenerationPage(QWidget):
         if output == source:
             show_themed_message(self, "Invalid output filename", "The Full Match output cannot overwrite the source recording.", kind="warning")
             return
+        thumbnail = output.with_suffix(".jpg")
         overwrite = False
-        if output.exists():
+        if output.exists() or thumbnail.exists():
             overwrite = ask_themed_question(
                 self,
                 "Replace Full Match export",
-                f"{output.name} already exists. Replace the existing MP4 and JPG thumbnail?",
+                f"{output.name} or its thumbnail already exists. Replace the existing MP4 and JPG?",
                 accept_text="Replace",
                 reject_text="Cancel",
                 kind="warning",
