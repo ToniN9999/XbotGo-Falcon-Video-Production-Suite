@@ -88,6 +88,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "thumbnail_time_seconds": 1.1,
     },
     "workflow": {"after_combined": "combined_only", "venue": "home", "match_name": ""},
+    "thumbnail": {"frame_time_seconds": 1.1},
 }
 
 
