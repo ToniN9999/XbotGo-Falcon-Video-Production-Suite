@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QGridLayout
 
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
@@ -51,13 +51,22 @@ class FullMatchGenerationPageTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "match.mp4"
             source.write_bytes(b"source fixture")
-            output = root / "match_Full_Match.mp4"
-
             config = ConfigManager(root / "football_suite_config.json")
             config.load()
+            full_intro = root / "home-full-intro.mp4"
+            full_intro.write_bytes(b"intro fixture")
             config.update_section("full_match", {
                 "source_video": str(source),
-                "output_video": str(output),
+                "profiles": {
+                    "home": {"intro_1": str(full_intro)},
+                    "away": {"intro_1": ""},
+                },
+            })
+            config.update_section("combined_highlights", {
+                "profiles": {
+                    "home": {"intro_1": "highlight-intro.mp4", "intro_2": "squad.mp4", "outro": "outro.mp4"},
+                    "away": {"intro_1": "", "intro_2": "", "outro": ""},
+                }
             })
             config.update_section("workflow", {"match_name": ""})
             tasks = TaskManager()
@@ -68,27 +77,30 @@ class FullMatchGenerationPageTests(unittest.TestCase):
 
                 self.assertEqual(page.source_edit.text(), str(source))
                 self.assertEqual(page.match_name_edit.text(), "match")
-                self.assertIn("Full Match - match.mp4", page.output_status.text())
+                self.assertIn("Full Match - match.mp4", page.output_values["video"].text())
                 page.source_edit.setText(str(root / "different-match.mp4"))
                 page._source_edited(str(root / "different-match.mp4"))
                 self.assertIsNone(page._preflight)
                 self.assertEqual(page.match_name_edit.text(), "different-match")
-                self.assertIn("Full Match - different-match.mp4", page.output_status.text())
+                self.assertIn("Full Match - different-match.mp4", page.output_values["video"].text())
                 page.source_edit.setText(str(source))
                 page._source_edited(str(source))
                 page.match_name_edit.setText("Waterbeach v Ely")
                 page._match_name_edited("Waterbeach v Ely")
                 page._persist_match_name()
                 self.assertEqual(config.section("workflow")["match_name"], "Waterbeach v Ely")
-                self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_status.text())
+                self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_values["video"].text())
                 self.assertEqual(page.load_button.objectName(), "secondaryButton")
                 self.assertEqual(page.generate_button.objectName(), "primaryButton")
                 self.assertEqual(page.stop_button.objectName(), "secondaryButton")
                 self.assertEqual(page.home_button.objectName(), "venueButton")
                 self.assertEqual(page.away_button.objectName(), "venueButton")
+                self.assertIn("Full Match Intro: home-full-intro.mp4", page.profile_status.text())
+                self.assertIn("Squad Intro: squad.mp4", page.profile_status.text())
+                self.assertIn("Outro: outro.mp4", page.profile_status.text())
                 self.assertEqual(page.load_button.text(), "Validate Source")
                 self.assertIn("FFprobe", page.load_button.toolTip())
-                self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_status.text())
+                self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_values["video"].text())
 
                 heights = {
                     page.browse_source_button.height(),
@@ -101,6 +113,9 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.assertEqual(len(heights), 1)
                 self.assertGreaterEqual(next(iter(heights)), 36)
                 self.assertEqual(page.source_card.height(), page.destination_card.height())
+                self.assertLessEqual(page.source_card.height(), 150)
+                self.assertLessEqual(page.match_name_edit.maximumWidth(), 240)
+                self.assertEqual(page.findChild(QGridLayout, "destinationPreviewGrid").columnCount(), 3)
                 self.assertIn("Remaining", page.current_elapsed_label.text())
                 self.assertIn("Remaining", page.overall_elapsed_label.text())
                 self.assertEqual(page.current_progress.maximum(), 1000)
