@@ -1,5 +1,17 @@
 # Release history
 
+## V4.6.0 — Native Full Match Generation
+
+- Add a native Full Match Generation page using the existing V4 Highlight Generation card, button, icon, spacing, colour and progress styling.
+- Add a Full Match service that validates the Falcon MP4, probes source/graphics profiles, validates Home/Away intro and outro assets, checks audio/music selection and returns a prepared export configuration.
+- Reuse the established `falcon_full_match_export.py` engine for Original Quality stream-copy output and YouTube Optimised H.264 output, including hardware encoder checks/fallback, output verification and JPG thumbnail creation.
+- Add independent background preflight and export tasks using the shared TaskManager, progress reporting, cancellation and Logs.
+- Add a Full Match tab to Production Settings with per-venue Full Match Intro, Squad Intro and Outro paths, export quality, H.264 bitrate, graphics preset/CRF, audio mode, background music and thumbnail time.
+- Share the Match Workflow Home/Away selection with the Full Match page.
+- Invalidate source preflight whenever the user changes venue or saves updated production settings, preventing export with a stale graphics or quality profile.
+- Add independent service tests with synthetic media fixtures and a fake export engine, plus Qt page, settings persistence and main-window integration tests.
+- Python compilation and Windows unit/Qt test validation are required before local acceptance; actual Falcon HEVC/NVENC export must still be tested on the target PC.
+
 ## V4.5.8 — Match master cyan hue and saturation
 
 - Improve the V4.5.7 branding pass after visual review showed that hue-only normalisation did not make the cyan accents look sufficiently consistent.
