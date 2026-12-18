@@ -142,7 +142,7 @@ class FullMatchServiceTests(unittest.TestCase):
             service, _config, _engine, source, *_ = self._make_service(root)
             self.assertEqual(
                 service.output_path(source, "Waterbeach v Ely"),
-                root / "Full Match - Waterbeach v Ely.mp4",
+                (root / "Full Match - Waterbeach v Ely.mp4").resolve(),
             )
 
     def test_preflight_resolves_home_graphics_and_validates_source_profile(self):
