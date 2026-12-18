@@ -227,49 +227,6 @@ class ProductionSettingsWidget(QWidget):
         export_layout.addLayout(export_checks)
         self.highlights_layout.addWidget(export_card)
 
-        full_graphics_card, full_graphics_layout = self._card(
-            "Full Match graphics",
-            "Configure the video bookends for each venue. The complete Falcon recording is placed between the selected intro graphics and outro.",
-        )
-        self.full_match_profile_edits: dict[str, dict[str, QLineEdit]] = {
-            "home": {},
-            "away": {},
-        }
-        for venue in ("home", "away"):
-            venue_frame = QFrame()
-            venue_frame.setObjectName("surfaceAlt")
-            venue_layout = QVBoxLayout(venue_frame)
-            venue_layout.setContentsMargins(12, 10, 12, 10)
-            venue_layout.setSpacing(7)
-            venue_title = QLabel(f"{venue.title()} match")
-            venue_title.setObjectName("cardTitle")
-            venue_layout.addWidget(venue_title)
-            profile_grid = QGridLayout()
-            profile_grid.setHorizontalSpacing(12)
-            profile_grid.setVerticalSpacing(8)
-            for row_index, (key, label) in enumerate((
-                ("intro_1", "Full Match Intro"),
-                ("intro_2", "Squad Intro"),
-                ("outro", "Outro"),
-            )):
-                profile_label = QLabel(label)
-                profile_label.setFixedWidth(125)
-                edit = QLineEdit()
-                edit.setPlaceholderText(f"Select the {venue} {label.lower()} video")
-                browse = QPushButton("Browse")
-                browse.setObjectName("secondaryButton")
-                browse.setFixedWidth(92)
-                browse.clicked.connect(
-                    lambda _checked=False, target=edit, caption=f"Choose {venue.title()} {label}": self._browse_video(target, caption)
-                )
-                profile_grid.addWidget(profile_label, row_index, 0)
-                profile_grid.addWidget(edit, row_index, 1)
-                profile_grid.addWidget(browse, row_index, 2)
-                self.full_match_profile_edits[venue][key] = edit
-            venue_layout.addLayout(profile_grid)
-            full_graphics_layout.addWidget(venue_frame)
-        self.full_match_layout.addWidget(full_graphics_card)
-
         full_export_card, full_export_layout = self._card(
             "Full Match export",
             "Choose the output profile, audio source and thumbnail frame. The original Falcon recording is not re-encoded in Original Quality mode.",
@@ -354,8 +311,6 @@ class ProductionSettingsWidget(QWidget):
             self.thumbnail_time, self.video_bitrate, self.music_file, self.music_enabled,
             self.original_audio, self.delete_clips, self.gpu_encoding,
             *self.profile_edits["home"].values(), *self.profile_edits["away"].values(),
-            *self.full_match_profile_edits["home"].values(),
-            *self.full_match_profile_edits["away"].values(),
             self.full_match_export_mode, self.full_match_audio_mode,
             self.full_match_bitrate, self.full_match_preset, self.full_match_crf,
             self.full_match_thumbnail_time, self.full_match_music_volume,
@@ -392,18 +347,12 @@ class ProductionSettingsWidget(QWidget):
 
         profiles = combined.get("profiles", {})
         profiles = profiles if isinstance(profiles, dict) else {}
-        full_profiles = full_match.get("profiles", {})
-        full_profiles = full_profiles if isinstance(full_profiles, dict) else {}
         for venue in ("home", "away"):
             combined_profile = profiles.get(venue, {})
             combined_profile = combined_profile if isinstance(combined_profile, dict) else {}
-            full_profile = full_profiles.get(venue, {})
-            full_profile = full_profile if isinstance(full_profile, dict) else {}
             self.profile_edits[venue]["intro_1"].setText(str(combined_profile.get("intro_1", "") or ""))
             self.profile_edits[venue]["intro_2"].setText(str(combined_profile.get("intro_2", "") or ""))
             self.profile_edits[venue]["outro"].setText(str(combined_profile.get("outro", "") or ""))
-            for key in ("intro_1", "intro_2", "outro"):
-                self.full_match_profile_edits[venue][key].setText(str(full_profile.get(key, "") or ""))
 
         self.transition.setCurrentText(str(combined.get("transition", "Cross dissolve")))
         self.transition_seconds.setValue(float(combined.get("transition_seconds", 0.5)))
@@ -460,19 +409,7 @@ class ProductionSettingsWidget(QWidget):
             }
             for venue in ("home", "away")
         }
-        existing_full_match = self.config_manager.section("full_match")
-        full_match_profiles = existing_full_match.get("profiles", {})
-        full_match_profiles = full_match_profiles if isinstance(full_match_profiles, dict) else {}
-        full_match_profiles = {
-            venue: dict(full_match_profiles.get(venue, {}))
-            for venue in ("home", "away")
-        }
-        for venue in ("home", "away"):
-            for key in ("intro_1", "intro_2", "outro"):
-                full_match_profiles[venue][key] = self.full_match_profile_edits[venue][key].text().strip()
-
         full_match = {
-            "profiles": full_match_profiles,
             "audio_mode": str(self.full_match_audio_mode.currentData() or "none"),
             "music_file": self.full_match_music_file.text().strip(),
             "music_volume": self.full_match_music_volume.value(),
