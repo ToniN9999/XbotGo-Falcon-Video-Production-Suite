@@ -238,6 +238,23 @@ class FullMatchServiceTests(unittest.TestCase):
             self.assertEqual(report.progress_updates[0][0][1], "Full Match export")
             self.assertEqual(report.progress_updates[-1][0][1], "Full Match export complete")
 
+    def test_export_log_callback_accepts_single_argument_engine_messages(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            service, _config, engine, source, *_ = self._make_service(root)
+            prepared = service.prepare_source(source, "home", FakeCancel(), FakeReport())
+            captured = {}
+            original_export = engine.export
+
+            def export_with_log_callback(source, output, settings, progress=None, status=None, log=None, cancel_event=None):
+                log("Single argument diagnostic")
+                return original_export(source, output, settings, progress, status, log, cancel_event)
+
+            engine.export = export_with_log_callback
+            report = FakeReport()
+            service.export(prepared, root / "result.mp4", FakeCancel(), report)
+            self.assertIn(("INFO", "Single argument diagnostic"), report.logs)
+
     def test_export_does_not_replace_existing_output_without_approval(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
