@@ -134,10 +134,11 @@ class ProductionSettingsWidget(QWidget):
         self.highlights_layout.addWidget(clip_card)
 
         profiles_card, profiles_layout = self._card(
-            "Intro and outro profiles",
-            "Configure Home/Away Highlight Intro, Squad Intro and Outro. Full Match uses its own Full Match Intro and reuses the selected venue's Squad Intro and Outro.",
+            "Intro & Outro",
+            "Configure the graphics used by the selected Home or Away match profile.",
         )
         self.profile_edits: dict[str, dict[str, QLineEdit]] = {"home": {}, "away": {}}
+        self.full_match_profile_edits: dict[str, dict[str, QLineEdit]] = {"home": {}, "away": {}}
         for venue in ("home", "away"):
             venue_frame = QFrame()
             venue_frame.setObjectName("surfaceAlt")
@@ -152,6 +153,7 @@ class ProductionSettingsWidget(QWidget):
             profile_grid.setVerticalSpacing(8)
             for row_index, (key, label) in enumerate((
                 ("intro_1", "Highlight Intro"),
+                ("full_match_intro", "Full Match Intro"),
                 ("intro_2", "Squad Intro"),
                 ("outro", "Outro"),
             )):
@@ -168,7 +170,10 @@ class ProductionSettingsWidget(QWidget):
                 profile_grid.addWidget(profile_label, row_index, 0)
                 profile_grid.addWidget(edit, row_index, 1)
                 profile_grid.addWidget(browse, row_index, 2)
-                self.profile_edits[venue][key] = edit
+                if key == "full_match_intro":
+                    self.full_match_profile_edits[venue]["intro_1"] = edit
+                else:
+                    self.profile_edits[venue][key] = edit
             venue_layout.addLayout(profile_grid)
             profiles_layout.addWidget(venue_frame)
         self.general_layout.addWidget(profiles_card)
@@ -226,38 +231,6 @@ class ProductionSettingsWidget(QWidget):
             export_checks.addWidget(check)
         export_layout.addLayout(export_checks)
         self.highlights_layout.addWidget(export_card)
-
-        full_profiles_card, full_profiles_layout = self._card(
-            "Full Match Intro Profiles",
-            "Choose a separate intro for each venue. Full Match uses this clip first, followed by the shared Squad Intro, the source recording, then the shared Outro from General.",
-        )
-        self.full_match_profile_edits: dict[str, dict[str, QLineEdit]] = {
-            "home": {},
-            "away": {},
-        }
-        for venue in ("home", "away"):
-            venue_frame = QFrame()
-            venue_frame.setObjectName("surfaceAlt")
-            venue_layout = QHBoxLayout(venue_frame)
-            venue_layout.setContentsMargins(12, 8, 12, 8)
-            venue_layout.setSpacing(10)
-            venue_title = QLabel(f"{venue.title()} Full Match")
-            venue_title.setObjectName("cardTitle")
-            venue_title.setFixedWidth(135)
-            edit = QLineEdit()
-            edit.setPlaceholderText(f"Select the {venue} Full Match intro video")
-            browse = QPushButton("Browse")
-            browse.setObjectName("secondaryButton")
-            browse.setFixedWidth(92)
-            browse.clicked.connect(
-                lambda _checked=False, target=edit, caption=f"Choose {venue.title()} Full Match Intro": self._browse_video(target, caption)
-            )
-            venue_layout.addWidget(venue_title)
-            venue_layout.addWidget(edit, 1)
-            venue_layout.addWidget(browse)
-            full_profiles_layout.addWidget(venue_frame)
-            self.full_match_profile_edits[venue]["intro_1"] = edit
-        self.full_match_layout.addWidget(full_profiles_card)
 
         full_export_card, full_export_layout = self._card(
             "Full Match export",
