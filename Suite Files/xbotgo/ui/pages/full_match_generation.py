@@ -128,7 +128,7 @@ class FullMatchGenerationPage(QWidget):
 
         source_card, source_layout = self._card(
             "Source Recording",
-            "Choose the Falcon MP4 to validate; validation does not start an export.",
+            "Choose the Falcon MP4. The source and selected profile are validated automatically when generation starts.",
         )
         source_layout.setContentsMargins(12, 10, 12, 10)
         source_layout.setSpacing(5)
