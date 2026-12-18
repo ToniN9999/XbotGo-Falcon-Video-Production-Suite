@@ -504,6 +504,7 @@ class SuiteWindow(QMainWindow):
                     str(self.config_manager.section("workflow").get("venue", "home")),
                     save=False,
                 )
+                full_match_page.venue_changed.connect(self.set_active_venue)
                 layout.addWidget(full_match_page)
             else:
                 message = (
