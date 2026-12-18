@@ -7,6 +7,8 @@ from pathlib import Path
 from PySide6.QtWidgets import QApplication
 
 from xbotgo.infrastructure.config_manager import ConfigManager
+from xbotgo.infrastructure.logging_manager import LoggingManager
+from xbotgo.ui.main_window import SuiteWindow
 from xbotgo.ui.pages.full_match_generation import FullMatchGenerationPage
 from xbotgo.workers.task_manager import TaskManager
 
@@ -15,6 +17,34 @@ class FullMatchGenerationPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_full_match_page_is_registered_in_suite_navigation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            logging_manager = LoggingManager(root / "logs")
+            logging_manager.configure()
+            tasks = TaskManager()
+            window = SuiteWindow(
+                config,
+                logging_manager,
+                root,
+                full_match_service=object(),
+                task_manager=tasks,
+            )
+            try:
+                self.assertIsNotNone(window.full_match_page)
+                self.assertIn("Full Match Generation", window.page_widgets)
+                window.navigate("Full Match Generation")
+                self.app.processEvents()
+                self.assertEqual(window.header_title.text(), "Full Match Generation")
+                self.assertIs(window.stack.currentWidget(), window.page_widgets["Full Match Generation"])
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logging_manager.close()
 
     def test_page_uses_highlight_generation_button_styles_and_common_dimensions(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -65,6 +95,27 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.current_progress.maximum(), 1000)
                 self.assertEqual(page.overall_progress.maximum(), 1000)
                 self.assertFalse(page.generate_button.isEnabled())
+            finally:
+                page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+
+    def test_settings_changes_invalidate_the_prepared_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            tasks = TaskManager()
+            page = FullMatchGenerationPage(config, object(), tasks)
+            try:
+                page._preflight = object()
+                page.generate_button.setEnabled(True)
+                page.invalidate_preflight()
+
+                self.assertIsNone(page._preflight)
+                self.assertFalse(page.generate_button.isEnabled())
+                self.assertIn("settings changed", page.source_status.text().lower())
+                self.assertIn("validate the source again", page.status_label.text().lower())
             finally:
                 page.close()
                 tasks.cancel_all()
