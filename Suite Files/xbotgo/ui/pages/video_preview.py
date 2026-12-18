@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl, Signal
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -35,10 +35,15 @@ class MiniPlayerDialog(QDialog):
         self.setMinimumSize(560, 340)
         self.resize(720, 420)
         parent_palette = owner.window().palette()
+        theme_colors = getattr(owner.window(), "colors", {})
+        background = str(
+            theme_colors.get("window")
+            or parent_palette.color(QPalette.ColorRole.Window).name()
+        )
+        parent_palette.setColor(QPalette.ColorRole.Window, QColor(background))
         self.setPalette(parent_palette)
         self.setAutoFillBackground(True)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        background = parent_palette.color(QPalette.ColorRole.Window).name()
         self.setStyleSheet(
             owner.window().styleSheet()
             + f"\nQDialog#miniPlayerDialog {{ background-color: {background}; }}"
