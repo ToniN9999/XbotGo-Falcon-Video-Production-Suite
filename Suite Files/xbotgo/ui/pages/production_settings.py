@@ -106,6 +106,7 @@ class ProductionSettingsWidget(QWidget):
         output_row = QHBoxLayout()
         self.highlight_output_label = QLabel("Output folder")
         self.highlight_output_label.setObjectName("outputFolderLabel")
+        self.highlight_output_label.setFixedWidth(125)
         output_row.addWidget(self.highlight_output_label)
         self.highlight_output = QLineEdit()
         self.highlight_output.setPlaceholderText("Highlights Clips")
