@@ -1,3 +1,19 @@
+## V4.7.0 — Native Thumbnail Frame Picker and regression corrections
+
+- Add a dedicated native Qt Thumbnail Frame Picker page to the V4 navigation.
+- Reuse the shared FFmpeg/FFprobe resolver and TaskManager for background probing, preview extraction, JPG generation, progress and cancellation.
+- Preserve the legacy workflow: default frame time 1.1 seconds, precise millisecond entry, slider selection, 900×506 fit-to-preview and full-resolution JPG output beside the source MP4.
+- Use unique temporary preview files and an atomic temporary JPG before replacing the destination, avoiding fixed-name collisions and incomplete output files.
+- Prompt before replacing an existing JPG and validate source duration, frame time and extracted output.
+- Correct Combined Highlights phase ETA handling so a sub-stage estimate is not incorrectly reported as a complete-workflow ETA.
+- Correct the Full Match settings-change status to explicitly instruct the user to validate the source again before generating.
+- Constrain the Highlight Generation Match Name field to the intended 240px maximum width.
+- Update the Full Match page regression test to reflect the V4.6.4 design: source validation is automatic when generation starts; the removed standalone Validate Source button must not reappear.
+- Add initial service and Qt navigation tests for Thumbnail Frame Picker.
+- Preserve the Full Match and Combined Highlights export engines, encoding options and output quality settings.
+
+Validation: Windows CI pending.
+
 # Release history
 
 ## V4.6.6 — Home/Away selection lock correction
