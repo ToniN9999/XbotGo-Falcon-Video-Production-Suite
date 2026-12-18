@@ -12,6 +12,7 @@ from xbotgo.services.clip_service import ClipService
 from xbotgo.services.combined_highlights_service import CombinedHighlightsService
 from xbotgo.services.full_match_service import FullMatchService
 from xbotgo.services.marker_service import MarkerService
+from xbotgo.services.thumbnail_service import ThumbnailService
 from xbotgo.workers.task_manager import TaskManager
 
 
@@ -27,6 +28,7 @@ class AppServices:
     clips: ClipService
     combined_highlights: CombinedHighlightsService
     full_match: FullMatchService
+    thumbnail: ThumbnailService
 
 
 def build_services(app_directory: str | Path | None = None) -> AppServices:
@@ -57,8 +59,9 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
     full_match = FullMatchService(
         config, media_tools, logger=logger.getChild("full-match")
     )
+    thumbnail = ThumbnailService(media_tools, logger.getChild("thumbnail"))
     logger.info("XbotGO V4.6.2 application services initialised.")
     return AppServices(
         app_dir, config, logging_manager, media_tools, tasks,
-        camera, markers, clips, combined_highlights, full_match,
+        camera, markers, clips, combined_highlights, full_match, thumbnail,
     )
