@@ -310,6 +310,16 @@ class CombinedHighlightsService:
             )
             export_report = _ProgressPhase(report, offset=0.0, scale=1.0, final_stage=True)
 
+        # Start the export phase at zero before FFmpeg reports its first
+        # timestamp. This keeps the upper stage bar and its timer meaningful
+        # after the individual-clips phase has completed.
+        export_report.progress(
+            0.0,
+            "Combined Highlights export",
+            "Starting Combined Export.",
+            overall_fraction=0.0,
+            current_elapsed_seconds=0.0,
+        )
         export_result = self.export(
             video,
             venue,
