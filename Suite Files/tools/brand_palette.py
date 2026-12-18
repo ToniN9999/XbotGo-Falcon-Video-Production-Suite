@@ -6,6 +6,7 @@ glows, shadows, highlights and anti-aliased edges.
 """
 from __future__ import annotations
 
+import colorsys
 import statistics
 from pathlib import Path
 
@@ -24,7 +25,7 @@ MASTER_GO_REGION = (0.64, 0.45, 1.00, 0.70)
 CYAN_HUE_MIN = round(150 * 255 / 360)
 CYAN_HUE_MAX = round(215 * 255 / 360)
 MIN_SATURATION = 55
-MIN_VALUE = 35
+MIN_VALUE = 80
 
 PNG_ASSETS = (
     "XbotGO_Wordmark.png",
@@ -63,27 +64,54 @@ def extract_master_hue(master: Image.Image) -> int:
 
 
 def normalise_cyan_hue(image: Image.Image, master_hue: int) -> Image.Image:
-    """Set cyan/teal accents to the master hue while preserving S, V and alpha."""
+    """Set visible cyan/teal accents to the master hue without touching other pixels.
+
+    The RGB pixels outside the selected accent range are copied byte-for-byte.
+    Selected accents retain their original saturation, value and alpha. Dark
+    navy/near-black shadow pixels are excluded so artwork glows do not become
+    patchy cyan noise.
+    """
     if not 0 <= int(master_hue) <= 255:
         raise ValueError("Pillow HSV master hue must be between 0 and 255.")
 
-    rgba = image.convert("RGBA")
-    hsv = rgba.convert("HSV")
-    pixels = list(hsv.getdata())
-    changed = []
-    for hue, saturation, value in pixels:
-        if (
-            CYAN_HUE_MIN <= hue <= CYAN_HUE_MAX
-            and saturation >= MIN_SATURATION
-            and value >= MIN_VALUE
-        ):
-            changed.append((int(master_hue), saturation, value))
-        else:
-            changed.append((hue, saturation, value))
+    source = image.convert("RGBA")
+    result = source.copy()
+    target_hue = int(master_hue) / 255.0
+    source_pixels = source.load()
+    result_pixels = result.load()
 
-    hsv.putdata(changed)
-    result = hsv.convert("RGBA")
-    result.putalpha(rgba.getchannel("A"))
+    for y in range(source.height):
+        for x in range(source.width):
+            red, green, blue, alpha = source_pixels[x, y]
+            if alpha == 0:
+                continue
+
+            hue, saturation, value = colorsys.rgb_to_hsv(
+                red / 255.0,
+                green / 255.0,
+                blue / 255.0,
+            )
+            hue_byte = round(hue * 255)
+            saturation_byte = round(saturation * 255)
+            value_byte = round(value * 255)
+
+            if (
+                CYAN_HUE_MIN <= hue_byte <= CYAN_HUE_MAX
+                and saturation_byte >= MIN_SATURATION
+                and value_byte >= MIN_VALUE
+            ):
+                new_red, new_green, new_blue = colorsys.hsv_to_rgb(
+                    target_hue,
+                    saturation,
+                    value,
+                )
+                result_pixels[x, y] = (
+                    round(new_red * 255),
+                    round(new_green * 255),
+                    round(new_blue * 255),
+                    alpha,
+                )
+
     return result
 
 
