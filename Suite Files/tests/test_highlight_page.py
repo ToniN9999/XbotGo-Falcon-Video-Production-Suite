@@ -69,6 +69,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 camera_service=camera,
                 marker_service=markers,
                 clip_service=clips,
+                full_match_service=object(),
                 task_manager=tasks,
             )
             try:
@@ -76,6 +77,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 camera_page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
                 self.assertIsNotNone(camera_page)
+                self.assertIsNotNone(window.full_match_page)
                 self.assertIsNotNone(window.production_settings)
                 self.assertIsInstance(window.production_settings, ProductionSettingsWidget)
                 window.show()
@@ -96,6 +98,17 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.match_name_edit.text(), "Waterbeach v Ely")
                 self.assertIn("Highlights - Waterbeach v Ely.mp4", page.destination_preview.text())
                 self.assertIn("Highlights - Waterbeach v Ely.jpg", page.destination_preview.text())
+                self.assertIn("Full Match - Waterbeach v Ely.mp4", window.full_match_page.output_status.text())
+                page.match_name_edit.setText("Cup Final")
+                page._match_name_edited("Cup Final")
+                self.assertEqual(window.full_match_page.match_name_edit.text(), "Cup Final")
+                window.full_match_page.match_name_edit.setText("Trophy Final")
+                window.full_match_page._match_name_edited("Trophy Final")
+                self.assertEqual(page.match_name_edit.text(), "Trophy Final")
+                page.match_name_edit.setText("Waterbeach v Ely")
+                page._match_name_edited("Waterbeach v Ely")
+                self.assertEqual(window.full_match_page.match_name_edit.text(), "Waterbeach v Ely")
+                page._persist_match_name()
                 self.assertEqual(page.source_card.height(), page.destination_card.height())
                 self.assertEqual(page.source_card.width(), page.plan_card.width())
                 self.assertEqual(page.destination_card.width(), page.preview_card.width())
