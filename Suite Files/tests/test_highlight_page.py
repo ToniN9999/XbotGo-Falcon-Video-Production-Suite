@@ -92,11 +92,19 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 page.always_fullscreen_check.setChecked(True)
                 self.assertFalse(page.mini_player_check.isChecked())
                 self.assertTrue(page.preview_panel._always_fullscreen)
+                self.assertEqual(
+                    config.section("preview"),
+                    {"always_fullscreen": True, "mini_player_pop_out": False},
+                )
                 page.mini_player_check.setChecked(True)
                 self.assertFalse(page.always_fullscreen_check.isChecked())
                 self.assertTrue(page.preview_panel._mini_player_mode)
-                page.mini_player_check.setChecked(False)
-                self.assertFalse(page.preview_panel._mini_player_mode)
+                reloaded_config = ConfigManager(config.path)
+                reloaded_config.load()
+                self.assertEqual(
+                    reloaded_config.section("preview"),
+                    {"always_fullscreen": False, "mini_player_pop_out": True},
+                )
                 self.assertTrue(hasattr(page, "venue_home_button"))
                 self.assertTrue(hasattr(page, "venue_away_button"))
                 self.assertEqual(page.play_button.text(), "Play Selected Clip")
