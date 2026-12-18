@@ -13,7 +13,7 @@ from typing import Any
 
 from xbotgo.core.errors import ConfigurationError
 
-CURRENT_SCHEMA_VERSION = 2
+CURRENT_SCHEMA_VERSION = 3
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "schema_version": CURRENT_SCHEMA_VERSION,
@@ -74,10 +74,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "full_match": {
         "source_video": "",
-        "profiles": {
-            "home": {"intro_1": "", "intro_2": "", "outro": ""},
-            "away": {"intro_1": "", "intro_2": "", "outro": ""},
-        },
+        "output_video": "",
         "audio_mode": "none",
         "music_file": "",
         "music_volume": 0.35,
@@ -87,7 +84,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "crf": 18,
         "thumbnail_time_seconds": 1.1,
     },
-    "workflow": {"after_combined": "combined_only", "venue": "home"},
+    "workflow": {"after_combined": "combined_only", "venue": "home", "match_name": ""},
 }
 
 
@@ -173,8 +170,25 @@ def _migrate_legacy_profiles(raw: dict[str, Any]) -> dict[str, Any]:
                 combined_profiles[venue] = profile
         combined.pop(key, None)
 
+    # V4.6 stored a second Full Match graphics profile. V4.6.1 uses the
+    # General tab's Home/Away graphics for both production outputs. Migrate
+    # Full Match paths only where the shared General profile is still empty.
+    for venue in ("home", "away"):
+        combined_profile = combined_profiles.get(venue, {})
+        if not isinstance(combined_profile, dict):
+            combined_profile = {}
+        full_profile = full_profiles.get(venue, {})
+        if not isinstance(full_profile, dict):
+            full_profile = {}
+        for key in ("intro_1", "intro_2", "outro"):
+            existing_shared = str(combined_profile.get(key, "") or "").strip()
+            legacy_full_match = str(full_profile.get(key, "") or "").strip()
+            if legacy_full_match and not existing_shared:
+                combined_profile[key] = legacy_full_match
+        combined_profiles[venue] = combined_profile
+
     combined["profiles"] = combined_profiles
-    full_match["profiles"] = full_profiles
+    full_match.pop("profiles", None)
     data["combined_highlights"] = combined
     data["full_match"] = full_match
     return data
