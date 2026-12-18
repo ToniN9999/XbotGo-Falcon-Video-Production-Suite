@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QProgressBar,
     QPushButton,
+    QGridLayout,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -435,16 +437,16 @@ class HighlightGenerationPage(QWidget):
         source_card = QFrame()
         source_card.setObjectName("card")
         source_layout = QVBoxLayout(source_card)
-        source_layout.setContentsMargins(16, 14, 16, 14)
-        source_layout.setSpacing(9)
-        source_title = QLabel("Source recording")
+        source_layout.setContentsMargins(12, 10, 12, 10)
+        source_layout.setSpacing(5)
+        source_title = QLabel("Source Recording")
         source_title.setObjectName("cardTitle")
         source_layout.addWidget(source_title)
         source_description = QLabel(
-            "Selecting an MP4 does not inspect its sidecars. Use Load / validate markers to check the matching .mark and .track files."
+            "Choose the Falcon MP4. Marker and track files are checked when you load markers."
         )
         source_description.setObjectName("muted")
-        source_description.setWordWrap(True)
+        source_description.setWordWrap(False)
         source_layout.addWidget(source_description)
 
         source_row = QHBoxLayout()
@@ -476,29 +478,52 @@ class HighlightGenerationPage(QWidget):
         destination_card = QFrame()
         destination_card.setObjectName("card")
         destination_layout = QVBoxLayout(destination_card)
-        destination_layout.setContentsMargins(16, 14, 16, 14)
-        destination_layout.setSpacing(9)
+        destination_layout.setContentsMargins(12, 10, 12, 10)
+        destination_layout.setSpacing(5)
         destination_title = QLabel("Destination")
         destination_title.setObjectName("cardTitle")
         destination_layout.addWidget(destination_title)
-        destination_description = QLabel(
-            "Enter the match name. It is added after “Highlights - ” for both the MP4 and JPG thumbnail."
-        )
-        destination_description.setObjectName("muted")
-        destination_description.setWordWrap(True)
-        destination_layout.addWidget(destination_description)
-        match_name_label = QLabel("Match name")
+
+        match_name_row = QHBoxLayout()
+        match_name_row.setSpacing(8)
+        match_name_label = QLabel("Match Name")
         match_name_label.setObjectName("muted")
-        destination_layout.addWidget(match_name_label)
+        match_name_label.setFixedWidth(82)
         self.match_name_edit = QLineEdit()
-        self.match_name_edit.setPlaceholderText("Enter the match name")
+        self.match_name_edit.setPlaceholderText("Enter match name")
+        self.match_name_edit.setMinimumWidth(130)
+        self.match_name_edit.setMaximumWidth(240)
         self.match_name_edit.textEdited.connect(self._match_name_edited)
         self.match_name_edit.editingFinished.connect(self._persist_match_name)
-        destination_layout.addWidget(self.match_name_edit)
-        self.destination_preview = QLabel("Highlights - Match Name.mp4\nThumbnail: Highlights - Match Name.jpg")
-        self.destination_preview.setObjectName("muted")
-        self.destination_preview.setWordWrap(True)
-        destination_layout.addWidget(self.destination_preview)
+        match_name_row.addWidget(match_name_label)
+        match_name_row.addWidget(self.match_name_edit)
+        match_name_row.addStretch(1)
+        destination_layout.addLayout(match_name_row)
+
+        destination_grid = QGridLayout()
+        destination_grid.setContentsMargins(0, 0, 0, 0)
+        destination_grid.setHorizontalSpacing(5)
+        destination_grid.setVerticalSpacing(2)
+        destination_grid.setColumnMinimumWidth(0, 76)
+        destination_grid.setColumnMinimumWidth(1, 8)
+        destination_grid.setColumnStretch(2, 1)
+        self.destination_values: dict[str, QLabel] = {}
+        for row_index, key in enumerate(("video", "thumbnail", "folder")):
+            label = QLabel(key.title())
+            label.setObjectName("muted")
+            colon = QLabel(":")
+            colon.setObjectName("muted")
+            value = QLabel("—")
+            value.setObjectName("muted")
+            value.setWordWrap(False)
+            value.setMinimumWidth(0)
+            value.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            destination_grid.addWidget(label, row_index, 0)
+            destination_grid.addWidget(colon, row_index, 1)
+            destination_grid.addWidget(value, row_index, 2)
+            self.destination_values[key] = value
+        destination_layout.addLayout(destination_grid)
+        self.destination_preview = destination_card
 
         self.source_card = source_card
         self.destination_card = destination_card
@@ -781,26 +806,37 @@ class HighlightGenerationPage(QWidget):
         self.config_manager.update_section("workflow", {"match_name": match_name})
         return match_name
 
+    def _set_destination_values(self, *, video: str, thumbnail: str, folder: str) -> None:
+        values = {"video": video, "thumbnail": thumbnail, "folder": folder}
+        for key, value in values.items():
+            label = self.destination_values[key]
+            label.setText(value)
+            label.setToolTip(value)
+
     def _update_destination_preview(self) -> None:
         source_value = self.source_edit.text().strip()
         if not source_value:
-            self.destination_preview.setText(
-                "Highlights - Match Name.mp4\nThumbnail: Highlights - Match Name.jpg"
+            self._set_destination_values(
+                video="Highlights - Match Name.mp4",
+                thumbnail="Highlights - Match Name.jpg",
+                folder="Match folder",
             )
             return
         try:
             output = match_output_path(
                 source_value, "Highlights", self._effective_match_name()
             )
-            if output is None:
-                self.destination_preview.setText("Highlights - Match Name.mp4")
-            else:
-                self.destination_preview.setText(
-                    f"Video: {output.name}\nThumbnail: {output.with_suffix('.jpg').name}\n"
-                    f"Folder: {output.parent}"
-                )
+            self._set_destination_values(
+                video=output.name,
+                thumbnail=output.with_suffix(".jpg").name,
+                folder=str(output.parent),
+            )
         except (OSError, ValueError):
-            self.destination_preview.setText("Select a valid source recording to preview the destination.")
+            self._set_destination_values(
+                video="Select a valid source",
+                thumbnail="—",
+                folder="—",
+            )
 
     def _current_settings(self) -> dict:
         return self.config_manager.section("highlights")
