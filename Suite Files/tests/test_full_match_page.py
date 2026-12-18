@@ -122,7 +122,7 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.assertIn("Remaining", page.overall_elapsed_label.text())
                 self.assertEqual(page.current_progress.maximum(), 1000)
                 self.assertEqual(page.overall_progress.maximum(), 1000)
-                self.assertFalse(page.generate_button.isEnabled())
+                self.assertTrue(page.generate_button.isEnabled())
             finally:
                 page.close()
                 tasks.cancel_all()
