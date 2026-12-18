@@ -400,8 +400,14 @@ class HighlightGenerationPage(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        # Reapply a common action height after Qt has polished and laid out the page.
+        # Reapply common action and card dimensions after Qt has polished the page.
         QTimer.singleShot(0, self._sync_action_button_heights)
+        QTimer.singleShot(0, self._sync_top_card_heights)
+
+    def _sync_top_card_heights(self) -> None:
+        height = max(self.source_card.sizeHint().height(), self.destination_card.sizeHint().height())
+        self.source_card.setMinimumHeight(height)
+        self.destination_card.setMinimumHeight(height)
 
     def _sync_action_button_heights(self) -> None:
         standard_height = self.browse_button.height()
@@ -557,6 +563,7 @@ class HighlightGenerationPage(QWidget):
         main_row.setSpacing(12)
         plan_card = QFrame()
         plan_card.setObjectName("card")
+        self.plan_card = plan_card
         plan_layout = QVBoxLayout(plan_card)
         plan_layout.setContentsMargins(12, 12, 12, 12)
         plan_layout.setSpacing(8)
@@ -598,6 +605,7 @@ class HighlightGenerationPage(QWidget):
 
         preview_card = QFrame()
         preview_card.setObjectName("card")
+        self.preview_card = preview_card
         preview_layout = QVBoxLayout(preview_card)
         preview_layout.setContentsMargins(14, 12, 14, 12)
         preview_layout.setSpacing(8)
