@@ -13,6 +13,36 @@ from xbotgo.bootstrap import build_services
 from xbotgo.ui.main_window import SuiteWindow
 
 
+class _LogStream:
+    """Redirect Python stdout/stderr into the application log instead of PowerShell."""
+
+    def __init__(self, logger, level: int) -> None:
+        self.logger = logger
+        self.level = level
+        self._buffer = ""
+
+    def write(self, value: str) -> int:
+        text = str(value)
+        self._buffer += text
+        while "\\n" in self._buffer:
+            line, self._buffer = self._buffer.split("\\n", 1)
+            if line.strip():
+                self.logger.log(self.level, line.rstrip())
+        return len(text)
+
+    def flush(self) -> None:
+        if self._buffer.strip():
+            self.logger.log(self.level, self._buffer.rstrip())
+        self._buffer = ""
+
+    def isatty(self) -> bool:
+        return False
+
+    @property
+    def encoding(self) -> str:
+        return "utf-8"
+
+
 def run(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv if argv is None else argv)
     app = QApplication(arguments)
@@ -21,7 +51,18 @@ def run(argv: Sequence[str] | None = None) -> int:
 
     app_directory = Path(__file__).resolve().parents[1]
     services = build_services(app_directory)
-    services.logging.get_logger("application").info("Starting native Qt interface.")
+    application_logger = services.logging.get_logger("application")
+    original_stdout, original_stderr = sys.stdout, sys.stderr
+    sys.stdout = _LogStream(application_logger, 20)
+    sys.stderr = _LogStream(application_logger, 40)
+
+    def restore_console_streams() -> None:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        sys.stdout, sys.stderr = original_stdout, original_stderr
+
+    app.aboutToQuit.connect(restore_console_streams)
+    application_logger.info("Starting native Qt interface.")
     window = SuiteWindow(
         services.config,
         services.logging,
