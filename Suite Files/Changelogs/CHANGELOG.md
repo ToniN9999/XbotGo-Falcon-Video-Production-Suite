@@ -146,6 +146,15 @@ Earlier v2 entries below describe the stable v2 development history.
 
 # Changelog
 
+## V4.5.4 — Preview preferences, logo colour and independent ETAs
+
+- Persist Always Play Full Screen and Mini Player Pop Out in a dedicated `preview` configuration section and restore the selected mode when Highlight Generation opens. The options remain mutually exclusive.
+- Normalize cyan pixels in the displayed top wordmark and bottom sidebar logo to the same XbotGO brand hue/saturation while retaining per-pixel brightness and shading.
+- Separate current-stage remaining time from overall-workflow remaining time in the task progress model.
+- Show current clip/export stage ETA beside the top progress bar and complete-workflow ETA beside the lower progress bar.
+- Calculate complete-workflow ETA from weighted overall progress and total task elapsed time, while current-stage ETA uses current clip elapsed/progress or the active export-phase elapsed/progress.
+- Add isolated tests for preview preference persistence, shared logo colour normalisation and independent stage/overall ETA calculations.
+
 ## V4.5.3 — Mini Player, timing and workflow layout refinements
 
 - Make the right-hand Match Workflow migration column use the same compact vertical spacing and top alignment as the left column.
