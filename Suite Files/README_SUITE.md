@@ -17,6 +17,15 @@ V4.7.0 delivers the native Qt Thumbnail Frame Picker and corrects the outstandin
 
 V4.8 Match Workflow remains the next planned milestone.
 
+## V4.7.0 validation
+
+**Windows CI passed:** Python compilation succeeded and all **143 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1. This includes the three new Thumbnail Frame Picker tests and the V4.6.6 regression corrections.
+
+[View the successful V4.7.0 Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50369622700)
+
+Automated tests use synthetic fixtures. Real Falcon recordings, JPG visual quality and interactive Windows GUI behaviour still require acceptance testing on the target PC.
+
+
 ## V4.6.2 retained functionality
 
 V4.6.2 restores separate Home/Away Full Match Intro assets while retaining the shared Match Name and compact Source/Destination layouts introduced in V4.6.1.
@@ -44,7 +53,7 @@ V4.6.2 restores separate Home/Away Full Match Intro assets while retaining the s
 - Build Combined Highlights destinations as `Highlights - {Match Name}.mp4` plus a matching JPG; build Full Match destinations as `Full Match - {Match Name}.mp4` plus a matching JPG.
 - Place generated files in the match folder (the parent of `Raw Files` when the source is selected from that folder); sanitise Windows-invalid filename characters.
 - Arrange Highlight Generation Source Recording/Destination cards above Planned Clips/Video Preview using matching 60/40 column proportions and paired card heights. Apply the same Source/Destination layout to Full Match.
-- Rename the Full Match action to **Validate Source** and explain that it probes the source and checks selected assets/settings without generating video.
+- Source/profile validation runs automatically when Full Match generation starts; the separate Validate Source action remains removed.
 - Keep Full Match Intro separate from Highlight Intro. Full Match uses Full Match Intro → shared Squad Intro → source recording → shared Outro. Config schema 4 restores Home/Away Full Match Intro paths and recovers V4.6.0 paths from the pre-schema-3 backup when available.
 - Style Settings tabs light blue in Dark mode and white in Light mode; standardise larger headings to Title Case.
 - Reduce the height of Source Recording and Destination cards in Highlight Generation and Full Match so they match the compact V4.6.0 proportions and avoid unnecessary Highlight page scrolling.
@@ -90,4 +99,4 @@ The suite covers schema-4 migration, recovery of per-venue and legacy flat Full 
 
 Automated tests use synthetic fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until real match exports pass on the target PC.
 
-V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
+V4.8 Match Workflow remains the next planned milestone.
