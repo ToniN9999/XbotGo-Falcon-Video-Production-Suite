@@ -32,6 +32,7 @@ from xbotgo.ui.dialogs import (
     show_themed_message,
 )
 from xbotgo.core.errors import ActiveTaskConflict, ValidationError
+from xbotgo.core.output_paths import match_output_path
 from xbotgo.core.models import (
     ClipGenerationResult,
     ClipPlan,
@@ -491,6 +492,8 @@ class HighlightGenerationPage(QWidget):
         self.destination_preview.setWordWrap(True)
         destination_layout.addWidget(self.destination_preview)
 
+        self.source_card = source_card
+        self.destination_card = destination_card
         source_destination_row = QHBoxLayout()
         source_destination_row.setSpacing(12)
         source_destination_row.addWidget(source_card, 6)
@@ -768,9 +771,9 @@ class HighlightGenerationPage(QWidget):
             )
             return
         try:
-            output = self.combined_highlights_service.output_path(
-                source_value, self._effective_match_name()
-            ) if self.combined_highlights_service is not None else None
+            output = match_output_path(
+                source_value, "Highlights", self._effective_match_name()
+            )
             if output is None:
                 self.destination_preview.setText("Highlights - Match Name.mp4")
             else:
@@ -987,7 +990,7 @@ class HighlightGenerationPage(QWidget):
             return
         venue = self._active_venue
         match_name = self._persist_match_name()
-        output = self.combined_highlights_service.output_path(source, match_name)
+        output = match_output_path(source, "Highlights", match_name)
         thumbnail = output.with_suffix(".jpg")
         if (output.exists() or thumbnail.exists()) and not ask_themed_question(
             self,
