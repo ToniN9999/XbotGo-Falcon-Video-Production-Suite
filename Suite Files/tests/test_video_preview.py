@@ -4,7 +4,7 @@ import unittest
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from xbotgo.ui.pages.video_preview import (
     MULTIMEDIA_AVAILABLE,
@@ -66,7 +66,9 @@ class MiniPlayerTests(unittest.TestCase):
             panel.close()
 
     def test_mini_player_exposes_source_controls_and_controls_shared_audio(self):
-        panel = VideoPreviewPanel()
+        host = QWidget()
+        host.colors = {"window": "#123456"}
+        panel = VideoPreviewPanel(host)
         try:
             panel.open_mini_player()
             self.app.processEvents()
@@ -76,8 +78,8 @@ class MiniPlayerTests(unittest.TestCase):
             self.assertEqual(dialog.objectName(), "miniPlayerDialog")
             self.assertTrue(dialog.autoFillBackground())
             self.assertEqual(
-                dialog.palette().color(QPalette.ColorRole.Window),
-                panel.window().palette().color(QPalette.ColorRole.Window),
+                dialog.palette().color(QPalette.ColorRole.Window).name(),
+                "#123456",
             )
             self.assertEqual(dialog.play_pause_button.text(), "Play")
             self.assertEqual(dialog.position_slider.orientation(), Qt.Orientation.Horizontal)
@@ -99,6 +101,7 @@ class MiniPlayerTests(unittest.TestCase):
         finally:
             panel.stop()
             panel.close()
+            host.close()
 
 
 if __name__ == "__main__":
