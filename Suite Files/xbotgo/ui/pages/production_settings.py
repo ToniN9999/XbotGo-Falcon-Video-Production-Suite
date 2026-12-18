@@ -135,7 +135,7 @@ class ProductionSettingsWidget(QWidget):
 
         profiles_card, profiles_layout = self._card(
             "Intro and outro profiles",
-            "Configure separate Home and Away graphics used by Combined Highlights: Highlight Intro, Squad Intro, the generated clips and Outro.",
+            "Configure Home/Away Highlight Intro, Squad Intro and Outro. Full Match uses its own Full Match Intro and reuses the selected venue's Squad Intro and Outro.",
         )
         self.profile_edits: dict[str, dict[str, QLineEdit]] = {"home": {}, "away": {}}
         for venue in ("home", "away"):
