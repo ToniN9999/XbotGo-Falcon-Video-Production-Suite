@@ -68,6 +68,7 @@ class _TaskReporter:
         remaining_seconds: float | None = None,
         overall_fraction: float | None = None,
         current_elapsed_seconds: float | None = None,
+        current_remaining_seconds: float | None = None,
     ) -> None:
         if fraction is not None:
             fraction = max(0.0, min(1.0, float(fraction)))
@@ -76,13 +77,44 @@ class _TaskReporter:
         elapsed = elapsed_seconds
         if elapsed is None:
             elapsed = time.monotonic() - self._started
-        remaining = remaining_seconds
-        eta_fraction = overall_fraction if overall_fraction is not None else fraction
-        if remaining is None and eta_fraction is not None and eta_fraction > 0:
-            remaining = max(0.0, elapsed * (1.0 - eta_fraction) / eta_fraction)
+
+        # Overall ETA uses the weighted progress of the complete operation.
+        overall_eta_fraction = overall_fraction if overall_fraction is not None else fraction
+        overall_remaining = remaining_seconds
+        if overall_remaining is None and overall_eta_fraction is not None:
+            if overall_eta_fraction >= 1.0:
+                overall_remaining = 0.0
+            elif overall_eta_fraction > 0.0:
+                overall_remaining = max(
+                    0.0,
+                    elapsed * (1.0 - overall_eta_fraction) / overall_eta_fraction,
+                )
+
+        # Current-stage ETA uses the active clip/export estimate, not overall
+        # task elapsed time. For individual clips, extrapolate from the current
+        # clip's elapsed time and progress fraction.
+        stage_remaining = current_remaining_seconds
+        if stage_remaining is None and fraction is not None:
+            if fraction >= 1.0:
+                stage_remaining = 0.0
+            elif fraction > 0.0 and current_elapsed_seconds is not None:
+                stage_remaining = max(
+                    0.0,
+                    current_elapsed_seconds * (1.0 - fraction) / fraction,
+                )
+
         self.signals.progress.emit(
             self.task_id,
-            TaskProgress(fraction, str(stage), str(message), elapsed, remaining, overall_fraction, current_elapsed_seconds),
+            TaskProgress(
+                fraction,
+                str(stage),
+                str(message),
+                elapsed,
+                overall_remaining,
+                overall_fraction,
+                current_elapsed_seconds,
+                stage_remaining,
+            ),
         )
 
     def log(self, level: str, message: str) -> None:
