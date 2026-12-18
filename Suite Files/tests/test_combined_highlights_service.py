@@ -4,10 +4,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from xbotgo.core.errors import ValidationError
 from xbotgo.core.models import ClipJob, ClipPlan, MarkerEvent, MarkerReviewResult
-from xbotgo.services.combined_highlights_service import CombinedHighlightsService
+from xbotgo.services.combined_highlights_service import CombinedHighlightsService, _ProgressPhase
 
 
 class FakeMediaTools:
@@ -328,6 +329,25 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             self.assertTrue(result.generated_clips)
             self.assertEqual(result.export.metadata["clip_count"], 2)
             self.assertEqual(engine.clip_paths, tuple(clip.resolve() for clip in clips))
+
+    def test_combined_export_eta_uses_phase_elapsed_not_total_workflow_elapsed(self):
+        report = FakeReport()
+        with patch(
+            "xbotgo.services.combined_highlights_service.time.monotonic",
+            side_effect=(100.0, 106.0),
+        ):
+            phase = _ProgressPhase(report, offset=0.72, scale=0.28)
+            phase.progress(
+                0.10,
+                "Combined Highlights export",
+                "Final render: 10%",
+                overall_fraction=0.10,
+            )
+
+        _args, kwargs = report.progress_updates[0]
+        self.assertAlmostEqual(kwargs["remaining_seconds"], 54.0)
+        self.assertAlmostEqual(kwargs["overall_fraction"], 0.748)
+        self.assertIsNone(kwargs["elapsed_seconds"])
 
     def test_invalid_venue_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
