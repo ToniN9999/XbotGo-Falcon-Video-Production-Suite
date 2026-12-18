@@ -1102,6 +1102,13 @@ class HighlightGenerationPage(QWidget):
             self._pending_combined_context = None
             if pending is not None:
                 source, venue, clip_settings = pending
+                self.current_progress_title.setText("Current stage")
+                self.current_progress.setValue(0)
+                self.current_progress_label.setText("0%")
+                self.current_elapsed_label.setText("Elapsed 00:00 · Remaining estimating")
+                self.overall_progress.setValue(0)
+                self.overall_progress_label.setText("0%")
+                self.overall_elapsed_label.setText("Elapsed 00:00 · Remaining estimating")
                 self._start_task(
                     "combined-workflow",
                     lambda cancel, report: self.combined_highlights_service.create_workflow(
