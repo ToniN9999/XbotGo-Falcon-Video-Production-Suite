@@ -1,5 +1,15 @@
 # Release history
 
+## V4.5.5 — Branding and Combined Highlights workflow polish
+
+- Apply one exact XbotGO cyan RGB colour to the cyan pixels in both the top wordmark and bottom sidebar logo. Original logo files remain unchanged; transparency is retained.
+- Always show both Elapsed and Remaining fields beside the top/current-stage and lower/overall progress bars, including before work has started.
+- Smooth final-render ETA using recent progress-rate samples. During the final Combined Export stage, the overall remaining estimate is set from the final render's remaining time rather than the earlier 72/28 phase weighting.
+- Reset the top/current-stage progress row when Combined Export begins.
+- Add an asynchronous Combined Highlights preflight that loads and validates markers, creates the clip plan and populates the planned-clips table before generating missing clips or starting export.
+- Pass the prepared marker review and clip plan into the export workflow so marker loading and planning are not repeated.
+- Add tests for exact logo colour matching, initial timer labels, preflight plan generation/reuse and smoothed final-render ETA.
+
 **V3.0.0 is the current release on `main`.** The `v3` branch is retained for ongoing numbered V3 revisions; v2.4.8 is now the historical baseline.
 
 ## v3.0.0 — Match Workflow settings navigation
