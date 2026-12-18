@@ -51,7 +51,7 @@ The exporter uses only files that match the selected recording's plan and manife
 
 ## Configuration
 
-V4.6.0 uses configuration schema 2. Existing schema-1 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Combined Highlight Intro, Squad Intro and Outro paths live in `combined_highlights.profiles.home/away`. Full Match Intro, Squad Intro and Outro paths live in `full_match.profiles.home/away`. Obsolete shared/duplicated graphic keys are retired during migration.
+V4.6.1 uses configuration schema 3. Existing schema-1 and schema-2 settings are migrated when loaded and saved; a timestamped backup is created before the migrated file is written. Home/Away Highlight Intro, Squad Intro and Outro paths live only in `combined_highlights.profiles.home/away` and are shared by Combined Highlights and Full Match. Existing V4.6 Full Match graphics are copied into General only where the corresponding General path is blank. The duplicate `full_match.profiles` and obsolete `full_match.output_video` values are removed during migration. The shared Match Name is stored in `workflow.match_name`.
 
 The user-specific `football_suite_config.json` remains beside the launcher. Keep it when updating the application.
 
