@@ -4,7 +4,7 @@
 
 - Correct Full Match overall remaining-time reporting to use the active export stage estimate. The overall ETA no longer extrapolates from the workflow percentage while the single export stage is running.
 - Prevent Combined Highlights overall remaining time from being shorter than the active stage's remaining time when both estimates are available.
-- Lock Home/Away venue selection while Full Match generation or any Highlight Generation task is active; restore selection when the task finishes, fails or is cancelled.
+- Lock Home/Away venue selection while Full Match generation or any Highlight Generation task is active; restore selection when the task finishes, fails or is cancelled. Venue handlers also reject active-task clicks and restore the actual selected toggle state.
 - Rename **Create Combined Highlights** to **Generate Combined Highlights** and update the stop/resume guidance.
 - Clarify that Full Match source/profile validation is performed automatically when generation starts.
 - Preserve the existing video encoding/export pipeline and quality settings.
