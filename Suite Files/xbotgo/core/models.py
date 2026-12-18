@@ -127,6 +127,13 @@ class ExportResult:
 
 
 @dataclass(frozen=True)
+class CombinedWorkflowPlan:
+    """Marker review and clip plan prepared before a combined export starts."""
+    review: MarkerReviewResult
+    plan: ClipPlan
+
+
+@dataclass(frozen=True)
 class CombinedWorkflowResult:
     review: MarkerReviewResult
     plan: ClipPlan
