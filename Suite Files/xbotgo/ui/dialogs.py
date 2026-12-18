@@ -155,13 +155,14 @@ class ThemedMessageDialog(QDialog):
         kind: str = "info",
         accept_text: str = "OK",
         reject_text: str | None = None,
+        wide: bool = False,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setModal(True)
         colors = apply_dialog_theme(self, parent)
-        self.setMinimumWidth(430)
-        self.setMaximumWidth(720)
+        self.setMinimumWidth(640 if wide else 430)
+        self.setMaximumWidth(900 if wide else 720)
 
         glyph_name = {
             "info": "info",
@@ -212,8 +213,9 @@ def show_themed_message(
     message: str,
     *,
     kind: str = "info",
+    wide: bool = False,
 ) -> None:
-    ThemedMessageDialog(parent, title, message, kind=kind).exec()
+    ThemedMessageDialog(parent, title, message, kind=kind, wide=wide).exec()
 
 
 def ask_themed_question(
