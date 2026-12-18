@@ -53,8 +53,8 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-**V4.5.8 Windows CI passed:** Python compilation succeeded and all **117 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests include master-hue extraction, branding hue normalisation, shading/alpha preservation, exact preservation of pixels outside the selected cyan/teal accent range, and the existing V4.5.x regression suite.
+**V4.5.8 Windows CI passed:** Python compilation succeeded and all **117 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests cover master hue/saturation extraction and matching, preserved brightness/value and alpha, unchanged dark shadows and non-cyan pixels, plus the existing V4.5.x regression suite.
 
-Before using it for match production, still check the appearance on the actual target display, HEVC playback, Mini Player seeking/audio and clip boundaries with the Falcon recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher.
+The branding preparation workflow regenerated all eight PNG/ICO assets using the bottom full logo's GO lettering as the master palette. Before using it for match production, still check the visual result on the target display, Falcon HEVC playback, Mini Player seeking/audio and clip boundaries with the actual recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher.
 
 V4.6 remains reserved for the start of native Full Match tab development.
