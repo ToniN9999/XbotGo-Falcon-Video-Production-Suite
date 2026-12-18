@@ -1,17 +1,17 @@
-# XbotGO Football Match Production Suite — V4.6.0
+# XbotGO Football Match Production Suite — V4.6.1
 
 This folder contains the native Qt V4 application, its production services, tests, tools and documentation. **V3.0.3 on `main` remains the stable production baseline** while native V4 continues through staged testing on `v4-development`.
 
-## V4.6.0 scope
+## V4.6.1 scope
 
-V4.6.0 adds the first native Qt Full Match Generation page and service, reusing the established Falcon export engine. Thumbnail Frame Picker and Match Workflow integration remain future milestones.
+V4.6.1 refines the native Full Match and Highlight Generation interfaces before local acceptance testing. It shares one Match Name and one set of General Home/Away graphics across both production outputs.
 
 - Native Camera Download and Highlight Generation.
 - Marker and track validation, marker editing and a planned-clips table that populates after marker loading.
 - Individual clip generation as a separate action.
 - Combined Highlights can validate the planned set, create missing clips and export in a single background operation.
 - Embedded video preview, optional fullscreen playback and an optional non-modal Mini Player Pop Out.
-- General, Highlights and Full Match Settings tabs with separate Home/Away graphics profiles for each export workflow.
+- General, Highlights and Full Match Settings tabs. General is the single Home/Away graphics source used by both Combined Highlights and Full Match; the Full Match tab contains export/audio settings only.
 - Mini Player uses the application theme and stops selected-clip playback at its planned end, while retaining the full-recording timeline for manual source review.
 - Combined Export ETA uses a smoothed recent rendering rate; on the final stage, the current-stage and complete-workflow remaining times agree.
 - Create Combined Highlights first prepares and displays the planned clip table, then generates missing clips and exports.
@@ -21,10 +21,17 @@ V4.6.0 adds the first native Qt Full Match Generation page and service, reusing 
 - Both Match Workflow migration columns use identical compact spacing and top alignment.
 - Task cancellation, stage progress and per-clip elapsed timing.
 - Native Full Match Generation page with source validation, Home/Away profile selection, output path, progress and cancellation.
-- Dedicated Full Match Settings tab with per-venue Full Match Intro, Squad Intro and Outro, quality mode, bitrate, graphics encoding options, audio selection, background music and thumbnail time.
+- Dedicated Full Match Settings tab with quality mode, bitrate, graphics encoding options, audio selection, background music and thumbnail time. It no longer duplicates graphics paths.
 - Reuse of the established `falcon_full_match_export.py` engine for Original Quality stream-copy output and YouTube Optimised H.264 rendering, including encoder checks/fallback, output verification and JPG thumbnail creation.
 - Full Match source/graphics validation and export run as independent background tasks with progress, Stop/cancellation and Logs reporting.
 - Full Match Settings changes invalidate a previous source preflight, requiring revalidation before export.
+- Add one shared Match Name field to Highlight Generation and Full Match Generation. The name stays synchronised between pages and is stored in `workflow.match_name`.
+- Build Combined Highlights destinations as `Highlights - {Match Name}.mp4` plus a matching JPG; build Full Match destinations as `Full Match - {Match Name}.mp4` plus a matching JPG.
+- Place generated files in the match folder (the parent of `Raw Files` when the source is selected from that folder); sanitise Windows-invalid filename characters.
+- Arrange Highlight Generation Source Recording/Destination cards above Planned Clips/Video Preview using matching 60/40 column proportions and paired card heights. Apply the same Source/Destination layout to Full Match.
+- Rename the Full Match action to **Validate Source** and explain that it probes the source and checks selected assets/settings without generating video.
+- Remove duplicate Full Match graphics controls and migrate existing V4.6 graphics into General profiles when those fields are blank. Config schema 3 removes the obsolete duplicate Full Match profiles and saved output path.
+- Style Settings tabs light blue in Dark mode and white in Light mode; standardise larger headings to Title Case.
 
 ## Mini Player
 
@@ -58,8 +65,8 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-**V4.6.0 Windows CI passed:** Python compilation succeeded and all **128 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests cover Full Match source and graphics preflight, Home/Away selection, audio validation, output overwrite protection, synthetic MP4/JPG export, native page and navigation integration, Full Match Settings persistence and preflight invalidation, plus the existing V4.5.x regression suite.
+V4.6.0 previously passed Python compilation and 128 Windows unit/Qt smoke tests. **V4.6.1 Windows CI is running** against the shared Match Name flow, General graphics reuse, schema 3 migration, destination layouts, Settings tab theme and heading case, plus the existing V4.5.x and V4.6.0 regression suite.
 
-This is automated validation with synthetic fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and the final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until those real match exports pass on the target PC.
+Automated tests use synthetic media fixtures. Real Falcon HEVC/NVENC acceptance is still required for Original Quality, YouTube Optimised, graphics, audio modes and final MP4/JPG outputs. Keep V3.0.3 as the stable production fallback until those real match exports pass on the target PC.
 
 V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
