@@ -77,6 +77,7 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 page.source_edit.setText(str(source))
                 page._source_edited(str(source))
                 page.match_name_edit.setText("Waterbeach v Ely")
+                page._match_name_edited("Waterbeach v Ely")
                 page._persist_match_name()
                 self.assertEqual(config.section("workflow")["match_name"], "Waterbeach v Ely")
                 self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_status.text())
