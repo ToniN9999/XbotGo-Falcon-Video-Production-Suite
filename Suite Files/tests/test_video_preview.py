@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from xbotgo.ui.pages.video_preview import (
@@ -25,7 +26,7 @@ class MiniPlayerTests(unittest.TestCase):
             self.assertIsNotNone(dialog)
             self.assertEqual(dialog.windowTitle(), "XbotGO Mini Player")
             self.assertEqual(dialog.play_pause_button.text(), "Play")
-            self.assertEqual(dialog.position_slider.orientation().name, "Horizontal")
+            self.assertEqual(dialog.position_slider.orientation(), Qt.Orientation.Horizontal)
             self.assertEqual(dialog.time_label.text(), "00:00 / 00:00")
             self.assertEqual(dialog.mute_button.text(), "Mute")
 
