@@ -1,3 +1,13 @@
+## V4.7.1 — Thumbnail Frame Picker workflow refinement
+
+- Remove the redundant Load Video button. Browse loads a selected MP4 automatically; users can also paste or edit a path and press Enter to load it.
+- Persist the last-used Thumbnail Frame Picker time globally in the application configuration. New installations retain the 1.1-second default; a shorter recording clamps the active selection without overwriting the saved preference.
+- Improve the JPG success dialog with a wider, clearer layout showing the filename and selected frame time without wrapping a long absolute path into narrow lines.
+- Preserve full output-path details in the page status and application Logs.
+- No changes to Full Match, Combined Highlights, FFmpeg export pipelines or encoding settings.
+
+Validation: Pending Windows CI and target-PC acceptance testing.
+
 ## V4.7.0 — Native Thumbnail Frame Picker and regression corrections
 
 - Add a dedicated native Qt Thumbnail Frame Picker page to the V4 navigation.
