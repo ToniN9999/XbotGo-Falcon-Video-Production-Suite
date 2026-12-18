@@ -35,6 +35,7 @@ from xbotgo.core.errors import ActiveTaskConflict, ValidationError
 from xbotgo.core.models import (
     ClipGenerationResult,
     ClipPlan,
+    CombinedWorkflowResult,
     ExportResult,
     MarkerEvent,
     MarkerReviewResult,
@@ -383,6 +384,7 @@ class HighlightGenerationPage(QWidget):
         self._plan: ClipPlan | None = None
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
+        self._plan_after_marker_load = False
         self._build_ui()
         self._load_source()
         self._set_sidecar_status(None)
@@ -513,9 +515,6 @@ class HighlightGenerationPage(QWidget):
         self.stop_button.clicked.connect(self.stop_task)
         root.addLayout(actions)
 
-        self.active_profile_label = QLabel(f"Combined profile: {self._active_venue.title()}")
-        self.active_profile_label.setObjectName("muted")
-        actions.addWidget(self.active_profile_label)
         main_row = QHBoxLayout()
         main_row.setSpacing(12)
         plan_card = QFrame()
@@ -571,7 +570,20 @@ class HighlightGenerationPage(QWidget):
         preview_heading.addStretch(1)
         self.always_fullscreen_check = QCheckBox("Always Play Full Screen")
         self.always_fullscreen_check.setToolTip("Automatically open fullscreen when Play or Play Selected Clip is pressed.")
+        self.mini_player_check = QCheckBox("Mini Player Pop Out")
+        self.mini_player_check.setToolTip(
+            "Open a separate, non-modal player with the full source-video timeline, mute and volume controls."
+        )
+        self.always_fullscreen_check.toggled.connect(
+            lambda enabled: self.mini_player_check.setChecked(False) if enabled else None
+        )
+        self.mini_player_check.toggled.connect(
+            lambda enabled: self.always_fullscreen_check.setChecked(False) if enabled else None
+        )
+        self.always_fullscreen_check.toggled.connect(self.preview_panel_mode_changed)
+        self.mini_player_check.toggled.connect(self.preview_panel_mode_changed)
         preview_heading.addWidget(self.always_fullscreen_check)
+        preview_heading.addWidget(self.mini_player_check)
         preview_layout.addLayout(preview_heading)
         preview_description = QLabel("Select a planned clip and play it here. Use full screen for a larger view.")
         preview_description.setObjectName("muted")
@@ -635,6 +647,10 @@ class HighlightGenerationPage(QWidget):
     def _icon(self, name: str):
         return _qt_icon(name, self)
 
+    def preview_panel_mode_changed(self, *_args) -> None:
+        self.preview_panel.set_always_fullscreen(self.always_fullscreen_check.isChecked())
+        self.preview_panel.set_mini_player(self.mini_player_check.isChecked())
+
     def _sync_highlight_venue_buttons(self) -> None:
         self.venue_home_button.setChecked(self._active_venue == "home")
         self.venue_away_button.setChecked(self._active_venue == "away")
@@ -648,7 +664,6 @@ class HighlightGenerationPage(QWidget):
         workflow["venue"] = selected
         self.config_manager.update_section("workflow", workflow)
         self._sync_highlight_venue_buttons()
-        self.active_profile_label.setText(f"Active profile: {selected.title()}")
 
     def _load_source(self) -> None:
         workflow = self.config_manager.section("workflow")
@@ -682,11 +697,6 @@ class HighlightGenerationPage(QWidget):
         self._active_venue = selected
         if hasattr(self, "venue_home_button"):
             self._sync_highlight_venue_buttons()
-        if hasattr(self, "active_profile_label"):
-            self.active_profile_label.setText(f"Combined profile: {selected.title()}")
-            self.active_profile_label.setToolTip(
-                "The Home/Away choice is shared with the Match Workflow and Full Match export."
-            )
         self._update_actions()
 
     def _source_changed(self, *_args) -> None:
@@ -821,6 +831,7 @@ class HighlightGenerationPage(QWidget):
             self._plan.source_video,
             job.start_seconds,
             job.end_seconds,
+            mini_player=self.mini_player_check.isChecked(),
         )
 
     def generate_clips(self) -> None:
@@ -862,16 +873,6 @@ class HighlightGenerationPage(QWidget):
             show_themed_message(self, "Select a recording", "Choose the match MP4 before creating Combined Highlights.")
             return
         venue = self._active_venue
-        clips = self.combined_highlights_service.available_clips(source)
-        if not clips:
-            show_themed_message(
-                self,
-                "Individual clips not found",
-                "Generate the individual highlight clips for this recording first. "
-                "Only clips listed in this recording's manifest will be combined.",
-                kind="warning",
-            )
-            return
         output = self.combined_highlights_service.output_path(source)
         if output.exists() and not ask_themed_question(
             self,
@@ -888,11 +889,20 @@ class HighlightGenerationPage(QWidget):
         self.overall_progress_label.setText("0%")
         self.current_elapsed_label.setText("Elapsed 00:00")
         self.overall_elapsed_label.setText("Elapsed 00:00 · Remaining estimating")
-        self.status_label.setText(f"Starting Combined Highlights export using the {venue.title()} profile.")
+        self.status_label.setText(
+            f"Checking the planned clips and starting Combined Export using the {venue.title()} profile."
+        )
+        clip_settings = self._current_settings()
         self._start_task(
-            "combined-highlights",
-            lambda cancel, report: self.combined_highlights_service.export(
-                source, venue, cancel, report
+            "combined-workflow",
+            lambda cancel, report: self.combined_highlights_service.create_workflow(
+                source,
+                venue,
+                self.marker_service,
+                self.clip_service,
+                clip_settings,
+                cancel,
+                report,
             ),
             resource_key=f"combined-highlights:{source}",
         )
@@ -911,7 +921,9 @@ class HighlightGenerationPage(QWidget):
         self._active_task_id = task_id
         self._active_operation = operation
         self.current_progress_title.setText(
-            "Combined export" if operation == "combined-highlights" else "Current clip"
+            "Current stage" if operation == "combined-workflow"
+            else "Combined export" if operation == "combined-highlights"
+            else "Current clip"
         )
         self._set_running(True)
 
@@ -923,12 +935,11 @@ class HighlightGenerationPage(QWidget):
         self.preview_button.setEnabled(not running and self._review is not None)
         self.play_button.setEnabled(not running and self._plan is not None)
         self.generate_button.setEnabled(not running and self._plan is not None)
-        has_combined_clips = False
         source = Path(self.source_edit.text().strip()).expanduser()
-        if not running and self.combined_highlights_service is not None and source.is_file():
-            has_combined_clips = bool(self.combined_highlights_service.available_clips(source))
-        self.combined_button.setEnabled(not running and has_combined_clips)
-        self.active_profile_label.setText(f"Combined profile: {self._active_venue.title()}")
+        valid_source = source.is_file() and source.suffix.casefold() == ".mp4"
+        self.combined_button.setEnabled(
+            not running and self.combined_highlights_service is not None and valid_source
+        )
         self.stop_button.setEnabled(running)
 
     def _update_actions(self) -> None:
@@ -970,6 +981,10 @@ class HighlightGenerationPage(QWidget):
             return
         if snapshot.progress is not None:
             progress = snapshot.progress
+            if self._active_operation == "combined-workflow" and progress.stage:
+                self.current_progress_title.setText(
+                    "Generating clips" if "clip" in progress.stage.casefold() else "Combined export"
+                )
             if progress.fraction is not None:
                 value = int(max(0.0, min(1.0, progress.fraction)) * 1000)
                 if self._active_operation == "clip-generation":
@@ -986,9 +1001,14 @@ class HighlightGenerationPage(QWidget):
                     self.overall_progress_label.setText(f"{progress.fraction * 100:.0f}%")
             if progress.message:
                 self.status_label.setText(progress.message)
-            if progress.elapsed_seconds is not None:
+            if progress.current_elapsed_seconds is not None or progress.elapsed_seconds is not None:
+                current_elapsed = (
+                    progress.current_elapsed_seconds
+                    if progress.current_elapsed_seconds is not None
+                    else progress.elapsed_seconds
+                )
+                self.current_elapsed_label.setText(f"Elapsed {_clock_text(current_elapsed)}")
                 elapsed = _clock_text(progress.elapsed_seconds)
-                self.current_elapsed_label.setText(f"Elapsed {elapsed}")
                 remaining = (
                     f" · Remaining {_clock_text(progress.remaining_seconds)}"
                     if progress.remaining_seconds is not None else " · Remaining estimating"
@@ -1013,6 +1033,9 @@ class HighlightGenerationPage(QWidget):
             self._active_task_id = None
             self._active_operation = None
             self._set_running(False)
+            if self._plan_after_marker_load:
+                self._plan_after_marker_load = False
+                QTimer.singleShot(0, self.preview_plan)
 
     def _on_task_result(self, task_id: str, result) -> None:
         if task_id != self._active_task_id:
@@ -1022,7 +1045,8 @@ class HighlightGenerationPage(QWidget):
             self._plan = None
             self._set_sidecar_status(result)
             self._populate_plan(None)
-            message = f"Loaded {len(result.markers)} marker(s) from {result.marker_file.parent}."
+            self._plan_after_marker_load = True
+            message = f"Loaded {len(result.markers)} marker(s) from {result.marker_file.parent}. Building the planned clips…"
             if result.warnings:
                 message += " " + " ".join(result.warnings)
             self.status_label.setText(message)
@@ -1034,6 +1058,14 @@ class HighlightGenerationPage(QWidget):
             self.overall_progress_label.setText("100%")
             self.status_label.setText("Clip plan ready. Review the clips before generating.")
             return
+        generated_clips = False
+        if isinstance(result, CombinedWorkflowResult):
+            self._review = result.review
+            self._plan = result.plan
+            self._set_sidecar_status(result.review)
+            self._populate_plan(result.plan)
+            generated_clips = result.generated_clips
+            result = result.export
         if isinstance(result, ExportResult):
             self.current_progress.setValue(1000)
             self.overall_progress.setValue(1000)
@@ -1048,7 +1080,8 @@ class HighlightGenerationPage(QWidget):
                 self,
                 "Combined Highlights complete",
                 f"Venue profile: {venue}\n"
-                f"Clips combined: {result.metadata.get('clip_count', '—')}\n\n"
+                f"Clips combined: {result.metadata.get('clip_count', '—')}\n"
+                f"Individual clips: {'generated where missing' if generated_clips else 'already available'}\n\n"
                 f"Saved video:\n{result.output_video}{thumbnail_line}",
                 kind="success",
             )
