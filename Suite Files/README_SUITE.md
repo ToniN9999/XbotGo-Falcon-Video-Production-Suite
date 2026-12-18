@@ -17,7 +17,7 @@ V4.5.7 is a maintenance revision of Highlight Generation, Combined Highlights an
 - Create Combined Highlights first prepares and displays the planned clip table, then generates missing clips and exports.
 - The Video Preview fullscreen and Mini Player options are saved in the configuration and restored on startup.
 - Top-bar remaining time reports the current clip/export stage; bottom-bar remaining time reports the complete workflow.
-- The branding PNG/ICO files use the bottom full logo's GO lettering as the master cyan hue. That hue is applied to all cyan/teal accents across lettering, ball, camera, swooshes and app icons while preserving per-pixel shading, gradients and transparency.
+- The branding PNG/ICO files use the bottom full logo's GO lettering as the master cyan hue (180.71°). The hue is applied to visible cyan/teal accents across lettering, ball, camera, swooshes and app icons while preserving per-pixel shading, gradients and transparency; dark navy shadows remain unchanged.
 - Both Match Workflow migration columns use identical compact spacing and top alignment.
 - Task cancellation, stage progress and per-clip elapsed timing.
 
@@ -53,8 +53,8 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-**V4.5.5 Windows CI passed:** Python compilation succeeded and all **112 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. The V4.5.5 tests covered the V4.5.x functionality and Combined Highlights preflight. **V4.5.7 Windows CI is pending**; it adds a regression test confirming the original branding pixels are preserved without recolouring.
+**V4.5.7 Windows CI passed:** Python compilation succeeded and all **117 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests include master-hue extraction, branding hue normalisation, shading/alpha preservation, exact preservation of pixels outside the selected cyan/teal accent range, and the existing V4.5.x regression suite.
 
-Before using it for match production, still check HEVC playback, Mini Player seeking/audio and clip boundaries with the actual Falcon recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher on the target PC.
+Before using it for match production, still check the appearance on the actual target display, HEVC playback, Mini Player seeking/audio and clip boundaries with the Falcon recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher.
 
 V4.6 remains reserved for the start of native Full Match tab development.
