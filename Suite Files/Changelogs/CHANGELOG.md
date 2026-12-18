@@ -10,7 +10,7 @@
 - Share the Match Workflow Home/Away selection with the Full Match page.
 - Invalidate source preflight whenever the user changes venue or saves updated production settings, preventing export with a stale graphics or quality profile.
 - Add independent service tests with synthetic media fixtures and a fake export engine, plus Qt page, settings persistence and main-window integration tests.
-- Python compilation and Windows unit/Qt test validation are required before local acceptance; actual Falcon HEVC/NVENC export must still be tested on the target PC.
+- Windows CI passed: Python compilation and all 128 unit/Qt smoke tests. Tests use synthetic media fixtures; actual Falcon HEVC/NVENC export must still be tested on the target PC.
 
 ## V4.5.8 — Match master cyan hue and saturation
 
