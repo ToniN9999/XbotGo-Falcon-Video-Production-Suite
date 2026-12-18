@@ -60,7 +60,7 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
         config, media_tools, logger=logger.getChild("full-match")
     )
     thumbnail = ThumbnailService(media_tools, logger.getChild("thumbnail"))
-    logger.info("XbotGO V4.6.2 application services initialised.")
+    logger.info("XbotGO V4.7.0 application services initialised.")
     return AppServices(
         app_dir, config, logging_manager, media_tools, tasks,
         camera, markers, clips, combined_highlights, full_match, thumbnail,
