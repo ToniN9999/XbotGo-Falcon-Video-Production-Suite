@@ -45,6 +45,7 @@ class FullMatchGenerationPage(QWidget):
     """Validate and export a complete Falcon recording using the selected venue profile."""
 
     venue_changed = Signal(str)
+    match_name_changed = Signal(str)
 
     def __init__(
         self,
@@ -296,6 +297,7 @@ class FullMatchGenerationPage(QWidget):
         if source.name and source.suffix.casefold() == ".mp4":
             self.match_name_edit.setText(source.stem)
             self._auto_match_name = True
+            self.match_name_changed.emit(source.stem)
         self._update_destination_preview()
 
     def _effective_match_name(self) -> str:
@@ -305,8 +307,15 @@ class FullMatchGenerationPage(QWidget):
         source = Path(self.source_edit.text().strip()).expanduser()
         return source.stem if source.name else "Match"
 
-    def _match_name_edited(self, _value: str) -> None:
+    def _match_name_edited(self, value: str) -> None:
         self._auto_match_name = False
+        self._update_destination_preview()
+        self.match_name_changed.emit(str(value))
+
+    def set_shared_match_name(self, value: str) -> None:
+        """Reflect the other production page's shared Match Name without writing config."""
+        self._auto_match_name = False
+        self.match_name_edit.setText(str(value))
         self._update_destination_preview()
 
     def _update_destination_preview(self) -> None:
@@ -487,7 +496,7 @@ class FullMatchGenerationPage(QWidget):
         try:
             self.config_manager.update_section(
                 "full_match",
-                {"source_video": str(source), "output_video": str(output)},
+                {"source_video": str(source)},
             )
         except OSError as exc:
             show_themed_message(self, "Could not save output path", str(exc), kind="error")
