@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QFileDialog,
     QFrame,
@@ -42,6 +42,8 @@ def _clock_text(seconds: float | None) -> str:
 
 class FullMatchGenerationPage(QWidget):
     """Validate and export a complete Falcon recording using the selected venue profile."""
+
+    venue_changed = Signal(str)
 
     def __init__(
         self,
@@ -364,6 +366,7 @@ class FullMatchGenerationPage(QWidget):
             self.source_status.setText("Venue profile changed · Load / Validate Source again.")
         if save:
             self.config_manager.update_section("workflow", {"venue": selected})
+            self.venue_changed.emit(selected)
         self._update_actions()
 
     def load_source(self) -> None:
