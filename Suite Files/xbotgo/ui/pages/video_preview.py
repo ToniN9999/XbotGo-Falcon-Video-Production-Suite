@@ -93,7 +93,7 @@ class VideoPreviewPanel(QWidget):
         controls.addWidget(self.time_label)
         controls.addWidget(self.fullscreen_button)
         root.addLayout(controls)
-        self.status_label = QLabel("Select a planned clip and choose Play selected preview.")
+        self.status_label = QLabel("Select a planned clip and choose Play Selected Clip.")
         self.status_label.setObjectName("muted")
         self.status_label.setWordWrap(True)
         root.addWidget(self.status_label)
