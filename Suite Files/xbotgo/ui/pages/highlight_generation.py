@@ -987,10 +987,13 @@ class HighlightGenerationPage(QWidget):
                 )
             if progress.fraction is not None:
                 value = int(max(0.0, min(1.0, progress.fraction)) * 1000)
-                if self._active_operation == "clip-generation":
+                if self._active_operation in {"clip-generation", "combined-workflow"}:
                     self.current_progress.setValue(value)
                     self.current_progress_label.setText(f"{progress.fraction * 100:.0f}%")
-                    overall_fraction = progress.overall_fraction if progress.overall_fraction is not None else progress.fraction
+                    overall_fraction = (
+                        progress.overall_fraction
+                        if progress.overall_fraction is not None else progress.fraction
+                    )
                     overall_value = int(max(0.0, min(1.0, overall_fraction)) * 1000)
                     self.overall_progress.setValue(overall_value)
                     self.overall_progress_label.setText(f"{overall_fraction * 100:.0f}%")
@@ -1019,9 +1022,9 @@ class HighlightGenerationPage(QWidget):
             self.status_label.setText("Cancellation requested. Waiting for the current FFmpeg operation to stop.")
         if snapshot.finished_at is not None:
             if snapshot.state == TaskState.CANCELLED:
-                if self._active_operation == "combined-highlights":
+                if self._active_operation in {"combined-highlights", "combined-workflow"}:
                     self.status_label.setText(
-                        "Combined Highlights export stopped. Individual clips are retained; click Create Combined Highlights to try again."
+                        "Combined Highlights stopped. Completed individual clips are retained; click Create Combined Highlights to resume."
                     )
                 else:
                     self.status_label.setText(
