@@ -590,7 +590,6 @@ class HighlightGenerationPage(QWidget):
         preview_description.setWordWrap(True)
         preview_layout.addWidget(preview_description)
         self.preview_panel = VideoPreviewPanel(preview_card)
-        self.always_fullscreen_check.toggled.connect(self.preview_panel.set_always_fullscreen)
         self.preview_panel.setMinimumWidth(240)
         preview_layout.addWidget(self.preview_panel, 1)
         main_row.addWidget(plan_card, 6)
@@ -982,9 +981,16 @@ class HighlightGenerationPage(QWidget):
         if snapshot.progress is not None:
             progress = snapshot.progress
             if self._active_operation == "combined-workflow" and progress.stage:
-                self.current_progress_title.setText(
-                    "Generating clips" if "clip" in progress.stage.casefold() else "Combined export"
-                )
+                stage = progress.stage.casefold()
+                if "clip" in stage:
+                    title = "Generating clips"
+                elif "export" in stage:
+                    title = "Combined export"
+                elif "plan" in stage:
+                    title = "Planning clips"
+                else:
+                    title = "Validating source"
+                self.current_progress_title.setText(title)
             if progress.fraction is not None:
                 value = int(max(0.0, min(1.0, progress.fraction)) * 1000)
                 if self._active_operation in {"clip-generation", "combined-workflow"}:
