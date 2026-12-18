@@ -60,6 +60,7 @@ class MiniPlayerDialog(QDialog):
         self.volume_slider.valueChanged.connect(owner._set_volume)
         self.volume_slider.setValue(round(owner.audio_output.volume() * 100))
         self.mute_button.setChecked(owner.audio_output.isMuted())
+        self._sync_mute_label()
         controls.addWidget(self.play_pause_button)
         controls.addWidget(self.position_slider, 1)
         controls.addWidget(self.time_label)
@@ -70,8 +71,12 @@ class MiniPlayerDialog(QDialog):
         self.position_slider.setRange(0, max(0, owner._end_ms))
         self.sync(owner.player.position(), owner.player.duration(), owner.is_playing())
 
+    def _sync_mute_label(self) -> None:
+        self.mute_button.setText("Unmute" if self.mute_button.isChecked() else "Mute")
+
     def sync(self, position_ms: int, duration_ms: int, playing: bool) -> None:
         self.play_pause_button.setText("Pause" if playing else "Play")
+        self._sync_mute_label()
         self.position_slider.setRange(0, max(0, int(duration_ms)))
         if not self.position_slider.isSliderDown():
             self.position_slider.setValue(max(0, min(int(duration_ms), int(position_ms))))
@@ -183,6 +188,10 @@ class VideoPreviewPanel(QWidget):
         self._end_ms = end
         requested_url = QUrl.fromLocalFile(str(source))
         same_source = self._source_url == requested_url and self.player.source() == requested_url
+        if mini_player and self._fullscreen_dialog is not None:
+            self._fullscreen_dialog.close()
+        if not mini_player and self._mini_dialog is not None:
+            self._mini_dialog.close()
         self.player.stop()
         self._pending_play = True
         self.position_slider.setRange(0, end - start)
@@ -292,6 +301,8 @@ class VideoPreviewPanel(QWidget):
     def _set_muted(self, muted: bool) -> None:
         if self.audio_output is not None:
             self.audio_output.setMuted(bool(muted))
+        if self._mini_dialog is not None:
+            self._mini_dialog._sync_mute_label()
 
     def _set_volume(self, value: int) -> None:
         if self.audio_output is not None:
@@ -369,6 +380,7 @@ class VideoPreviewPanel(QWidget):
 
     def _restore_mini_video(self, _result: int = 0) -> None:
         if self.player is not None and self.video_widget is not None:
+            self.player.pause()
             self.player.setVideoOutput(self.video_widget)
         self._mini_dialog = None
 
