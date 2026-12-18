@@ -10,6 +10,7 @@
 - Move the Match Name label to the left of a shorter input in both Destination cards.
 - Align Video, Thumbnail and Folder preview values in a shared three-column grid so their colons line up vertically.
 - Extend tests for schema-4 migration and backup recovery, separate Full Match Intro storage, export graphics order, compact top-card heights and aligned Destination layouts.
+- Windows CI passed: Python compilation and all 138 unit/Qt smoke tests.
 
 ## V4.6.1 — Shared match destinations and Full Match settings refinement
 
