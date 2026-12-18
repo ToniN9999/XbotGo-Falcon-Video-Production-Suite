@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -30,9 +31,18 @@ class MiniPlayerDialog(QDialog):
         super().__init__(owner.window(), Qt.WindowType.Window)
         self.owner = owner
         self.setWindowTitle("XbotGO Mini Player")
+        self.setObjectName("miniPlayerDialog")
         self.setMinimumSize(560, 340)
         self.resize(720, 420)
-        self.setStyleSheet(owner.window().styleSheet())
+        parent_palette = owner.window().palette()
+        self.setPalette(parent_palette)
+        self.setAutoFillBackground(True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        background = parent_palette.color(QPalette.ColorRole.Window).name()
+        self.setStyleSheet(
+            owner.window().styleSheet()
+            + f"\nQDialog#miniPlayerDialog {{ background-color: {background}; }}"
+        )
 
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 12, 12, 12)
@@ -102,6 +112,7 @@ class VideoPreviewPanel(QWidget):
         self._always_fullscreen = False
         self._mini_player_mode = False
         self._mini_initial_position_ms = 0
+        self._mini_clip_limit_enabled = False
         self._seeking = False
         self._fullscreen_dialog: QDialog | None = None
         self._fullscreen_video = None
@@ -185,6 +196,7 @@ class VideoPreviewPanel(QWidget):
         start = max(0, int(float(start_seconds) * 1000))
         end = max(start + 1, int(float(end_seconds) * 1000))
         self._mini_player_mode = bool(mini_player)
+        self._mini_clip_limit_enabled = bool(mini_player)
         self._mini_initial_position_ms = start
         self._clip_start_ms = start
         self._clip_end_ms = end
@@ -226,6 +238,12 @@ class VideoPreviewPanel(QWidget):
         if self.is_playing():
             self.player.pause()
         else:
+            if (
+                self._mini_player_mode
+                and self._mini_clip_limit_enabled
+                and self.player.position() >= self._clip_end_ms
+            ):
+                self.player.setPosition(self._clip_start_ms)
             if self._always_fullscreen and (self._fullscreen_dialog is None):
                 self.open_fullscreen()
             if self._mini_player_mode and self._mini_dialog is None:
@@ -277,6 +295,7 @@ class VideoPreviewPanel(QWidget):
         if not enabled:
             if self._mini_dialog is not None:
                 self._mini_dialog.close()
+            self._mini_clip_limit_enabled = False
             self._restore_clip_window()
 
     def open_mini_player(self) -> None:
@@ -302,6 +321,9 @@ class VideoPreviewPanel(QWidget):
 
     def _seek_main_position(self, position_ms: int) -> None:
         if self.player is not None:
+            # Moving the full-recording timeline switches from bounded clip
+            # preview to unrestricted source review for marker editing.
+            self._mini_clip_limit_enabled = False
             self.player.setPosition(int(position_ms))
 
     def _set_muted(self, muted: bool) -> None:
@@ -327,7 +349,20 @@ class VideoPreviewPanel(QWidget):
 
     def _position_changed(self, position: int) -> None:
         if self._mini_player_mode:
-            if self.player is not None and self.player.duration() > 0 and position >= self.player.duration():
+            if (
+                self.player is not None
+                and self._mini_clip_limit_enabled
+                and self._clip_end_ms > self._clip_start_ms
+                and position >= self._clip_end_ms
+            ):
+                # Stop the selected highlight at its planned end, while leaving
+                # the mini-player slider on the full source-recording timeline.
+                self.player.pause()
+                position = self._clip_end_ms
+                if self.player.position() > self._clip_end_ms:
+                    self.player.setPosition(self._clip_end_ms)
+                self.status_label.setText("Selected clip preview finished.")
+            elif self.player is not None and self.player.duration() > 0 and position >= self.player.duration():
                 self.player.pause()
                 position = self.player.duration()
             if not self.position_slider.isSliderDown():
@@ -396,6 +431,7 @@ class VideoPreviewPanel(QWidget):
         """Return the embedded preview to the currently selected clip timeline."""
         self._start_ms = self._clip_start_ms
         self._end_ms = self._clip_end_ms
+        self._mini_clip_limit_enabled = False
         self.position_slider.setRange(0, max(0, self._end_ms - self._start_ms))
         if self.player is not None:
             position = self.player.position()
