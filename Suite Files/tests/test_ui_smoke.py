@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.ui.main_window import SuiteWindow
+from xbotgo.application import _LogStream
 
 
 class QtShellSmokeTests(unittest.TestCase):
@@ -39,6 +40,23 @@ class QtShellSmokeTests(unittest.TestCase):
                 window.close()
                 logging_manager.close()
 
+    def test_application_console_stream_routes_lines_to_logger(self) -> None:
+        class FakeLogger:
+            def __init__(self):
+                self.entries = []
+
+            def log(self, level, message):
+                self.entries.append((level, message))
+
+        logger = FakeLogger()
+        stream = _LogStream(logger, 20)
+        stream.write("FFmpeg progress 25%\\n")
+        stream.write("Final status")
+        stream.flush()
+        self.assertEqual(logger.entries, [
+            (20, "FFmpeg progress 25%"),
+            (20, "Final status"),
+        ])
     def test_theme_preference_is_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
