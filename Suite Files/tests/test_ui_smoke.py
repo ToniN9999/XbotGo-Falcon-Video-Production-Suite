@@ -84,11 +84,9 @@ class QtShellSmokeTests(unittest.TestCase):
         first = normalised.pixelColor(0, 0)
         second = normalised.pixelColor(1, 0)
 
-        self.assertEqual(first.hsvHue(), second.hsvHue())
-        self.assertEqual(first.saturation(), 255)
-        self.assertEqual(second.saturation(), 255)
-        self.assertEqual(first.value(), QColor("#00C4F5").value())
-        self.assertEqual(second.value(), QColor("#00E8C8").value())
+        target = QColor("#00D6E8")
+        self.assertEqual(first.rgb(), target.rgb())
+        self.assertEqual(second.rgb(), target.rgb())
 
     def test_theme_preference_is_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
