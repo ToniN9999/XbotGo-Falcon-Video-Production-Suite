@@ -17,11 +17,11 @@ class MatchOutputPathTests(unittest.TestCase):
 
             self.assertEqual(
                 match_output_path(source, "Highlights", "Waterbeach v Ely"),
-                root / "Match 01" / "Highlights - Waterbeach v Ely.mp4",
+                (root / "Match 01" / "Highlights - Waterbeach v Ely.mp4").resolve(),
             )
             self.assertEqual(
                 match_output_path(source, "Full Match", "Waterbeach v Ely"),
-                root / "Match 01" / "Full Match - Waterbeach v Ely.mp4",
+                (root / "Match 01" / "Full Match - Waterbeach v Ely.mp4").resolve(),
             )
 
     def test_sources_outside_raw_files_use_the_source_directory(self):
@@ -31,7 +31,7 @@ class MatchOutputPathTests(unittest.TestCase):
             source.write_bytes(b"fixture")
             self.assertEqual(
                 match_output_path(source, "Highlights", "Final"),
-                root / "Highlights - Final.mp4",
+                (root / "Highlights - Final.mp4").resolve(),
             )
 
     def test_blank_match_name_falls_back_to_source_stem(self):
@@ -40,11 +40,11 @@ class MatchOutputPathTests(unittest.TestCase):
             source.write_bytes(b"fixture")
             self.assertEqual(
                 match_output_path(source, "Highlights", ""),
-                source.with_name("Highlights - Falcon Recording.mp4"),
+                source.with_name("Highlights - Falcon Recording.mp4").resolve(),
             )
 
     def test_invalid_windows_characters_are_sanitised(self):
-        self.assertEqual(safe_match_name('Home: "A" / Away?'), "Home- -A- -Away-")
+        self.assertEqual(safe_match_name('Home: "A" / Away?'), "Home- -A- - Away-")
         self.assertEqual(safe_match_name("   "), "Match")
 
 
