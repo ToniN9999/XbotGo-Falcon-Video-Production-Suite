@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import time
 import unittest
+from unittest.mock import patch
 
 from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
 
 from xbotgo.core.errors import ActiveTaskConflict
 from xbotgo.core.models import TaskState
-from xbotgo.workers.task_manager import TaskManager
+from xbotgo.workers.task_manager import TaskManager, _TaskReporter
 
 
 class TaskManagerTests(unittest.TestCase):
@@ -50,6 +51,34 @@ class TaskManagerTests(unittest.TestCase):
         self.assertAlmostEqual(snapshot.progress.fraction, 0.5)
         self.assertAlmostEqual(snapshot.progress.overall_fraction, 0.75)
         self.assertFalse(manager.cancel(task_id))
+
+    def test_current_stage_and_overall_remaining_estimates_are_independent(self) -> None:
+        class FakeSignal:
+            def __init__(self):
+                self.values = []
+
+            def emit(self, *values):
+                self.values.append(values)
+
+        class FakeSignals:
+            def __init__(self):
+                self.progress = FakeSignal()
+
+        signals = FakeSignals()
+        with patch("xbotgo.workers.task_manager.time.monotonic", side_effect=(100.0, 120.0)):
+            reporter = _TaskReporter("test-task", signals, token=None)
+            reporter.progress(
+                0.5,
+                "Generating clip 2",
+                overall_fraction=0.5,
+                current_elapsed_seconds=5.0,
+            )
+
+        snapshot = signals.progress.values[0][1]
+        self.assertAlmostEqual(snapshot.current_remaining_seconds, 5.0)
+        self.assertAlmostEqual(snapshot.remaining_seconds, 20.0)
+        self.assertAlmostEqual(snapshot.current_elapsed_seconds, 5.0)
+        self.assertAlmostEqual(snapshot.elapsed_seconds, 20.0)
 
     def test_cancellation_is_cooperative(self) -> None:
         manager = TaskManager()
