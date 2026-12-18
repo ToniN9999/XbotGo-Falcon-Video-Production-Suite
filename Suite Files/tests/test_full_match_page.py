@@ -87,7 +87,7 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.away_button.objectName(), "venueButton")
                 self.assertEqual(page.load_button.text(), "Validate Source")
                 self.assertIn("FFprobe", page.load_button.toolTip())
-                self.assertEqual(page.source_card.width(), page.destination_card.width()) if False else None
+                self.assertIn("Full Match - Waterbeach v Ely.mp4", page.output_status.text())
 
                 heights = {
                     page.browse_source_button.height(),
