@@ -345,7 +345,9 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
             )
 
         _args, kwargs = report.progress_updates[0]
-        self.assertAlmostEqual(kwargs["remaining_seconds"], 54.0)
+        self.assertAlmostEqual(kwargs["current_remaining_seconds"], 54.0)
+        self.assertAlmostEqual(kwargs["current_elapsed_seconds"], 6.0)
+        self.assertIsNone(kwargs["remaining_seconds"])
         self.assertAlmostEqual(kwargs["overall_fraction"], 0.748)
         self.assertIsNone(kwargs["elapsed_seconds"])
 
