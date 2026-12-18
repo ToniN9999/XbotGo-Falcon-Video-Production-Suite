@@ -97,7 +97,7 @@ class ThumbnailServiceValidationTests(unittest.TestCase):
                 self.assertFalse(preview_paths[1].exists())
 
                 output = service.save_frame(source, 3.25, 120.5, cancel, report)
-                self.assertEqual(output, source.with_suffix(".jpg"))
+                self.assertEqual(output, source.with_suffix(".jpg").resolve())
                 self.assertEqual(output.read_bytes(), b"image fixture")
                 self.assertIn("-q:v", commands[-1])
                 self.assertEqual(commands[-1][commands[-1].index("-q:v") + 1], "2")
