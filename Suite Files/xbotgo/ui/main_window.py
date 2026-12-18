@@ -460,9 +460,16 @@ class SuiteWindow(QMainWindow):
                 self._add_feature_card(layout, title, message, next(item[2] for item in PAGES if item[0] == title), milestone)
             layout.addStretch(1)
 
-        settings = self._scroll_page("Settings")
-        self._section_title(settings, "Appearance", "Choose the interface theme.")
-        theme_card = Card("Colour theme", "This preference is stored in the suite configuration beside the launcher.", "theme")
+        settings_page = QWidget()
+        settings_page.setObjectName("pageSurface")
+        settings = QVBoxLayout(settings_page)
+        settings.setContentsMargins(0, 0, 0, 0)
+        settings.setSpacing(10)
+        self.production_settings = ProductionSettingsWidget(
+            self.config_manager,
+            logger=self.logging_manager.get_logger("settings.production"),
+        )
+        theme_card = Card("Application Colour", "Choose the interface theme. This preference is stored in the suite configuration.", "theme")
         combo = QComboBox()
         combo.setObjectName("themeCombo")
         combo.setView(QListView(combo))
@@ -471,13 +478,11 @@ class SuiteWindow(QMainWindow):
         combo.setCurrentText(self.theme_name if self.theme_name in ("Light", "Dark") else "Light")
         combo.currentTextChanged.connect(self.set_theme)
         theme_card.layout().addWidget(combo)
-        settings.addWidget(theme_card)
-        self.production_settings = ProductionSettingsWidget(
-            self.config_manager,
-            logger=self.logging_manager.get_logger("settings.production"),
-        )
-        settings.addWidget(self.production_settings)
-        settings.addStretch(1)
+        self.production_settings.add_general_widget(theme_card)
+        settings.addWidget(self.production_settings, 1)
+        self.stack.addWidget(settings_page)
+        self.page_widgets["Settings"] = settings_page
+        self.page_surfaces["Settings"] = (settings_page, settings_page, settings_page)
 
         logs = self._scroll_page("Logs")
         self._section_title(logs, "Application logs", "Local diagnostics for this V4 application.")
