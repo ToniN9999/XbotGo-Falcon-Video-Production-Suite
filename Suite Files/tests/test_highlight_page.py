@@ -118,18 +118,27 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.play_button.text(), "Play Selected Clip")
                 self.assertFalse(page.combined_button.isEnabled())
                 settings = window.production_settings
-                self.assertEqual(settings.tabs.count(), 2)
+                self.assertEqual(settings.tabs.count(), 3)
                 self.assertEqual(settings.tabs.tabText(0), "General")
                 self.assertEqual(settings.tabs.tabText(1), "Highlights")
+                self.assertEqual(settings.tabs.tabText(2), "Full Match")
                 self.assertEqual(settings.findChildren(QLabel)[0].text(), "Application Colour") if False else None
-                self.assertIn("full_match_intro", settings.profile_edits["home"])
-                self.assertIn("full_match_intro", settings.profile_edits["away"])
+                self.assertIn("intro_1", settings.full_match_profile_edits["home"])
+                self.assertIn("outro", settings.full_match_profile_edits["away"])
                 hints = [label.text() for label in settings.findChildren(QLabel)]
                 self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
                 self.assertEqual(settings.before_spin.value(), 12)
                 settings.profile_edits["home"]["intro_1"].setText("home-highlight.mp4")
-                settings.profile_edits["home"]["full_match_intro"].setText("home-full-match.mp4")
-                settings.profile_edits["away"]["full_match_intro"].setText("away-full-match.mp4")
+                settings.full_match_profile_edits["home"]["intro_1"].setText("home-full-match.mp4")
+                settings.full_match_profile_edits["home"]["intro_2"].setText("home-squad.mp4")
+                settings.full_match_profile_edits["home"]["outro"].setText("home-full-outro.mp4")
+                settings.full_match_profile_edits["away"]["intro_1"].setText("away-full-match.mp4")
+                settings.full_match_export_mode.setCurrentIndex(
+                    settings.full_match_export_mode.findData("original")
+                )
+                settings.full_match_audio_mode.setCurrentIndex(
+                    settings.full_match_audio_mode.findData("original")
+                )
                 settings.before_spin.setValue(13)
                 QTest.qWait(550)
                 self.assertEqual(config.section("highlights")["before_seconds"], 13)
@@ -145,6 +154,16 @@ class HighlightGenerationPageTests(unittest.TestCase):
                     config.section("full_match")["profiles"]["home"]["intro_1"],
                     "home-full-match.mp4",
                 )
+                self.assertEqual(
+                    config.section("full_match")["profiles"]["home"]["intro_2"],
+                    "home-squad.mp4",
+                )
+                self.assertEqual(
+                    config.section("full_match")["profiles"]["home"]["outro"],
+                    "home-full-outro.mp4",
+                )
+                self.assertEqual(config.section("full_match")["export_mode"], "original")
+                self.assertEqual(config.section("full_match")["audio_mode"], "original")
                 self.assertEqual(
                     config.section("full_match")["profiles"]["away"]["intro_1"],
                     "away-full-match.mp4",
