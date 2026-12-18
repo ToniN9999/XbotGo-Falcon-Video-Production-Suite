@@ -755,6 +755,7 @@ class HighlightGenerationPage(QWidget):
 
     def _set_highlight_venue(self, venue: str) -> None:
         if self._active_task_id:
+            self._sync_highlight_venue_buttons()
             return
         selected = str(venue).casefold()
         if selected not in {"home", "away"}:
