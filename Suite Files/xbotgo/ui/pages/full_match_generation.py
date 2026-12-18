@@ -425,6 +425,10 @@ class FullMatchGenerationPage(QWidget):
         self.overall_elapsed_label.setText("Elapsed 00:00 · Remaining —")
 
     def set_active_venue(self, venue: str, *, save: bool = True) -> None:
+        if self._active_task_id:
+            self.home_button.setChecked(self._active_venue == "home")
+            self.away_button.setChecked(self._active_venue == "away")
+            return
         selected = str(venue).strip().casefold()
         if selected not in {"home", "away"}:
             selected = "home"
@@ -567,6 +571,8 @@ class FullMatchGenerationPage(QWidget):
         self.source_edit.setEnabled(False)
         self.match_name_edit.setEnabled(False)
         self.generate_button.setEnabled(False)
+        self.home_button.setEnabled(False)
+        self.away_button.setEnabled(False)
 
     def _update_actions(self) -> None:
         running = bool(self._active_task_id)
