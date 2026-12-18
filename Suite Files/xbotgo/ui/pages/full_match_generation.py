@@ -456,7 +456,7 @@ class FullMatchGenerationPage(QWidget):
             "Full Match settings changed · Will validate when generating."
         )
         self.status_label.setText(
-            "Full Match settings changed. The selected profile will be revalidated on generation."
+            "Full Match settings changed. Please validate the source again before generating."
         )
         self._update_actions()
 
