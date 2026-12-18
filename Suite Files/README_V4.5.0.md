@@ -1,6 +1,6 @@
-# XbotGO Football Match Production Suite — V4.5.0
+# XbotGO Football Match Production Suite — V4.5.1
 
-V4.5.0 adds native Combined Highlights generation to the existing Highlight Generation workflow.
+V4.5.1 fixes preview playback, improves Highlight Generation controls, reorganises Settings and Match Workflow, and cleans up export completion reporting.
 
 ## Production workflow
 
