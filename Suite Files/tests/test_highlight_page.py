@@ -10,7 +10,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton
 from PySide6.QtTest import QTest
 
-from xbotgo.core.models import MarkerEvent, MarkerReviewResult
+from xbotgo.core.models import (
+    ClipJob,
+    ClipPlan,
+    CombinedWorkflowPlan,
+    MarkerEvent,
+    MarkerReviewResult,
+)
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.infrastructure.media_toolchain import MediaToolchain
@@ -200,6 +206,83 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 tasks.wait_for_done(2000)
                 logging_manager.close()
 
+
+
+class CombinedPreflightUiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_combined_preflight_populates_the_clip_table_before_export_starts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            tasks = TaskManager()
+            source = root / "match.mp4"
+            source.write_bytes(b"source video")
+            review = MarkerReviewResult(
+                source_video=source.resolve(),
+                duration_seconds=60.0,
+                marker_file=root / ".data" / "match.mark",
+                track_file=root / ".data" / "match.track",
+                edits_file=root / ".data" / "match.mark.edits.json",
+                using_edited_markers=False,
+                markers=(MarkerEvent("1", "click", 15.0),),
+            )
+            plan = ClipPlan(
+                source_video=source.resolve(),
+                output_directory=root / "Highlights Clips",
+                duration_seconds=60.0,
+                source_marker_count=1,
+                merged_marker_count=0,
+                jobs=(
+                    ClipJob(
+                        start_seconds=5.0,
+                        end_seconds=18.0,
+                        output_path=root / "Highlights Clips" / "match_highlight_001.mp4",
+                        marker_ids=("1",),
+                    ),
+                ),
+            )
+
+            page = HighlightGenerationPage(
+                config,
+                marker_service=object(),
+                clip_service=object(),
+                task_manager=tasks,
+                combined_highlights_service=object(),
+            )
+            try:
+                page._active_task_id = "preflight-task"
+                page._active_operation = "combined-preflight"
+                page._pending_combined_context = (
+                    source.resolve(),
+                    "away",
+                    {"before_seconds": 10, "after_seconds": 3},
+                )
+
+                with patch.object(page, "_start_task") as start_export:
+                    page._on_task_result(
+                        "preflight-task",
+                        CombinedWorkflowPlan(review=review, plan=plan),
+                    )
+
+                self.assertEqual(page.plan_table.rowCount(), 1)
+                self.assertEqual(
+                    page.plan_table.item(0, 0).text(),
+                    "match_highlight_001.mp4",
+                )
+                self.assertIn("1 planned highlight clip", page.status_label.text())
+                self.assertIs(page._review, review)
+                self.assertIs(page._plan, plan)
+                self.assertIsNone(page._pending_combined_context)
+                start_export.assert_called_once()
+                self.assertEqual(start_export.call_args.args[0], "combined-workflow")
+            finally:
+                page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
 
 
 class MarkerEditorRestoreTests(unittest.TestCase):
