@@ -1,5 +1,12 @@
 # Release history
 
+## V4.5.6 — Restore original branding artwork
+
+- Removed the broad cyan-pixel replacement introduced in V4.5.5. It altered cyan details throughout the ball, camera and swoosh artwork instead of only the GO lettering.
+- Restored direct loading of the original `XbotGO_Wordmark.png` and `XbotGO_About_Logo.png` assets without pixel recolouring, preserving all original colours, gradients, shading and transparency.
+- Replaced the colour-filter unit test with a regression test proving that branding assets are loaded without changing their original pixel colours.
+- The V4.5.5 preview preferences, planned-clip preflight, Mini Player and progress timing changes are retained unchanged.
+
 ## V4.5.5 — Branding and Combined Highlights workflow polish
 
 - Apply one exact XbotGO cyan RGB colour to the cyan pixels in both the top wordmark and bottom sidebar logo. Original logo files remain unchanged; transparency is retained.
