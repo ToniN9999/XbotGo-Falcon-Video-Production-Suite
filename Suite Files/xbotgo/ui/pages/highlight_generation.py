@@ -479,7 +479,7 @@ class HighlightGenerationPage(QWidget):
         self.preview_button = QPushButton("Preview Clip Plan")
         self.preview_button.setObjectName("secondaryButton")
         self.preview_button.setIcon(self._icon("list-video"))
-        self.play_button = QPushButton("Play Selected Preview")
+        self.play_button = QPushButton("Play Selected Clip")
         self.play_button.setObjectName("secondaryButton")
         self.play_button.setIcon(self._icon("circle-play"))
         self.generate_button = QPushButton("Generate Clips")
@@ -680,6 +680,8 @@ class HighlightGenerationPage(QWidget):
         if selected not in {"home", "away"}:
             selected = "home"
         self._active_venue = selected
+        if hasattr(self, "venue_home_button"):
+            self._sync_highlight_venue_buttons()
         if hasattr(self, "active_profile_label"):
             self.active_profile_label.setText(f"Combined profile: {selected.title()}")
             self.active_profile_label.setToolTip(
