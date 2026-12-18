@@ -134,6 +134,34 @@ class CombinedWorkflowPlan:
 
 
 @dataclass(frozen=True)
+class FullMatchPreflight:
+    """Validated source and selected profile ready for Full Match export."""
+    source_video: Path
+    venue: str
+    duration_seconds: float
+    total_duration_seconds: float
+    width: int
+    height: int
+    frame_rate: float
+    video_codec: str
+    has_audio: bool
+    graphics: tuple[Path, ...] = ()
+    settings: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class FullMatchExportResult:
+    """Verified Full Match MP4 and its companion thumbnail."""
+    output_video: Path
+    thumbnail: Path
+    duration_seconds: float
+    width: int
+    height: int
+    frame_rate: float
+    video_codec: str
+
+
+@dataclass(frozen=True)
 class CombinedWorkflowResult:
     review: MarkerReviewResult
     plan: ClipPlan
