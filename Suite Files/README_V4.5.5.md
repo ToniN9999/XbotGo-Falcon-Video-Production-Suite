@@ -36,9 +36,11 @@ No configuration schema change is required. The V4.5.4 `preview` preferences rem
 
 ## Validation
 
-Windows CI validation is pending for this revision. New tests cover exact logo cyan matching, initial elapsed/remaining labels, preflight plan generation/reuse and smoothed final-render ETA, alongside the existing V4.5.x suite.
+**Windows CI passed:** Python compilation succeeded and all **112 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1.
 
-V4.5.4 Windows CI previously passed all 109 unit and Qt smoke tests. V4.5.5 must pass its own compile and test run before local acceptance.
+New tests cover exact logo cyan matching, initial elapsed/remaining labels, preflight plan generation/reuse, the UI table-population hand-off and smoothed final-render ETA, alongside the existing V4.5.x regression suite.
+
+Manual acceptance remains necessary for actual Falcon HEVC playback, Mini Player operation and a real Combined Highlights export on the target PC.
 
 Manual acceptance remains necessary for actual Falcon HEVC playback, mini-player operation and a real Combined Highlights export on the target PC.
 
