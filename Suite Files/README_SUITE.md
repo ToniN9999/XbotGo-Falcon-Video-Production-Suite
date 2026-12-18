@@ -53,7 +53,7 @@ The Windows launcher remains unchanged in this revision. When `pythonw.exe` is a
 
 ## Validation status
 
-**V4.5.6 Windows CI passed:** Python compilation succeeded and all **112 unit and Qt smoke tests passed in V4.5.5** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. The V4.5.5 tests covered logo asset handling, preview preference persistence, both Match Workflow columns, Mini Player theme and clip boundary, separate stage/overall ETAs, smoothed final-render ETA, Combined Highlights preflight and planned-table population, and automatic completion of missing/partial clip sets.
+**V4.5.5 Windows CI passed:** Python compilation succeeded and all **112 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. The V4.5.5 tests covered the V4.5.x functionality and Combined Highlights preflight. **V4.5.6 Windows CI is pending**; it adds a regression test confirming the original branding pixels are preserved without recolouring.
 
 Before using it for match production, still check HEVC playback, Mini Player seeking/audio and clip boundaries with the actual Falcon recording, individual clip generation, a real Combined Highlights export and the normal Windows launcher on the target PC.
 
