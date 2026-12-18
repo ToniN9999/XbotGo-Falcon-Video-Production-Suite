@@ -386,6 +386,10 @@ class SuiteWindow(QMainWindow):
             ("4.8", "Match Workflow", "Connect the individually tested services."),
         ]
         columns = [QVBoxLayout(), QVBoxLayout()]
+        for column in columns:
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(6)
+            column.setAlignment(Qt.AlignmentFlag.AlignTop)
         for number, (name, title, detail) in enumerate(milestones, start=1):
             line = QHBoxLayout()
             marker = QLabel(number.__format__("02d"))
@@ -402,7 +406,7 @@ class SuiteWindow(QMainWindow):
             detail_label.setObjectName("muted")
             detail_label.setWordWrap(True)
             body.addWidget(detail_label)
-            line.addWidget(marker)
+            line.addWidget(marker, 0, Qt.AlignmentFlag.AlignTop)
             line.addLayout(body, 1)
             columns[0 if number <= 4 else 1].addLayout(line)
         timeline.addLayout(columns[0], 1)
