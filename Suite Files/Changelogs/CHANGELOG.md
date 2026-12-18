@@ -1,5 +1,12 @@
 # Release history
 
+## V4.6.6 — Home/Away selection lock correction
+
+- Correct the Home/Away selection lock introduced in V4.6.5. Full Match now explicitly disables both venue buttons when a generation task starts, and its venue-selection handler rejects changes while a task is active and restores the current selection.
+- Highlight Generation now restores the actual selected Home/Away toggle state when a venue-change handler is triggered during an active task.
+- No export pipeline, encoding, quality, ETA or layout behaviour is changed by this correction.
+- Automated CI and a real Falcon export remain to be verified for this release.
+
 ## V4.6.5 — Progress estimates and venue selection
 
 - Correct Full Match overall remaining-time reporting to use the active export stage estimate. The overall ETA no longer extrapolates from the workflow percentage while the single export stage is running.
