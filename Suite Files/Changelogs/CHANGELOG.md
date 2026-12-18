@@ -1,5 +1,13 @@
 # Release history
 
+## V4.6.4 — Full Match workflow and Windows process polish
+
+- Fold source/profile validation into **Generate Full Match**. The source and selected Home/Away profile are validated immediately before export in the same cancellable task; the separate Validate Source action is removed.
+- Suppress Windows console windows for FFmpeg/FFprobe child processes while preserving captured output, cancellation and non-Windows behavior.
+- Keep button icons visible in their normal accent colour when the button is disabled.
+- Widen the Full Match completion dialog and distinguish measured **Export time** from the finished **Video duration**.
+- Preserve the existing Full Match encoding pipeline, codec selection, bitrate, preset, CRF, hardware acceleration/fallback and muxing behavior. No quality or export-speed settings are changed.
+
 ## V4.6.2 — Separate Full Match Intro and compact Destination layout
 
 - Restore separate Home and Away **Full Match Intro** selectors in Settings → Full Match.
