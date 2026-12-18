@@ -24,6 +24,7 @@ from xbotgo.ui.dialogs import show_themed_message
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
 from xbotgo.ui.pages.full_match_generation import FullMatchGenerationPage
+from xbotgo.ui.pages.thumbnail_frame_picker import ThumbnailFramePickerPage
 from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
 
 PAGES = [
@@ -119,6 +120,7 @@ class SuiteWindow(QMainWindow):
         clip_service=None,
         combined_highlights_service=None,
         full_match_service=None,
+        thumbnail_service=None,
         task_manager=None,
     ) -> None:
         super().__init__()
@@ -129,9 +131,11 @@ class SuiteWindow(QMainWindow):
         self.clip_service = clip_service
         self.combined_highlights_service = combined_highlights_service
         self.full_match_service = full_match_service
+        self.thumbnail_service = thumbnail_service
         self.task_manager = task_manager
         self.highlight_page = None
         self.full_match_page = None
+        self.thumbnail_page = None
         self.production_settings = None
         self.app_directory = Path(app_directory).resolve()
         self.branding_directory = self.app_directory / "assets" / "branding"
@@ -536,6 +540,14 @@ class SuiteWindow(QMainWindow):
                         self.highlight_page.set_shared_match_name
                     )
                 layout.addWidget(full_match_page)
+            elif title == "Thumbnail Frame Picker" and self.thumbnail_service is not None and self.task_manager is not None:
+                thumbnail_page = ThumbnailFramePickerPage(
+                    self.thumbnail_service,
+                    self.task_manager,
+                    logger=self.logging_manager.get_logger("thumbnail"),
+                )
+                self.thumbnail_page = thumbnail_page
+                layout.addWidget(thumbnail_page)
             else:
                 message = (
                     "This page is present in the V4 navigation, but its production controls will be added "
