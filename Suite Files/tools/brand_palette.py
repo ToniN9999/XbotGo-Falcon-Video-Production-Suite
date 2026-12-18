@@ -20,8 +20,8 @@ MASTER_LOGO = BRANDING_DIR / "XbotGO_About_Logo.png"
 # The GO lettering occupies the lower-right part of the master full logo.
 MASTER_GO_REGION = (0.64, 0.45, 1.00, 0.70)
 
-# Pillow HSV hue is 0..255. This selects cyan/teal accents (150..215 degrees)
-# but deliberately leaves navy/near-black, white and warm colours untouched.
+# Pillow HSV hue is 0..255. This selects visible cyan/teal accents (150..215
+# degrees); low-value navy shadows, white and warm colours stay unchanged.
 CYAN_HUE_MIN = round(150 * 255 / 360)
 CYAN_HUE_MAX = round(215 * 255 / 360)
 MIN_SATURATION = 55
