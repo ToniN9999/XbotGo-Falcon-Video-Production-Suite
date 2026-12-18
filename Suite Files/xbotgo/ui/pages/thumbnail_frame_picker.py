@@ -19,10 +19,15 @@ from xbotgo.ui.dialogs import ask_themed_question, show_themed_message
 class ThumbnailFramePickerPage(QWidget):
     """Choose a frame from a Falcon MP4 and save a source-resolution JPG."""
 
-    def __init__(self, thumbnail_service, task_manager, logger: logging.Logger | None = None, parent=None):
+    def __init__(self, thumbnail_service, task_manager, config_manager, logger: logging.Logger | None = None, parent=None):
         super().__init__(parent)
         self.thumbnail_service = thumbnail_service
         self.task_manager = task_manager
+        self.config_manager = config_manager
+        thumbnail_settings = self.config_manager.section("thumbnail")
+        self._preferred_frame_time = float(thumbnail_settings.get("frame_time_seconds", 1.1))
+        if not 0.0 <= self._preferred_frame_time <= 86400.0:
+            self._preferred_frame_time = 1.1
         self.logger = logger or logging.getLogger("xbotgo.thumbnail.ui")
         self._active_task_id: str | None = None
         self._task_kind: str | None = None
@@ -66,12 +71,9 @@ class ThumbnailFramePickerPage(QWidget):
         self.browse_button = QPushButton("Browse")
         self.browse_button.setObjectName("secondaryButton")
         self.browse_button.clicked.connect(self._browse_source)
-        self.load_button = QPushButton("Load Video")
-        self.load_button.setObjectName("primaryButton")
-        self.load_button.clicked.connect(self.load_source)
+        self.source_edit.returnPressed.connect(self.load_source)
         source_row.addWidget(self.source_edit, 1)
         source_row.addWidget(self.browse_button)
-        source_row.addWidget(self.load_button)
         source_layout.addLayout(source_row)
         self.source_status = QLabel("No MP4 selected.")
         self.source_status.setObjectName("muted")
@@ -84,7 +86,7 @@ class ThumbnailFramePickerPage(QWidget):
         self.time_spin.setRange(0.0, 86400.0)
         self.time_spin.setDecimals(3)
         self.time_spin.setSingleStep(0.1)
-        self.time_spin.setValue(1.1)
+        self.time_spin.setValue(self._preferred_frame_time)
         self.time_spin.setSuffix(" s")
         self.time_spin.setMaximumWidth(150)
         self.time_spin.setEnabled(False)
@@ -149,8 +151,8 @@ class ThumbnailFramePickerPage(QWidget):
         self.preview_button.setEnabled(False)
         self.save_button.setEnabled(False)
         self.preview_label.setPixmap(QPixmap())
-        self.preview_label.setText("Load the selected MP4 to preview a frame.")
-        self.source_status.setText("Source changed · Load the video to read its duration.")
+        self.preview_label.setText("Select an MP4 to preview a frame.")
+        self.source_status.setText("Source changed · Press Enter to load the video.")
 
     def _browse_source(self) -> None:
         current = self.source_edit.text().strip()
@@ -191,6 +193,7 @@ class ThumbnailFramePickerPage(QWidget):
         value = self._current_time()
         self.time_spin.setValue(value)
         self.time_slider.setValue(int(round(value * 1000)))
+        self._save_preferred_frame_time(value)
         self.preview_selected_frame()
 
     def _slider_released(self) -> None:
@@ -198,7 +201,15 @@ class ThumbnailFramePickerPage(QWidget):
             return
         value = min(self.time_slider.value() / 1000.0, max(0.0, self._duration - 0.001))
         self.time_spin.setValue(value)
+        self._save_preferred_frame_time(value)
         self.preview_selected_frame()
+
+    def _save_preferred_frame_time(self, value: float) -> None:
+        value = max(0.0, float(value))
+        if abs(value - self._preferred_frame_time) < 0.0005:
+            return
+        self._preferred_frame_time = value
+        self.config_manager.update_section("thumbnail", {"frame_time_seconds": value})
 
     def preview_selected_frame(self) -> None:
         if self._active_task_id or self._duration <= 0:
@@ -259,7 +270,6 @@ class ThumbnailFramePickerPage(QWidget):
 
     def _set_busy(self, busy: bool) -> None:
         self.browse_button.setEnabled(not busy)
-        self.load_button.setEnabled(not busy)
         self.source_edit.setEnabled(not busy)
         self.time_spin.setEnabled(not busy and self._duration > 0)
         self.time_slider.setEnabled(not busy and self._duration > 0)
@@ -290,7 +300,9 @@ class ThumbnailFramePickerPage(QWidget):
             self._duration = float(result["duration"])
             self.time_slider.setRange(0, max(0, int(self._duration * 1000)))
             self.time_spin.setRange(0.0, max(0.0, self._duration - 0.001))
-            self.time_spin.setValue(min(1.1, max(0.0, self._duration - 0.001)))
+            selected_time = min(self._preferred_frame_time, max(0.0, self._duration - 0.001))
+            self.time_spin.setValue(selected_time)
+            self.time_slider.setValue(int(round(selected_time * 1000)))
             self.duration_label.setText(f"Duration: {self._duration:.3f} seconds")
             self.source_status.setText(
                 f"Loaded MP4 · {result['width']}×{result['height']} · {self._duration / 60:.2f} minutes"
@@ -313,7 +325,18 @@ class ThumbnailFramePickerPage(QWidget):
             self.status_label.setText("Preview ready.")
         elif kind == "thumbnail-save":
             self.status_label.setText(f"Thumbnail created: {result}")
-            show_themed_message(self, "Thumbnail created", f"JPG saved at {self._current_time():.3f} seconds:\n{result}", kind="success")
+            show_themed_message(
+                self,
+                "Thumbnail created successfully",
+                (
+                    "Your JPG thumbnail has been saved.\n\n"
+                    f"File: {Path(result).name}\n"
+                    f"Frame time: {self._current_time():.3f} seconds\n\n"
+                    "Saved in the same folder as the source recording."
+                ),
+                kind="success",
+                wide=True,
+            )
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
         if task_id != self._active_task_id:
