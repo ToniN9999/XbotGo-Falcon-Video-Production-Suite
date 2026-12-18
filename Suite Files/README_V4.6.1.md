@@ -50,6 +50,10 @@ Configuration schema 3 migrates old V4.6 Full Match graphics into the General pr
 
 ## Validation
 
-V4.6.1 Windows CI validation is pending. The run covers Python compilation, the Full Match/Highlight Generation UI changes, output naming and sanitisation, schema 3 migration, shared settings and existing regression tests.
+**Windows CI passed:** Python compilation succeeded and all **136 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1.
+
+The suite covers output naming and sanitisation, cross-page Match Name synchronisation, Home/Away graphics reuse, schema 3 migration, paired destination layouts, settings tab themes and heading case, plus the Full Match and V4.5.x regression tests.
+
+[View the successful Windows test run](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/50313785609)
 
 Real Falcon HEVC/NVENC export still requires acceptance on the target PC. V3.0.3 remains the stable production fallback until real match exports pass.
