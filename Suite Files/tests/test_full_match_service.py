@@ -92,7 +92,7 @@ class FullMatchServiceTests(unittest.TestCase):
         outro = root / "outro.mp4"
         outro.write_bytes(b"outro fixture")
         engine = FakeFullMatchEngine()
-        engine.profiles[source] = {
+        engine.profiles[source.resolve()] = {
             "width": 3840,
             "height": 2160,
             "fps": 30.0,
@@ -100,15 +100,15 @@ class FullMatchServiceTests(unittest.TestCase):
             "has_audio": source_has_audio,
             "codec": "hevc",
         }
-        engine.profiles[intro] = {
+        engine.profiles[intro.resolve()] = {
             "width": 1920, "height": 1080, "fps": 30.0,
             "duration": 5.0, "has_audio": False, "codec": "h264",
         }
-        engine.profiles[squad] = {
+        engine.profiles[squad.resolve()] = {
             "width": 1920, "height": 1080, "fps": 30.0,
             "duration": 4.0, "has_audio": False, "codec": "h264",
         }
-        engine.profiles[outro] = {
+        engine.profiles[outro.resolve()] = {
             "width": 1920, "height": 1080, "fps": 30.0,
             "duration": 6.0, "has_audio": False, "codec": "h264",
         }
@@ -176,6 +176,16 @@ class FullMatchServiceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValidationError, "no audio stream"):
                 service.prepare_source(source, "home", FakeCancel(), FakeReport())
 
+    def test_original_quality_rejects_unsupported_source_video_codec(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            service, config, engine, source, *_ = self._make_service(root)
+            config.update_section("full_match", {"export_mode": "original"})
+            engine.profiles[source.resolve()]["codec"] = "av1"
+
+            with self.assertRaisesRegex(ValidationError, "cannot safely preserve"):
+                service.prepare_source(source, "home", FakeCancel(), FakeReport())
+
     def test_background_audio_requires_an_existing_music_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -196,10 +206,10 @@ class FullMatchServiceTests(unittest.TestCase):
 
             result = service.export(prepared, output, cancel, report)
 
-            self.assertEqual(result.output_video, output)
-            self.assertEqual(result.thumbnail, output.with_suffix(".jpg"))
+            self.assertEqual(result.output_video, output.resolve())
+            self.assertEqual(result.thumbnail, output.resolve().with_suffix(".jpg"))
             self.assertEqual(result.duration_seconds, 120.0)
-            self.assertTrue(output.is_file())
+            self.assertTrue(output.resolve().is_file())
             self.assertTrue(result.thumbnail.is_file())
             self.assertEqual(engine.export_calls[0]["cancel_event"], cancel)
             self.assertEqual(engine.export_calls[0]["settings"]["intro_1"], prepared.settings["intro_1"])
