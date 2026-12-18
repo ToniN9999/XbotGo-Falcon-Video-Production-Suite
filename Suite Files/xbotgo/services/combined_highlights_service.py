@@ -11,17 +11,21 @@ import falcon_combined_export as combined_engine
 import falcon_highlights as highlights_engine
 
 from xbotgo.core.errors import TaskCancelled, ValidationError
-from xbotgo.core.models import CombinedWorkflowResult, ExportResult
+from xbotgo.core.models import CombinedWorkflowPlan, CombinedWorkflowResult, ExportResult
 
 
 class _ProgressPhase:
     """Map a sub-stage's progress into one weighted workflow progress range."""
 
-    def __init__(self, target, *, offset: float, scale: float) -> None:
+    def __init__(self, target, *, offset: float, scale: float, final_stage: bool = False) -> None:
         self.target = target
         self.offset = float(offset)
         self.scale = float(scale)
+        self.final_stage = bool(final_stage)
         self._started_at = time.monotonic()
+        self._last_fraction: float | None = None
+        self._last_update_at = self._started_at
+        self._smoothed_seconds_per_fraction: float | None = None
 
     def progress(
         self,
@@ -43,25 +47,66 @@ class _ProgressPhase:
         # Estimate remaining time from the active sub-stage, not the total
         # workflow elapsed time. Clip generation and final rendering have very
         # different throughput, so a cross-stage ETA is misleading.
+        now = time.monotonic()
         stage_elapsed = (
             max(0.0, float(current_elapsed_seconds))
             if current_elapsed_seconds is not None
-            else max(0.0, time.monotonic() - self._started_at)
+            else max(0.0, now - self._started_at)
         )
-        stage_remaining = current_remaining_seconds if current_remaining_seconds is not None else None
-        if stage_remaining is None and stage_fraction is not None:
-            bounded_fraction = min(1.0, max(0.0, float(stage_fraction)))
+        bounded_fraction = (
+            min(1.0, max(0.0, float(stage_fraction)))
+            if stage_fraction is not None else None
+        )
+
+        # The final FFmpeg render can speed up or slow down as scene complexity
+        # changes. Estimate from a smoothed recent progress rate rather than
+        # extrapolating only from the first few percent of the render.
+        if self.final_stage and bounded_fraction is not None:
             if bounded_fraction >= 1.0:
                 stage_remaining = 0.0
-            elif bounded_fraction > 0.0:
-                stage_remaining = stage_elapsed * (1.0 - bounded_fraction) / bounded_fraction
+            else:
+                delta_fraction = (
+                    bounded_fraction - self._last_fraction
+                    if self._last_fraction is not None else 0.0
+                )
+                delta_seconds = max(0.0, now - self._last_update_at)
+                if delta_fraction > 0.0 and delta_seconds > 0.0:
+                    sample_seconds_per_fraction = delta_seconds / delta_fraction
+                    if self._smoothed_seconds_per_fraction is None:
+                        self._smoothed_seconds_per_fraction = sample_seconds_per_fraction
+                    else:
+                        self._smoothed_seconds_per_fraction = (
+                            0.30 * sample_seconds_per_fraction
+                            + 0.70 * self._smoothed_seconds_per_fraction
+                        )
+                elif self._smoothed_seconds_per_fraction is None and bounded_fraction > 0:
+                    self._smoothed_seconds_per_fraction = stage_elapsed / bounded_fraction
+                if bounded_fraction > 0 and self._smoothed_seconds_per_fraction is not None:
+                    stage_remaining = (
+                        self._smoothed_seconds_per_fraction * (1.0 - bounded_fraction)
+                    )
+                else:
+                    stage_remaining = None
+            self._last_fraction = bounded_fraction
+            self._last_update_at = now
+        else:
+            stage_remaining = current_remaining_seconds
+            if stage_remaining is None and bounded_fraction is not None:
+                if bounded_fraction >= 1.0:
+                    stage_remaining = 0.0
+                elif bounded_fraction > 0.0:
+                    stage_remaining = stage_elapsed * (1.0 - bounded_fraction) / bounded_fraction
 
+        # Combined Export is the last stage. Its remaining render time is also
+        # the remaining time for the complete operation, keeping both progress
+        # rows consistent once clip generation has finished.
+        overall_remaining = stage_remaining if self.final_stage else remaining_seconds
         self.target.progress(
             fraction,
             stage,
             message,
             elapsed_seconds=elapsed_seconds,
-            remaining_seconds=remaining_seconds,
+            remaining_seconds=overall_remaining,
             overall_fraction=mapped,
             current_elapsed_seconds=stage_elapsed,
             current_remaining_seconds=stage_remaining,
@@ -162,6 +207,40 @@ class CombinedHighlightsService:
         settings["venue"] = selected
         return settings
 
+    def prepare_workflow(
+        self,
+        source_video: str | Path,
+        marker_service,
+        clip_service,
+        clip_settings: dict[str, Any],
+        cancel,
+        report,
+    ) -> CombinedWorkflowPlan:
+        """Load marker sidecars and calculate the clip list for immediate UI display."""
+        video = Path(source_video).expanduser().resolve()
+        if video.suffix.casefold() != ".mp4" or not video.is_file():
+            raise ValidationError(f"Select an existing Falcon MP4 recording: {video}")
+
+        cancel.raise_if_cancelled()
+        report.progress(
+            0.0,
+            "Preparing planned clips",
+            "Loading Falcon markers and validating the matching track file.",
+            current_elapsed_seconds=0.0,
+        )
+        review = marker_service.load(video)
+        cancel.raise_if_cancelled()
+        plan = clip_service.plan(review, clip_settings)
+        if not plan.jobs:
+            raise ValidationError("No highlight clips were produced by the current marker and clip settings.")
+        report.progress(
+            1.0,
+            "Planned clips ready",
+            f"{len(plan.jobs)} highlight clip(s) planned. Checking existing clips.",
+            current_elapsed_seconds=0.0,
+        )
+        return CombinedWorkflowPlan(review=review, plan=plan)
+
     def create_workflow(
         self,
         source_video: str | Path,
@@ -171,6 +250,8 @@ class CombinedHighlightsService:
         clip_settings: dict[str, Any],
         cancel,
         report,
+        *,
+        prepared: CombinedWorkflowPlan | None = None,
     ) -> CombinedWorkflowResult:
         """Ensure the selected recording has every planned clip, then combine it."""
         video = Path(source_video).expanduser().resolve()
@@ -178,12 +259,16 @@ class CombinedHighlightsService:
             raise ValidationError(f"Select an existing Falcon MP4 recording: {video}")
 
         cancel.raise_if_cancelled()
-        report.progress(None, "Validating highlight source", "Loading markers and calculating the expected clip list.")
-        review = marker_service.load(video)
-        cancel.raise_if_cancelled()
-        plan = clip_service.plan(review, clip_settings)
-        if not plan.jobs:
-            raise ValidationError("No highlight clips were produced by the current marker and clip settings.")
+        if prepared is None:
+            prepared = self.prepare_workflow(
+                video, marker_service, clip_service, clip_settings, cancel, report
+            )
+        if prepared.review.source_video.resolve() != video:
+            raise ValidationError("The prepared marker review belongs to a different source recording.")
+        if prepared.plan.source_video.resolve() != video:
+            raise ValidationError("The prepared clip plan belongs to a different source recording.")
+        review = prepared.review
+        plan = prepared.plan
 
         expected = {job.output_path.resolve() for job in plan.jobs}
         available = set(self.available_clips(video))
@@ -216,14 +301,14 @@ class CombinedHighlightsService:
                 f"All {len(verified)} planned individual clips are available. Starting Combined Export.",
                 overall_fraction=0.72,
             )
-            export_report = _ProgressPhase(report, offset=0.72, scale=0.28)
+            export_report = _ProgressPhase(report, offset=0.72, scale=0.28, final_stage=True)
         else:
             report.progress(
                 1.0, "Individual clips verified",
                 f"All {len(verified)} planned individual clips already exist. Starting Combined Export.",
                 overall_fraction=0.0,
             )
-            export_report = _ProgressPhase(report, offset=0.0, scale=1.0)
+            export_report = _ProgressPhase(report, offset=0.0, scale=1.0, final_stage=True)
 
         export_result = self.export(
             video,
