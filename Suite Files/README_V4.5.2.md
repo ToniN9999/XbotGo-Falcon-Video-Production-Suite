@@ -30,7 +30,7 @@ On loading a schema-1 configuration, settings are migrated to schema 2 in memory
 
 ## Validation
 
-<badge>Windows CI passed</badge> The V4 Windows workflow completed successfully on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Python compilation passed and all **104 unit and Qt smoke tests passed**, including configuration migration, automatic Combined Highlights completion for missing/partial/complete clip sets, per-clip elapsed timing and the Mini Player controls.
+**Windows CI passed.** The V4 Windows workflow completed successfully on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Python compilation passed and all **104 unit and Qt smoke tests passed**, including configuration migration, automatic Combined Highlights completion for missing/partial/complete clip sets, per-clip elapsed timing and the Mini Player controls.
 
 This is automated validation with synthetic fixtures; it is not a substitute for acceptance on the target PC. Manual checks are still required for the launcher, the actual Falcon HEVC recording and Windows codec path, real Mini Player playback/seeking/audio, individual clip generation and a complete Combined Highlights export.
 
