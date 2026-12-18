@@ -52,8 +52,10 @@ Service tests use synthetic files and a fake probe/export engine. Qt tests verif
 
 ## Validation
 
-Windows CI validation is pending for V4.6.0. Python compilation and the complete unit/Qt smoke-test suite must pass before this revision is handed back for local testing.
+**Windows CI passed:** Python compilation succeeded and all **128 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1.
 
-Target-PC acceptance is still required for real Falcon HEVC recordings, Original Quality output, YouTube Optimised output, NVIDIA NVENC/NVDEC availability, selected audio modes, graphics and the final MP4/JPG outputs.
+The tests cover Full Match service preflight and export using synthetic media fixtures and a fake engine, source codec/audio validation, Home/Away profiles, output overwrite protection, page controls and styles, navigation registration, Settings persistence and preflight invalidation. The existing V4.5.x regression suite also passed.
+
+Target-PC acceptance is still required for real Falcon HEVC recordings, Original Quality output, YouTube Optimised H.264 output, NVIDIA NVENC/NVDEC availability, each audio mode, graphics and the final MP4/JPG outputs.
 
 V3.0.3 on `main` remains the stable production fallback until native V4 Full Match has passed real match-day acceptance testing. V4.7 Thumbnail Frame Picker and V4.8 Match Workflow remain future milestones.
