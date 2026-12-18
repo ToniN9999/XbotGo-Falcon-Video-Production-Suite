@@ -86,7 +86,9 @@ class FullMatchServiceTests(unittest.TestCase):
         source = root / "match.mp4"
         source.write_bytes(b"source fixture")
         intro = root / "full-match-intro.mp4"
-        intro.write_bytes(b"intro fixture")
+        intro.write_bytes(b"full match intro fixture")
+        highlight_intro = root / "highlight-intro.mp4"
+        highlight_intro.write_bytes(b"highlight intro fixture")
         squad = root / "squad-intro.mp4"
         squad.write_bytes(b"squad fixture")
         outro = root / "outro.mp4"
@@ -115,18 +117,22 @@ class FullMatchServiceTests(unittest.TestCase):
         config.update_section("combined_highlights", {
             "profiles": {
                 "home": {
-                    "intro_1": str(intro),
+                    "intro_1": str(highlight_intro),
                     "intro_2": str(squad),
                     "outro": str(outro),
                 },
                 "away": {
-                    "intro_1": "",
+                    "intro_1": "away-highlight-intro.mp4",
                     "intro_2": "",
                     "outro": "",
                 },
             },
         })
         config.update_section("full_match", {
+            "profiles": {
+                "home": {"intro_1": str(intro)},
+                "away": {"intro_1": ""},
+            },
             "audio_mode": audio_mode,
             "music_file": music_file,
             "export_mode": "youtube_optimised",
@@ -164,6 +170,11 @@ class FullMatchServiceTests(unittest.TestCase):
             self.assertEqual(prepared.settings["intro_1"], str(intro))
             self.assertEqual(prepared.settings["intro_2"], str(squad))
             self.assertEqual(prepared.settings["outro"], str(outro))
+            self.assertNotEqual(prepared.settings["intro_1"], str(root / "highlight-intro.mp4"))
+            self.assertEqual(
+                prepared.graphics,
+                (intro.resolve(), squad.resolve(), outro.resolve()),
+            )
             self.assertEqual(report.progress_updates[-1][0][1], "Full Match source ready")
 
     def test_preflight_uses_selected_away_profile(self):
