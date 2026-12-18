@@ -31,7 +31,7 @@ The lower progress row reports elapsed time and remaining time for the complete 
 
 ## Validation
 
-Windows CI validation is pending for this revision. Tests cover preview preference persistence across configuration reload, logo cyan normalisation, separate current-stage/overall ETA estimates and the Combined Export phase estimate.
+**Windows CI passed:** Python compilation succeeded and all **109 unit and Qt smoke tests passed** on Windows Server 2025 with Python 3.12 and PySide6 6.12.1. Tests cover preview preference persistence across configuration reload, logo cyan normalisation, separate current-stage/overall ETA estimates, the Combined Export phase estimate and the existing V4.5.x regression suite.
 
 Manual acceptance on the target PC is still required for the actual Falcon recording, Mini Player playback/marker editing, and a real Combined Highlights export.
 
