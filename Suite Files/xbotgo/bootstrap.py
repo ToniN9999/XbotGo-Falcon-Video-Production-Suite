@@ -57,7 +57,7 @@ def build_services(app_directory: str | Path | None = None) -> AppServices:
     full_match = FullMatchService(
         config, media_tools, logger=logger.getChild("full-match")
     )
-    logger.info("XbotGO V4.5.8 application services initialised.")
+    logger.info("XbotGO V4.6.0 application services initialised.")
     return AppServices(
         app_dir, config, logging_manager, media_tools, tasks,
         camera, markers, clips, combined_highlights, full_match,
