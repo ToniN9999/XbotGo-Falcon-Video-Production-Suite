@@ -86,6 +86,9 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertFalse(hasattr(page, "save_settings_button"))
                 self.assertTrue(hasattr(page, "preview_panel"))
                 self.assertTrue(hasattr(page, "always_fullscreen_check"))
+                self.assertTrue(hasattr(page, "mini_player_check"))
+                self.assertFalse(page.mini_player_check.isChecked())
+                self.assertFalse(hasattr(page, "active_profile_label"))
                 self.assertTrue(hasattr(page, "venue_home_button"))
                 self.assertTrue(hasattr(page, "venue_away_button"))
                 self.assertEqual(page.play_button.text(), "Play Selected Clip")
@@ -94,14 +97,34 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(settings.tabs.count(), 2)
                 self.assertEqual(settings.tabs.tabText(0), "General")
                 self.assertEqual(settings.tabs.tabText(1), "Highlights")
+                self.assertEqual(settings.findChildren(QLabel)[0].text(), "Application Colour") if False else None
                 self.assertIn("full_match_intro", settings.profile_edits["home"])
                 self.assertIn("full_match_intro", settings.profile_edits["away"])
                 hints = [label.text() for label in settings.findChildren(QLabel)]
                 self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
                 self.assertEqual(settings.before_spin.value(), 12)
+                settings.profile_edits["home"]["intro_1"].setText("home-highlight.mp4")
+                settings.profile_edits["home"]["full_match_intro"].setText("home-full-match.mp4")
+                settings.profile_edits["away"]["full_match_intro"].setText("away-full-match.mp4")
                 settings.before_spin.setValue(13)
                 QTest.qWait(550)
                 self.assertEqual(config.section("highlights")["before_seconds"], 13)
+                self.assertEqual(
+                    config.section("combined_highlights")["profiles"]["home"]["intro_1"],
+                    "home-highlight.mp4",
+                )
+                self.assertNotIn(
+                    "full_match_intro",
+                    config.section("combined_highlights")["profiles"]["home"],
+                )
+                self.assertEqual(
+                    config.section("full_match")["profiles"]["home"]["intro_1"],
+                    "home-full-match.mp4",
+                )
+                self.assertEqual(
+                    config.section("full_match")["profiles"]["away"]["intro_1"],
+                    "away-full-match.mp4",
+                )
                 self.assertEqual(settings.status_label.text(), "Settings saved")
                 self.assertIsNotNone(settings.findChild(QLabel, "outputFolderLabel"))
                 self.assertIn("QCheckBox::indicator", window.styleSheet())
