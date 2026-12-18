@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QVBoxLayout,
+    QGridLayout,
+    QSizePolicy,
     QWidget,
 )
 
@@ -125,8 +127,13 @@ class FullMatchGenerationPage(QWidget):
 
         source_card, source_layout = self._card(
             "Source Recording",
-            "Select the complete Falcon MP4 recording. Validate Source checks its video profile and confirms the selected Home/Away graphics and audio options. It does not start an export.",
+            "Choose the Falcon MP4 to validate; validation does not start an export.",
         )
+        source_layout.setContentsMargins(12, 10, 12, 10)
+        source_layout.setSpacing(5)
+        source_description = source_card.findChildren(QLabel)
+        if len(source_description) > 1:
+            source_description[1].setWordWrap(False)
         source_row = QHBoxLayout()
         self.source_edit = QLineEdit()
         self.source_edit.setPlaceholderText("Select a Falcon match recording (.mp4)")
@@ -144,25 +151,51 @@ class FullMatchGenerationPage(QWidget):
 
         self.source_status = QLabel("No MP4 selected · Source validation pending")
         self.source_status.setObjectName("muted")
-        self.source_status.setWordWrap(True)
+        self.source_status.setWordWrap(False)
         source_layout.addWidget(self.source_status)
 
-        destination_card, destination_layout = self._card(
-            "Destination",
-            "The MP4 and matching JPG thumbnail are saved in the match folder using the match name below.",
-        )
-        self.match_name_edit = QLineEdit()
-        self.match_name_edit.setPlaceholderText("Enter the match name")
-        self.match_name_edit.textEdited.connect(self._match_name_edited)
-        self.match_name_edit.editingFinished.connect(self._persist_match_name)
+        destination_card, destination_layout = self._card("Destination")
+        destination_layout.setContentsMargins(12, 10, 12, 10)
+        destination_layout.setSpacing(5)
+        match_name_row = QHBoxLayout()
+        match_name_row.setSpacing(8)
         destination_label = QLabel("Match Name")
         destination_label.setObjectName("muted")
-        destination_layout.addWidget(destination_label)
-        destination_layout.addWidget(self.match_name_edit)
-        self.output_status = QLabel("Full Match - Match Name.mp4\nThumbnail: Full Match - Match Name.jpg")
-        self.output_status.setObjectName("muted")
-        self.output_status.setWordWrap(True)
-        destination_layout.addWidget(self.output_status)
+        destination_label.setFixedWidth(82)
+        self.match_name_edit = QLineEdit()
+        self.match_name_edit.setPlaceholderText("Enter match name")
+        self.match_name_edit.setMinimumWidth(130)
+        self.match_name_edit.setMaximumWidth(240)
+        self.match_name_edit.textEdited.connect(self._match_name_edited)
+        self.match_name_edit.editingFinished.connect(self._persist_match_name)
+        match_name_row.addWidget(destination_label)
+        match_name_row.addWidget(self.match_name_edit)
+        match_name_row.addStretch(1)
+        destination_layout.addLayout(match_name_row)
+
+        destination_grid = QGridLayout()
+        destination_grid.setContentsMargins(0, 0, 0, 0)
+        destination_grid.setHorizontalSpacing(5)
+        destination_grid.setVerticalSpacing(2)
+        destination_grid.setColumnMinimumWidth(0, 76)
+        destination_grid.setColumnMinimumWidth(1, 8)
+        destination_grid.setColumnStretch(2, 1)
+        self.output_values: dict[str, QLabel] = {}
+        for row_index, key in enumerate(("video", "thumbnail", "folder")):
+            label = QLabel(key.title())
+            label.setObjectName("muted")
+            colon = QLabel(":")
+            colon.setObjectName("muted")
+            value = QLabel("—")
+            value.setObjectName("muted")
+            value.setWordWrap(False)
+            value.setMinimumWidth(0)
+            value.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            destination_grid.addWidget(label, row_index, 0)
+            destination_grid.addWidget(colon, row_index, 1)
+            destination_grid.addWidget(value, row_index, 2)
+            self.output_values[key] = value
+        destination_layout.addLayout(destination_grid)
 
         self.source_card = source_card
         self.destination_card = destination_card
@@ -318,19 +351,35 @@ class FullMatchGenerationPage(QWidget):
         self.match_name_edit.setText(str(value))
         self._update_destination_preview()
 
+    def _set_destination_values(self, *, video: str, thumbnail: str, folder: str) -> None:
+        values = {"video": video, "thumbnail": thumbnail, "folder": folder}
+        for key, value in values.items():
+            label = self.output_values[key]
+            label.setText(value)
+            label.setToolTip(value)
+
     def _update_destination_preview(self) -> None:
         source_value = self.source_edit.text().strip()
         if not source_value:
-            self.output_status.setText("Full Match - Match Name.mp4\nThumbnail: Full Match - Match Name.jpg")
+            self._set_destination_values(
+                video="Full Match - Match Name.mp4",
+                thumbnail="Full Match - Match Name.jpg",
+                folder="Match folder",
+            )
             return
         try:
             output = match_output_path(source_value, "Full Match", self._effective_match_name())
-            self.output_status.setText(
-                f"Video: {output.name}\nThumbnail: {output.with_suffix('.jpg').name}\n"
-                f"Folder: {output.parent}"
+            self._set_destination_values(
+                video=output.name,
+                thumbnail=output.with_suffix(".jpg").name,
+                folder=str(output.parent),
             )
         except (OSError, ValueError):
-            self.output_status.setText("Select a valid source recording to preview the destination.")
+            self._set_destination_values(
+                video="Select a valid source",
+                thumbnail="—",
+                folder="—",
+            )
 
     def _persist_match_name(self) -> str:
         match_name = self._effective_match_name()
