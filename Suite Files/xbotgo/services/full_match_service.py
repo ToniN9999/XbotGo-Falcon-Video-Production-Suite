@@ -31,16 +31,22 @@ class FullMatchService:
             raise ValidationError("Select either the Home or Away match profile.")
 
         settings = self.config_manager.section("full_match")
-        general_settings = self.config_manager.section("combined_highlights")
-        profiles = general_settings.get("profiles", {})
-        profiles = profiles if isinstance(profiles, dict) else {}
-        profile = profiles.get(selected, {})
-        profile = profile if isinstance(profile, dict) else {}
+        full_profiles = settings.pop("profiles", {})
+        full_profiles = full_profiles if isinstance(full_profiles, dict) else {}
+        full_profile = full_profiles.get(selected, {})
+        full_profile = full_profile if isinstance(full_profile, dict) else {}
 
-        # Full Match and Combined Highlights share the Home/Away graphics
-        # configured in Settings → General.
-        for key in self.PROFILE_ASSETS:
-            settings[key] = str(profile.get(key, "") or "").strip()
+        general_settings = self.config_manager.section("combined_highlights")
+        general_profiles = general_settings.get("profiles", {})
+        general_profiles = general_profiles if isinstance(general_profiles, dict) else {}
+        general_profile = general_profiles.get(selected, {})
+        general_profile = general_profile if isinstance(general_profile, dict) else {}
+
+        # The Full Match Intro is specific to this export. Squad Intro and
+        # Outro are shared with the selected Home/Away General graphics.
+        settings["intro_1"] = str(full_profile.get("intro_1", "") or "").strip()
+        settings["intro_2"] = str(general_profile.get("intro_2", "") or "").strip()
+        settings["outro"] = str(general_profile.get("outro", "") or "").strip()
         return settings
 
     def output_path(self, source_video: str | Path, match_name: str | None = None) -> Path:
