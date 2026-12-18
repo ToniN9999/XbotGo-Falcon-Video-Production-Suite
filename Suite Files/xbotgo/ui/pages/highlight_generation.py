@@ -501,6 +501,7 @@ class HighlightGenerationPage(QWidget):
         destination_layout.addLayout(match_name_row)
 
         destination_grid = QGridLayout()
+        destination_grid.setObjectName("destinationPreviewGrid")
         destination_grid.setContentsMargins(0, 0, 0, 0)
         destination_grid.setHorizontalSpacing(5)
         destination_grid.setVerticalSpacing(2)
@@ -523,7 +524,6 @@ class HighlightGenerationPage(QWidget):
             destination_grid.addWidget(value, row_index, 2)
             self.destination_values[key] = value
         destination_layout.addLayout(destination_grid)
-        self.destination_preview = destination_card
 
         self.source_card = source_card
         self.destination_card = destination_card
