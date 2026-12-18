@@ -114,7 +114,10 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.assertGreaterEqual(next(iter(heights)), 36)
                 self.assertEqual(page.source_card.height(), page.destination_card.height())
                 self.assertLessEqual(page.source_card.height(), 150)
-                self.assertLessEqual(page.match_name_edit.maximumWidth(), 240)
+                self.assertEqual(
+                    page.match_name_edit.sizePolicy().horizontalPolicy().name,
+                    "Expanding",
+                )
                 self.assertEqual(page.findChild(QGridLayout, "destinationPreviewGrid").columnCount(), 3)
                 self.assertIn("Remaining", page.current_elapsed_label.text())
                 self.assertIn("Remaining", page.overall_elapsed_label.text())
