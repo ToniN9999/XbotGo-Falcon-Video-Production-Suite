@@ -1,0 +1,16 @@
+XbotGO Football Match Production Suite V4.1.5
+Logo A redraw and interface icon refinement
+
+- Redrew the Logo A SVG assets with a recognisable black-and-white football, cyan camera/play symbol and motion trails. Removed the malformed ball panel geometry that caused the About-page logo to render incorrectly.
+- Refined the full wordmark and square application icon.
+- Replaced the split filled theme glyph with a clean outline sun icon matching the line weight and visual language of the other interface icons.
+- Increased navigation icon size from 17px to 20px.
+- Increased card icon tiles from 34px to 42px and their SVG artwork from 22px to 28px.
+- Increased theme icon artwork to 30px.
+- Increased the About-page logo preview canvas to improve its display proportions.
+
+No production workflow, camera, FFmpeg or NVENC processing logic changed.
+
+Validation:
+- SVG and Qt source changes committed to release/v4-preview.
+- Not run in a Windows runtime yet. Check the About logo at normal window size and verify that all larger icons remain aligned and do not crowd their labels.

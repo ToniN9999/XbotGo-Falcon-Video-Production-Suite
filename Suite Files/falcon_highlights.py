@@ -303,8 +303,8 @@ def read_vdata_duration(path: Path) -> Optional[float]:
         return None
 
 
-def probe_video_duration(video_path: Path) -> float:
-    ffprobe = shutil.which("ffprobe")
+def probe_video_duration(video_path: Path, ffprobe_path: Optional[str | Path] = None) -> float:
+    ffprobe = str(ffprobe_path) if ffprobe_path is not None else shutil.which("ffprobe")
     if not ffprobe:
         raise FalconHighlightsError(
             "ffprobe was not found on PATH. Install FFmpeg and ensure its bin folder is on PATH."
@@ -472,15 +472,21 @@ def make_ffmpeg_command(
 
 
 def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run: bool,
-        progress_callback=None, log_callback=None, cancel_event=None) -> int:
+        progress_callback=None, log_callback=None, cancel_event=None,
+        ffmpeg_path: Optional[str | Path] = None,
+        ffprobe_path: Optional[str | Path] = None,
+        console_output: bool = True) -> int:
     def emit(message, level="INFO"):
         text=str(message)
         if callable(log_callback):
+            # Logging handlers add the timestamp/level/logger prefix. Remove
+            # decorative leading newlines so every message stays on that line.
+            text = text.strip()
             try:
                 log_callback(text)
             except Exception:
                 pass
-        else:
+        elif console_output:
             print(text)
 
     def check_cancelled():
@@ -541,7 +547,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
 
     vdata_duration = read_vdata_duration(sidecars["vdata"])
     try:
-        video_duration = probe_video_duration(input_video)
+        video_duration = probe_video_duration(input_video, ffprobe_path=ffprobe_path)
         duration_source = "ffprobe"
     except FalconHighlightsError:
         if vdata_duration is None:
@@ -582,7 +588,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
 
     for job in jobs:
         emit(
-            f"  {job['clip_number']:03d}. marker {job['marker_index']:02d} "
+            f"Clip {job['clip_number']} | Marker {job['marker_index']} "
             f"{job['type']} at {format_time(job['time_seconds'])} "
             f"(track frame {job.get('track_frame', 'n/a')}, "
             f"match ±{job.get('track_match_delta_ms', 'n/a')} ms) "
@@ -594,7 +600,7 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
         emit("\nDry run only; no clips were created.")
         return 0
 
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = str(ffmpeg_path) if ffmpeg_path is not None else shutil.which("ffmpeg")
     if not ffmpeg:
         raise FalconHighlightsError(
             "ffmpeg was not found on PATH. Install FFmpeg and ensure its bin folder is on PATH."
@@ -638,8 +644,15 @@ def run(input_video: Path, config_path: Path, data_dir: Optional[Path], dry_run:
             emit(f"\nCreating {output_path.name} ...")
             # FFmpeg progress is emitted as machine-readable key/value lines.
             command[1:1] = ["-progress", "pipe:1", "-nostats"]
-            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                    text=True, universal_newlines=True, bufsize=1)
+            proc = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                universal_newlines=True,
+                bufsize=1,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
             clip_duration = float(job["clip_duration_seconds"])
             last_fraction = 0.0
             lines = queue.Queue()

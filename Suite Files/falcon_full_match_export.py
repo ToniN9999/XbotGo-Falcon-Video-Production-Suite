@@ -13,6 +13,13 @@ class FullMatchExportCancelled(FullMatchExportError):
 
 _CANCEL_CONTEXT = threading.local()
 
+def _subprocess_window_options():
+    """Prevent child-process console windows on Windows without changing other platforms."""
+    if os.name == "nt":
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+    return {}
+
+
 def _check_cancelled():
     event = getattr(_CANCEL_CONTEXT, "event", None)
     if event is not None and event.is_set():
@@ -22,7 +29,7 @@ def _capture_cancellable(cmd, timeout=30):
     """Capture a short FFmpeg diagnostic command while remaining responsive to Stop."""
     _check_cancelled()
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, encoding="utf-8", errors="replace")
+                            text=True, encoding="utf-8", errors="replace", **_subprocess_window_options())
     deadline = time.monotonic() + timeout if timeout else None
     try:
         while True:
@@ -142,7 +149,7 @@ def _run_progress(cmd, duration, progress, label, start_pct, span_pct, log=None)
     cmd=cmd[:-1]+["-loglevel","error","-progress","pipe:1","-nostats",cmd[-1]]
     if log: log(f"FFmpeg command ({label}): {shlex.join([str(x) for x in cmd])}")
     proc=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,
-                          encoding="utf-8",errors="replace",bufsize=1)
+                          encoding="utf-8",errors="replace",bufsize=1,**_subprocess_window_options())
     lines=queue.Queue(); stderr_parts=[]
     def read_stdout():
         try:

@@ -1,0 +1,39 @@
+# V4.5.0
+
+## Combined Highlights
+- Added a native CombinedHighlightsService to the V4 service layer.
+- Added **Create Combined Highlights** to the existing Highlight Generation page. No separate Combined Highlights navigation page is introduced.
+- Reused the established falcon_combined_export.py timeline renderer for transitions, audio mixing, bitrate and optional NVENC.
+- Runs as a cancellable TaskManager job with progress and application-log reporting.
+- Resolves the suite-bundled FFmpeg and FFprobe tools and suppresses separate Windows console windows.
+- Uses only completed MP4 clips listed in the selected source recording's highlight manifest. Verifies the manifest source and each clip's output folder/prefix to avoid combining unrelated matches.
+- Saves the combined MP4 and JPG thumbnail in the match folder when the source is in Raw Files.
+- Preserves individual clips by default; deletion occurs only when the user enables the cleanup option and the combined export succeeds.
+
+## Home / Away workflow
+- Added a shared Home/Away venue selector to Match Workflow.
+- The venue selection is saved in the workflow configuration and is passed to the Highlight Generation export.
+- Added separate Home and Away asset profiles in Settings, each with Match Intro, Squad Intro and Outro video paths.
+- The selected profile wraps the generated highlights in the order Match Intro → Squad Intro → highlights → Outro.
+- Existing shared intro/outro paths are supported as a migration fallback.
+
+## Highlight Generation workspace
+- Replaced the Clip Settings panel with an embedded video preview player.
+- Added play/pause, timeline seeking and full-screen playback for the selected planned clip.
+- Kept the eight-row planned clips table and internal scrollbar.
+- Moved individual clip options and Combined Highlights settings into the Settings page.
+- Added improved checkbox indicator contrast for Light and Dark themes.
+
+## Settings reliability
+- Production settings are automatically saved with a short debounce.
+- Pending edits are flushed when leaving Settings or navigating to another tab.
+- Highlight and Combined Highlights settings are committed together using ConfigManager's atomic save.
+
+## Tests
+- Added service tests for manifest source validation, clip filtering, Away-profile asset selection, resolved FFmpeg/FFprobe paths and export result metadata.
+- Updated Qt tests for the embedded preview, Combined Highlights button, Settings panel, checkbox styling and shared Home/Away venue selection.
+- Windows CI: Python compilation passed and 97 unit/Qt tests passed on each of two independent Windows jobs.
+
+## Version
+- Updated package version, VERSION.txt, Windows BAT launcher, startup log and Highlight Generation milestone to V4.5.0.
+- V3.0.3 and the production branch remain unchanged.

@@ -1,0 +1,138 @@
+XbotGO Football Match Production Suite V4.1.7
+Application-wide Lucide icon standardisation
+
+Summary
+-------
+Standardised the interface icon system across the PySide6 shell and the existing
+Tkinter production workspace, including the embedded Falcon downloader.
+
+Shared icon source
+------------------
+- Added Suite Files/lucide_icons.py as the single shared icon catalogue.
+- Vendored official Lucide SVG path data from lucide-icons/lucide commit
+  4efd7845f98665cbc764c055fa90f3ac526ffc90.
+- Uses the Lucide 24px viewBox, 2px stroke, rounded line caps and joins.
+- Qt renders SVG directly with QtSvg.
+- Tkinter renders the same SVG paths to PNG PhotoImage objects using QtSvg when
+  PySide6 is present. If icon rendering is unavailable, the existing controls
+  remain usable without icons.
+- Added the Lucide and Feather-derived license notice under assets/icons.
+
+Qt interface
+------------
+- Replaced the locally drawn navigation SVGs with the shared Lucide assets.
+- Kept the approved eight navigation icon choices:
+  Match Workflow: workflow
+  Camera Download: download
+  Highlight Generation: scissors
+  Full Match Generation: file-video
+  Thumbnail Frame Picker: scan-search
+  Settings: settings
+  Logs: scroll-text
+  About: info
+- Dashboard cards reuse the same icon source as their corresponding sidebar
+  actions.
+- Added matching icons to page headings, workflow stage cards, production
+  settings, log refresh and workspace actions.
+- Replaced the theme-card glyph with the shared sun-moon icon.
+- Card icons are recoloured using the active theme accent to preserve contrast
+  in both Light and Dark modes.
+- Sidebar icons are 22px and use the theme accent.
+
+Tkinter production workspace
+-----------------------------
+- Added Lucide icons to the legacy sidebar navigation.
+- Added icons to page headings, Match Workflow stage headings, information
+  sections, Settings notebook tabs, action buttons, file browsing, previews,
+  marker editing, save, stop, output-folder and log actions.
+- Buttons retain their original text, command callbacks, state handling and
+  widget layout. Icons are decorative and do not alter button behaviour.
+- Tkinter icons are regenerated when Light/Dark appearance changes, including
+  the embedded Falcon downloader controls.
+- Added icons to the export-complete dialog.
+
+Embedded Falcon downloader
+--------------------------
+- Added matching icons to search, download all, download selected, stop,
+  destination browse/open, progress labels, reconnect retry and cancel actions.
+
+Preserved production behaviour
+------------------------------
+- No camera discovery, connection, download or reconnect logic changed.
+- No marker parsing, editing, clip planning or clip generation logic changed.
+- No Combined Highlights, Full Match, FFmpeg, NVDEC or NVENC processing logic
+  changed.
+- No output naming, workflow sequencing, cancellation or settings persistence
+  logic changed.
+- Qt remains a transitional shell. Production workflows still run in the
+  single existing Tkinter workspace. V3.0.3 on main remains the stable baseline.
+
+Validation status
+-----------------
+- Added tests for the shared icon catalogue and action-label mappings.
+- Fixed action-label matching so `Clear display` maps to `trash-2`; `play` now matches as a separate word, not as a substring of `display`.
+- Source changes are committed to release/v4-preview.
+- Not yet run in the user's Windows environment. Confirm icon rendering and
+  spacing in Qt Light/Dark themes, Tkinter production pages and the embedded
+  Falcon downloader. No camera or video-export end-to-end validation is claimed.
+
+
+Qt rendering and navigation corrections
+---------------------------------------
+- The top-right workspace action now uses the same label, secondary-button style,
+  external-link icon and icon sizing as the dashboard's "Open existing workspace"
+  buttons. Its icon uses the theme accent colour, so it remains visible on both
+  Light and Dark surfaces.
+- The About page now selects XbotGO_About_Logo_Light.png in Light mode and the
+  original dark logo in Dark mode. The logo switches immediately when the theme
+  changes.
+- Removed the blanket QWidget background fill. QMainWindow paints the application
+  surface; generic child widgets are transparent unless they explicitly define a
+  card, sidebar, button, input or status surface. This prevents QLabel backgrounds
+  from covering the card underneath.
+- Qt pages are now registered by their page names and navigation selects the
+  registered widget directly. This removes reliance on manually synchronised
+  QStackedWidget indices when PAGES order and page construction order differ.
+- Added tests/test_qt_interface_regressions.py for page registration/navigation,
+  workspace-button consistency, sidebar branding and widget background styling.
+
+These are presentation/navigation corrections only. Camera, marker, FFmpeg,
+NVENC and video-export behaviour remain unchanged. Windows visual validation is
+still required.
+
+
+Application canvas theme correction
+-----------------------------------
+- The Light-mode workspace canvas now explicitly paints the intended pale grey
+  window colour (#eef2f7) behind page headings, content and cards.
+- The Dark-mode workspace canvas now explicitly paints the intended navy
+  background (#111827), rather than allowing an unpainted/transparent native
+  surface to appear black.
+- Named and registered the application root, content wrapper, page stack,
+  scroll areas, scroll viewports and individual page surfaces.
+- Applied the active theme background to each surface via both widget palette
+  and explicit Qt stylesheet selectors. Child labels and layout widgets remain
+  transparent so card surfaces show through correctly.
+- Added regression coverage for Light and Dark surface colours and selectors.
+
+No changes to production workflow, camera, marker, FFmpeg or NVENC behaviour.
+
+
+Sidebar branding refinement
+---------------------------
+- Replaced the plain XbotGO text in the top-left brand block with the exact
+  white-and-cyan XbotGO wordmark extracted from the approved Logo A artwork.
+- Kept the existing small square app mark and the FOOTBALL MATCH / PRODUCTION
+  SUITE / VERSION labels unchanged.
+- Moved the same complete dark About-page logo artwork to the bottom of the
+  permanently navy sidebar. It is displayed at 210 x 165 pixels in a centred
+  212 x 166 pixel footer area, with its transparent surround allowing it to
+  blend into the sidebar.
+- Removed the large logo from the About content page. The three About information
+  cards now follow the product description directly and use the recovered space.
+- Added regression tests verifying the wordmark and footer logo assets load and
+  that the About page no longer contains the large logo.
+- The sidebar is navy in both themes, so the full logo remains legible without
+  an opaque black tile or a separate Light-mode logo treatment.
+
+No changes to camera, marker, FFmpeg, NVENC or video-production behaviour.

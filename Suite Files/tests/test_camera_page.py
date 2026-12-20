@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
+
+from xbotgo.infrastructure.config_manager import ConfigManager
+from xbotgo.infrastructure.logging_manager import LoggingManager
+from xbotgo.services.camera_service import CameraService
+from xbotgo.core.models import Recording
+from xbotgo.ui.main_window import SuiteWindow
+from xbotgo.ui.pages.camera_download import CameraDownloadPage
+from xbotgo.workers.task_manager import TaskManager
+
+from test_camera_service import FakeFalconEngine
+
+
+class CameraDownloadPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_camera_page_is_native_and_has_expected_controls(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            formatter = logger.logger.handlers[0].formatter
+            self.assertIn("%(levelname)-8s", formatter._fmt)
+            self.assertIn("%(name)-24s", formatter._fmt)
+            tasks = TaskManager()
+            camera = CameraService(config.path, engine=FakeFalconEngine())
+            window = SuiteWindow(
+                config,
+                logger,
+                root,
+                camera_service=camera,
+                task_manager=tasks,
+            )
+            try:
+                page = window.findChild(CameraDownloadPage)
+                self.assertIsNotNone(page)
+                window.show()
+                window.navigate("Camera Download")
+                self.app.processEvents()
+                self.assertEqual(len(window.nav_buttons), 8)
+                self.assertTrue(page.search_button.isEnabled())
+                self.assertFalse(page.stop_button.isEnabled())
+                self.assertIn("Camera Download", window.page_widgets)
+                self.assertFalse(hasattr(window, "open_legacy_workspace"))
+                self.assertEqual(page.resume_button.text(), "Resume Selected")
+                self.assertFalse(page.resume_button.isEnabled())
+                expected_table_height = 36 + (6 * 34) + 4
+                self.assertEqual(page.recording_table.minimumHeight(), expected_table_height)
+                self.assertEqual(page.recording_table.maximumHeight(), expected_table_height)
+                self.assertEqual(
+                    window.page_widgets["Camera Download"].verticalScrollBarPolicy(),
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+                )
+                self.assertEqual(
+                    page.recording_table.verticalScrollBarPolicy(),
+                    Qt.ScrollBarPolicy.ScrollBarAsNeeded,
+                )
+                browse_button = page.browse_button
+                self.assertEqual(page.search_button.property("compactCameraButton"), True)
+                self.assertEqual(page.open_folder_button.property("compactCameraButton"), True)
+                self.assertTrue(all(button.property("compactCameraButton") for button in page.camera_buttons))
+                self.assertTrue(all(button.height() == browse_button.height() for button in page.camera_buttons))
+                self.assertIn('QPushButton#primaryButton[compactCameraButton="true"]', window.styleSheet())
+                self.assertIn('QPushButton#secondaryButton[compactCameraButton="true"]', window.styleSheet())
+                self.assertIn("font-size: 10pt", window.styleSheet())
+                self.assertEqual(
+                    page.power_hint.text(),
+                    "Connect the Falcon to a power source before switching it on so it can connect to your local Wi-Fi network.",
+                )
+                self.assertEqual(
+                    page.recording_table.horizontalHeader().sectionResizeMode(2),
+                    page.recording_table.horizontalHeader().ResizeMode.Stretch,
+                )
+                self.assertEqual(
+                    page.recording_table.horizontalHeader().sectionResizeMode(5),
+                    page.recording_table.horizontalHeader().ResizeMode.Stretch,
+                )
+                self.assertEqual(page.recording_table.objectName(), "recordingTable")
+                self.assertEqual(window.log_refresh_timer.interval(), 1000)
+                window.navigate("Logs")
+                self.assertTrue(window.log_refresh_timer.isActive())
+                window.navigate("Camera Download")
+                self.assertFalse(window.log_refresh_timer.isActive())
+
+                # Editing Camera Download preferences saves them immediately.
+                destination = root / "Raw Files"
+                destination.mkdir()
+                page.destination_edit.setText(str(destination))
+                page.days_spin.setValue(14)
+                page.ip_edit.setText("192.168.1.238")
+                page.ip_edit.editingFinished.emit()
+                saved = config.section("download_gui")
+                self.assertEqual(saved["days"], 14)
+                self.assertEqual(saved["ip"], "192.168.1.238")
+                self.assertEqual(Path(saved["dest"]), destination)
+                self.assertEqual(page.settings_status_label.text(), "Settings saved")
+
+                # Resume becomes available only when a selected row has a
+                # non-empty partial video or sidecar file.
+                recording = Recording(
+                    filename="VID_20261216_101112_01_01.mp4",
+                    day="20261216",
+                    sidecar_files=("VID_20261216_101112_01_01.mark",),
+                )
+                page._recordings = [recording]
+                page._populate_recordings()
+                partial = destination / f"{recording.filename}.part"
+                partial.write_bytes(b"partial")
+                page.recording_table.selectRow(0)
+                self.assertTrue(page.resume_button.isEnabled())
+                self.assertEqual(
+                    page.recording_table.item(0, 6).textAlignment(),
+                    int(Qt.AlignmentFlag.AlignCenter),
+                )
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(2000)
+                logger.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

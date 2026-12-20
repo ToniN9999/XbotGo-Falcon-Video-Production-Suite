@@ -54,9 +54,9 @@ DATA_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "football
 DEFAULT_DATA_SUFFIXES = [".cover", ".mark", ".track", ".vdata", "_common_debug_file.tar.gz"]
 
 
-def load_data_config():
+def load_data_config(config_path=None):
     try:
-        with open(DATA_CONFIG, encoding="utf-8") as f:
+        with open(config_path or DATA_CONFIG, encoding="utf-8") as f:
             cfg = json.load(f)
         download_cfg = cfg.get("download", {}) if isinstance(cfg, dict) else {}
         suffixes = download_cfg.get("data_suffixes", DEFAULT_DATA_SUFFIXES)
@@ -68,9 +68,9 @@ def load_data_config():
         return DEFAULT_DATA_SUFFIXES, True
 
 
-def discover_recording_data(ip, day, stem):
+def discover_recording_data(ip, day, stem, config_path=None):
     # Use an exposed directory index when available; otherwise probe configured suffixes.
-    suffixes, try_listing = load_data_config()
+    suffixes, try_listing = load_data_config(config_path)
     found = set()
     if try_listing:
         status, _, body = request(ip, "GET", f"/{day}/.data/")
@@ -467,7 +467,7 @@ def _print_scan(day, fraction):
     print("\r  " + T("cli_scanning", day=day, pct=int(fraction * 100)), end="\n" if fraction >= 1 else "", flush=True)
 
 
-def _metadata_for_records(ip, day, records):
+def _metadata_for_records(ip, day, records, config_path=None):
     """Fetch recording metadata for a set of discovered recording stems."""
     videos = []
     for rec in sorted(set(records)):
@@ -482,7 +482,7 @@ def _metadata_for_records(ip, day, records):
                 meta = {}
             raw_name = meta.get("file_name") if isinstance(meta, dict) else None
             safe_name = raw_name if isinstance(raw_name, str) and VIDEO_NAME.fullmatch(raw_name) else name + ".mp4"
-            data_files = discover_recording_data(ip, day, safe_name[:-4])
+            data_files = discover_recording_data(ip, day, safe_name[:-4], config_path=config_path)
             video = sanitize({
                 "day": day,
                 "file": raw_name,
@@ -522,7 +522,7 @@ def _valid_recording_metadata(body, day, rec):
     return True
 
 
-def scan_day(ip, day, progress=_print_scan, cancel=None, method_callback=None, diagnostic_callback=None):
+def scan_day(ip, day, progress=_print_scan, cancel=None, method_callback=None, diagnostic_callback=None, config_path=None):
     """Discover recordings while validating HTTP 200 metadata responses.
 
     A generic nginx fallback page can return HTTP 200 for a missing .vdata
@@ -581,8 +581,46 @@ def scan_day(ip, day, progress=_print_scan, cancel=None, method_callback=None, d
             counters["valid"] += 1
         return rec
 
-    with ThreadPoolExecutor(SCAN_WORKERS) as ex:
-        records = [r for r in ex.map(probe, range(86400)) if r]
+    # Keep only a small bounded number of probes queued. The previous
+    # executor.map implementation eagerly queued all 86,400 seconds, which
+    # made Stop appear unresponsive while the queue drained.
+    pool = ThreadPoolExecutor(max_workers=SCAN_WORKERS)
+    pending = set()
+    next_second = 0
+    records = []
+    completed_count = 0
+    queue_limit = SCAN_WORKERS * 4
+    try:
+        while next_second < min(86400, queue_limit):
+            pending.add(pool.submit(probe, next_second))
+            next_second += 1
+
+        while pending:
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            completed, pending = wait(
+                pending, timeout=0.2, return_when=FIRST_COMPLETED
+            )
+            for future in completed:
+                if cancel is not None and cancel.is_set():
+                    raise Cancelled()
+                record = future.result()
+                if record:
+                    records.append(record)
+                completed_count += 1
+                if completed_count % 2000 == 0:
+                    progress(day, completed_count / 86400)
+                if next_second < 86400:
+                    pending.add(pool.submit(probe, next_second))
+                    next_second += 1
+    except Exception:
+        for future in pending:
+            future.cancel()
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)
+
     if cancel is not None and cancel.is_set():
         raise Cancelled()
     progress(day, 1.0)
@@ -598,7 +636,7 @@ def scan_day(ip, day, progress=_print_scan, cancel=None, method_callback=None, d
             f"Safety limit reached: more than {MAX_VIDEOS_PER_DAY} valid Falcon recording metadata files "
             f"were identified for {day}. The scan was stopped to avoid an incorrect result."
         )
-    result = _metadata_for_records(ip, day, records)
+    result = _metadata_for_records(ip, day, records, config_path=config_path)
     return result
 
 

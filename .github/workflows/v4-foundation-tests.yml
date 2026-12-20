@@ -1,0 +1,44 @@
+name: V5 Windows tests
+
+on:
+  push:
+    branches:
+      - v4-development
+      - v5-release
+      - v5-development
+      - main
+  pull_request:
+    branches:
+      - v4-development
+      - v5-release
+      - v5-development
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: v5-windows-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-tests:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Suite Files
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Suite Files/requirements.txt
+      - name: Install application dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Compile Python files
+        run: python -m compileall -q xbotgo main.py tests
+      - name: Run unit and Qt smoke tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -v

@@ -1,13 +1,16 @@
-# XbotGo Falcon Video Production Suite
+# XbotGO Football Match Production Suite
 
-**V3.0.3 maintenance candidate** (based on the V3.0.0 release on `main`). This branch contains targeted workflow fixes and is awaiting Windows validation; it does not replace the V3.0.0 baseline until approved.  
-Windows-first Python/Tkinter application for downloading XbotGo Falcon recordings over Wi-Fi, generating marker-based highlights, combining clips, and exporting full-match videos.
+**V4.1.7 PySide6 interface preview** on the continuous `release/v4-preview` branch. V3.0.3 on `main` remains the stable production baseline.
 
-> This is an independent community project. It is not an official XbotGo product and is not affiliated with or endorsed by XbotGo.
+The Qt interface is a transitional shell, not yet a full replacement for Tkinter. V4.1.7 uses one shared Lucide SVG icon source across the PySide6 interface, the legacy Tkinter production workspace, and the embedded Falcon downloader. Navigation, dashboard cards, page headings, settings tabs, action buttons and relevant status labels use consistent 24px/2px-outline icon artwork. The legacy Tkinter application remains the temporary production interface. Icons are rendered from the shared `lucide_icons.py` module; Qt displays SVG directly and Tkinter uses PNG renderings when PySide6 is installed, with controls remaining functional when icon rendering is unavailable. Production workflows have not yet been integrated directly into Qt. The icon refresh does not change camera discovery, downloads, marker handling, clip generation, Combined Highlights, Full Match export, FFmpeg commands, or NVENC selection.
+
+Install the optional Qt dependency from `Suite Files` with `python -m pip install -r requirements-qt.txt`. The launcher uses Qt when available and falls back to the existing Tkinter entry point when it is not.
+
+**Migration status:** Qt shell refinements committed; direct Qt workflow integration and end-to-end Windows validation remain outstanding. Do not remove the Tkinter application or treat the Qt shell as feature-complete.
 
 ## What it does
 
-- **Camera Download** — find an XbotGo Falcon on the same local Wi-Fi network and download recordings and available sidecar data to a match folder.
+- **Camera Download** — find the validated XbotGo Falcon on the same local Wi-Fi network and download recordings and available sidecar data to a match folder.
 - **Highlight Generation** — read Falcon `.mark` events, validate event timing against `.track` data, preview the planned clip windows, and create individual MP4 clips.
 - **Combined highlights** — join the prepared clips with configurable intro/outro videos, transitions, source audio or background music, and create a thumbnail.
 - **Full Match** — export the full recording with optional intro, animated squad-list segment and outro. Supports Original Quality and YouTube Optimised modes.
@@ -137,3 +140,11 @@ The downloader reports completed network probes to a dedicated discovery progres
 ## V3.0.3 startup fix
 
 Corrected the indentation of the Highlight Generation and Full Match filename-preview calls. This resolves the startup `IndentationError` reported in V3.0.2. Compile and Windows GUI validation are still required.
+
+
+## V4.0.2 preview
+
+This preview is based on V3.0.3. It carries forward the V3.0.3 session-only match selections, independent Highlight and Full Match output names, retained preferences, camera download completion choices, workflow progress reset and startup fix. It adds sidebar-only navigation and Light/Dark appearance settings. Windows GUI and end-to-end production validation are required before release.
+
+
+**Sidebar branding:** the Qt sidebar uses `XbotGO_Wordmark.png` beside the existing square app mark and places the existing complete `XbotGO_About_Logo.png` artwork at the bottom of the navy sidebar. The About page no longer embeds the large logo, leaving its three information cards directly below the page description. These are presentation-only changes.

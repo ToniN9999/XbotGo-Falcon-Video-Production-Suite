@@ -1,4 +1,140 @@
+## V5.0.0 — Native Qt release baseline
+
+- Promote the accepted native Qt V4.7.1 application as the V5.0.0 stable release baseline.
+- Update application version metadata, VERSION.txt and the Windows launcher together.
+- Correct the user-facing documentation for the native Qt application, including clean Windows installation, PySide6 setup, the pinned FFmpeg installer, first-run setup, production workflows and troubleshooting.
+- Enable the Windows compile, unit and Qt smoke-test workflow on V5 release and development branches.
+- No intentional production-engine, export-quality, encoding or workflow behaviour changes from the accepted V4.7.1 baseline.
+
+Validation: inherited V4.7.1 Windows CI run 50377134726 passed all 144 tests on the baseline commit. A fresh V5.0.0 CI run and clean Windows installation/GUI acceptance are required before declaring this release complete.
+
+## V4.7.1 — Thumbnail Frame Picker workflow refinement
+
+- Remove the redundant Load Video button. Browse loads a selected MP4 automatically; users can also paste or edit a path and press Enter to load it.
+- Persist the last-used Thumbnail Frame Picker time globally in the application configuration. New installations retain the 1.1-second default; a shorter recording clamps the active selection without overwriting the saved preference.
+- Improve the JPG success dialog with a wider, clearer layout showing the filename and selected frame time without wrapping a long absolute path into narrow lines.
+- Preserve full output-path details in the page status and application Logs.
+- No changes to Full Match, Combined Highlights, FFmpeg export pipelines or encoding settings.
+
+Validation: Pending Windows CI and target-PC acceptance testing.
+
+## V4.7.0 — Native Thumbnail Frame Picker and regression corrections
+
+- Add a dedicated native Qt Thumbnail Frame Picker page to the V4 navigation.
+- Reuse the shared FFmpeg/FFprobe resolver and TaskManager for background probing, preview extraction, JPG generation, progress and cancellation.
+- Preserve the legacy workflow: default frame time 1.1 seconds, precise millisecond entry, slider selection, 900×506 fit-to-preview and full-resolution JPG output beside the source MP4.
+- Use unique temporary preview files and an atomic temporary JPG before replacing the destination, avoiding fixed-name collisions and incomplete output files.
+- Prompt before replacing an existing JPG and validate source duration, frame time and extracted output.
+- Correct Combined Highlights phase ETA handling so a sub-stage estimate is not incorrectly reported as a complete-workflow ETA.
+- Correct the Full Match settings-change status to explicitly instruct the user to validate the source again before generating.
+- Constrain the Highlight Generation Match Name field to the intended 240px maximum width.
+- Update the Full Match page regression test to reflect the V4.6.4 design: source validation is automatic when generation starts; the removed standalone Validate Source button must not reappear.
+- Add initial service and Qt navigation tests for Thumbnail Frame Picker.
+- Preserve the Full Match and Combined Highlights export engines, encoding options and output quality settings.
+
+Validation: Windows CI passed. Python compilation succeeded and all 144 unit and Qt smoke tests passed on Windows Server 2025 with Python 3.12.10 and PySide6 6.12.1.
+
 # Release history
+
+## V4.6.6 — Home/Away selection lock correction
+
+- Correct the Home/Away selection lock introduced in V4.6.5. Full Match now explicitly disables both venue buttons when a generation task starts, and its venue-selection handler rejects changes while a task is active and restores the current selection.
+- Highlight Generation now restores the actual selected Home/Away toggle state when a venue-change handler is triggered during an active task.
+- No export pipeline, encoding, quality, ETA or layout behaviour is changed by this correction.
+- Automated CI and a real Falcon export remain to be verified for this release.
+
+## V4.6.5 — Progress estimates and venue selection
+
+- Correct Full Match overall remaining-time reporting to use the active export stage estimate. The overall ETA no longer extrapolates from the workflow percentage while the single export stage is running.
+- Prevent Combined Highlights overall remaining time from being shorter than the active stage's remaining time when both estimates are available.
+- Lock Home/Away venue selection while Full Match generation or any Highlight Generation task is active; restore selection when the task finishes, fails or is cancelled. Venue handlers also reject active-task clicks and restore the actual selected toggle state.
+- Rename **Create Combined Highlights** to **Generate Combined Highlights** and update the stop/resume guidance.
+- Clarify that Full Match source/profile validation is performed automatically when generation starts.
+- Preserve the existing video encoding/export pipeline and quality settings.
+
+## V4.6.4 — Full Match workflow and Windows process polish
+
+- Fold source/profile validation into **Generate Full Match**. The source and selected Home/Away profile are validated immediately before export in the same cancellable task; the separate Validate Source action is removed.
+- Suppress Windows console windows for FFmpeg/FFprobe child processes while preserving captured output, cancellation and non-Windows behavior.
+- Keep button icons visible in their normal accent colour when the button is disabled.
+- Widen the Full Match completion dialog and distinguish measured **Export time** from the finished **Video duration**.
+- Preserve the existing Full Match encoding pipeline, codec selection, bitrate, preset, CRF, hardware acceleration/fallback and muxing behavior. No quality or export-speed settings are changed.
+
+## V4.6.2 — Separate Full Match Intro and compact Destination layout
+
+- Restore separate Home and Away **Full Match Intro** selectors in Settings → Full Match.
+- Keep **Highlight Intro** separate in Settings → General. Keep the Home/Away Squad Intro and Outro in General and share those assets with Full Match.
+- Build the Full Match segment list in this exact order: Full Match Intro → Squad Intro → source recording → Outro. The existing Full Match export engine receives the Full Match Intro as its first intro segment, not the Highlight Intro.
+- Increase configuration to schema 4. Restore existing per-venue Full Match Intro paths directly from schema-1/schema-2 settings. For schema-3 V4.6.1 settings, recover the original Full Match Intro paths from the automatic `.pre-v3-*.bak` file when available, and reverse the Highlight Intro overwrite where the backup confirms the old General value was blank.
+- Reduce Source Recording and Destination card height on both Highlight Generation and Full Match, using compact V4.6.0-style spacing to avoid unnecessary vertical scrolling.
+- Move the Match Name label to the left of a shorter input in both Destination cards.
+- Align Video, Thumbnail and Folder preview values in a shared three-column grid so their colons line up vertically.
+- Extend tests for schema-4 migration and backup recovery, separate Full Match Intro storage, export graphics order, compact top-card heights and aligned Destination layouts.
+- Windows CI passed: Python compilation and all 138 unit/Qt smoke tests.
+
+## V4.6.1 — Shared match destinations and Full Match settings refinement
+
+- Remove the duplicate Home/Away graphics editors from the Full Match Settings tab. Full Match now uses the same Highlight Intro, Squad Intro and Outro paths configured on General.
+- Migrate existing V4.6 Full Match graphics into General profiles only where the corresponding General field is blank; General values take precedence. Remove the duplicate Full Match graphics profile and obsolete saved output path from configuration schema 3.
+- Add one shared Match Name field to Highlight Generation and Full Match Generation. Changes on either page update the other page and persist to `workflow.match_name`.
+- Generate Combined Highlights as `Highlights - {Match Name}.mp4` and Full Match as `Full Match - {Match Name}.mp4`, with a matching JPG thumbnail for each.
+- Put output files in the match folder, including when the selected source lives in its `Raw Files` subfolder. Sanitise invalid Windows filename characters and use the source stem as the default match name when no name has been entered.
+- Add paired Source Recording and Destination cards to Highlight Generation, with the same 60/40 width split as Planned Clips and Video Preview and matched top-card heights. Use the same paired card layout on Full Match.
+- Rename the Full Match source action to **Validate Source** and add an explanatory tooltip and source-card description. The action probes/validates the source and configured options; it does not start video generation or modify the input.
+- Style Settings tabs light blue in Dark mode and white in Light mode.
+- Standardise larger page/section/card headings to Title Case.
+- Keep the Full Match export engine and independent task/service architecture unchanged; extend regression tests for shared naming, config migration, shared graphics, cross-page name synchronisation and paired layouts.
+- Windows CI passed: Python compilation and all 136 unit/Qt smoke tests.
+
+## V4.6.0 — Native Full Match Generation
+
+- Add a native Full Match Generation page using the existing V4 Highlight Generation card, button, icon, spacing, colour and progress styling.
+- Add a Full Match service that validates the Falcon MP4, probes source/graphics profiles, validates Home/Away intro and outro assets, checks audio/music selection and returns a prepared export configuration.
+- Reuse the established `falcon_full_match_export.py` engine for Original Quality stream-copy output and YouTube Optimised H.264 output, including hardware encoder checks/fallback, output verification and JPG thumbnail creation.
+- Add independent background preflight and export tasks using the shared TaskManager, progress reporting, cancellation and Logs.
+- Add a Full Match tab to Production Settings with per-venue Full Match Intro, Squad Intro and Outro paths, export quality, H.264 bitrate, graphics preset/CRF, audio mode, background music and thumbnail time.
+- Share the Match Workflow Home/Away selection with the Full Match page.
+- Invalidate source preflight whenever the user changes venue or saves updated production settings, preventing export with a stale graphics or quality profile.
+- Add independent service tests with synthetic media fixtures and a fake export engine, plus Qt page, settings persistence and main-window integration tests.
+- Windows CI passed: Python compilation and all 128 unit/Qt smoke tests. Tests use synthetic media fixtures; actual Falcon HEVC/NVENC export must still be tested on the target PC.
+
+## V4.5.8 — Match master cyan hue and saturation
+
+- Improve the V4.5.7 branding pass after visual review showed that hue-only normalisation did not make the cyan accents look sufficiently consistent.
+- Extract both median hue and median saturation from the GO lettering of the bottom full logo.
+- Apply the master hue and saturation to visible cyan/teal accents throughout all eight PNG/ICO branding assets.
+- Preserve each selected pixel's brightness/value and alpha so gradients, glow, highlights, shadows and transparency remain.
+- Exclude low-value navy shadows and non-cyan artwork from the transformation.
+- Keep branding normalisation in the asset-preparation workflow; no runtime recolouring is introduced.
+- Extend tests to verify matching master saturation as well as hue, while preserving per-pixel brightness, alpha and untouched non-cyan pixels.
+- Windows CI passed: Python compilation and all 117 unit/Qt smoke tests.
+
+## V4.5.7 — Unified cyan across all branding artwork
+
+- Use the GO lettering in `XbotGO_About_Logo.png` as the master XbotGO cyan hue (measured from the source artwork at 180.71° HSV).
+- Apply that same hue to visible cyan/teal accent pixels throughout the top wordmark, full logo, light-background logo, horizontal sidebar logo and all application-icon PNG/ICO variants.
+- Exclude low-value navy/near-black shadows to avoid recolouring dark glow noise.
+- Normalise the artwork files themselves in `assets/branding`; the application loads the finished files directly and performs no runtime logo recolouring.
+- Preserve each selected pixel's saturation, brightness/value and alpha so gradients, glows, highlights, shadows and transparent edges remain.
+- Windows CI passed: 117 Python compilation, unit and Qt smoke tests.
+- Add a reproducible Pillow-based branding preparation tool, a dedicated workflow that commits the generated asset files to `v4-development`, and unit tests for the hue transform and preservation of image shading/alpha.
+
+## V4.5.6 — Restore original branding artwork
+
+- Removed the broad cyan-pixel replacement introduced in V4.5.5. It altered cyan details throughout the ball, camera and swoosh artwork instead of only the GO lettering.
+- Restored direct loading of the original `XbotGO_Wordmark.png` and `XbotGO_About_Logo.png` assets without pixel recolouring, preserving all original colours, gradients, shading and transparency.
+- Replaced the colour-filter unit test with a regression test proving that branding assets are loaded without changing their original pixel colours.
+- The V4.5.5 preview preferences, planned-clip preflight, Mini Player and progress timing changes are retained unchanged.
+
+## V4.5.5 — Branding and Combined Highlights workflow polish
+
+- Apply one exact XbotGO cyan RGB colour to the cyan pixels in both the top wordmark and bottom sidebar logo. Original logo files remain unchanged; transparency is retained.
+- Always show both Elapsed and Remaining fields beside the top/current-stage and lower/overall progress bars, including before work has started.
+- Smooth final-render ETA using recent progress-rate samples. During the final Combined Export stage, the overall remaining estimate is set from the final render's remaining time rather than the earlier 72/28 phase weighting.
+- Reset the top/current-stage progress row when Combined Export begins.
+- Add an asynchronous Combined Highlights preflight that loads and validates markers, creates the clip plan and populates the planned-clips table before generating missing clips or starting export.
+- Pass the prepared marker review and clip plan into the export workflow so marker loading and planning are not repeated.
+- Add tests for exact logo colour matching, initial timer labels, preflight plan generation/reuse and smoothed final-render ETA.
 
 **V3.0.0 is the current release on `main`.** The `v3` branch is retained for ongoing numbered V3 revisions; v2.4.8 is now the historical baseline.
 
@@ -144,7 +280,52 @@ Earlier v2 entries below describe the stable v2 development history.
 - Standardise page headings and persist the rescan preference.
 - No changes to the export engines.
 
-# Changelog index
+# Changelog
+
+## V4.5.4 — Preview preferences, logo colour and independent ETAs
+
+- Persist Always Play Full Screen and Mini Player Pop Out in a dedicated `preview` configuration section and restore the selected mode when Highlight Generation opens. The options remain mutually exclusive.
+- Normalize cyan pixels in the displayed top wordmark and bottom sidebar logo to the same XbotGO brand hue/saturation while retaining per-pixel brightness and shading.
+- Separate current-stage remaining time from overall-workflow remaining time in the task progress model.
+- Show current clip/export stage ETA beside the top progress bar and complete-workflow ETA beside the lower progress bar.
+- Calculate complete-workflow ETA from weighted overall progress and total task elapsed time, while current-stage ETA uses current clip elapsed/progress or the active export-phase elapsed/progress.
+- Add isolated tests for preview preference persistence, shared logo colour normalisation and independent stage/overall ETA calculations.
+
+## V4.5.3 — Mini Player, timing and workflow layout refinements
+
+- Make the right-hand Match Workflow migration column use the same compact vertical spacing and top alignment as the left column.
+- Apply the active Light/Dark application background palette to the Mini Player window.
+- Keep selected-clip playback bounded by its planned start/end when using Mini Player. The player stops at the clip end but retains the full-recording timeline and absolute source time; manually seeking switches to unrestricted source review for marker editing.
+- Calculate Combined Export remaining time using progress and elapsed time from the active export phase, instead of extrapolating from the total workflow time spent on clip generation.
+- Record the updated user-reported Falcon download throughput reference of approximately 45–60 MB/s after XbotGo's recent speed improvements; this is not a guaranteed application throughput.
+- Add regression coverage for both migration columns, Mini Player theme and clip boundary behaviour, and phase-specific Combined Export ETA.
+
+## V4.5.2 — Highlight workflow reliability and mini-player
+
+- Correct the launcher version and start the native Qt application with `pythonw.exe` when available, avoiding a PowerShell console window for normal GUI launches.
+- Route Qt native multimedia/FFmpeg diagnostics through the Qt message handler into the application Logs rather than the launching console.
+- Restore automatic planned-clip population after Load / Validate Markers completes.
+- Allow Create Combined Highlights to be used without pre-generated clips: reload and validate markers, calculate the expected clip plan, generate missing clips, verify the complete manifest-backed set, then export in one cancellable background task.
+- Reset the current-clip elapsed timer for each new clip while retaining continuous overall elapsed time.
+- Add an optional Mini Player Pop Out with play/pause, full-recording timeline and time display, mute and volume controls. It shares the existing media player so the marker editor can remain accessible.
+- Remove the redundant Combined profile label and make fullscreen and mini-player modes mutually exclusive.
+- Tighten Match Workflow milestone spacing and align Highlights Settings path rows and value controls. Rename the settings cards to Individual Clips and Combined Export.
+- Move Full Match Intro paths into the Full Match configuration section, remove duplicate legacy graphics keys and migrate existing schema-1 settings to schema 2 with a backup on save.
+- Add regression tests for configuration migration and automatic clip completion when all clips are missing, partially present or already complete.
+
+## V4.5.1 — Highlight Generation and Settings refinement
+
+- Fix Combined Highlights completion dialog line breaks and readable output formatting.
+- Automatically start playback when Play Selected Clip is pressed; support optional fullscreen playback.
+- Standardise multi-word button labels to Title Case.
+- Add Home/Away selection directly to Highlight Generation.
+- Reorganise Match Workflow migration milestones into two compact columns.
+- Replace the scrolling Settings page with General and Highlights tabs.
+- Add separate Home/Away Highlight Intro and Full Match Intro profile fields, retaining Outro profiles.
+- Align Intro and Outro profile controls consistently.
+- Redirect Python stdout/stderr into the application log so unexpected worker or library output appears in the Logs page rather than PowerShell; FFmpeg/FFprobe child-process streams remain captured by the export workers.
+
+ index
 
 - `CHANGELOG_v3.0.0.txt` — first numbered V3 release, including Match Workflow and settings navigation.
 - `CHANGELOG_v2.4.0.txt` — major UI and application-folder reorganisation.

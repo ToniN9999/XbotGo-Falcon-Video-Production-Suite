@@ -1,0 +1,21 @@
+# V4.4.3
+
+## Highlight Generation layout refinement
+- Reduced the planned clips table from ten to eight visible rows.
+- Kept additional planned clips scrollable inside the table.
+- Disabled page-level vertical scrolling again so the full Highlight Generation workspace fits at the tested desktop size.
+- Tightened only the gap between the Output folder label and its path field.
+
+## Retained from V4.4.2
+- Shared action and Browse button sizing.
+- Automatic clip-setting persistence with a short debounce and a saved-status indicator.
+- GUI clip-generation messages routed through the application log rather than the PowerShell console.
+- FFmpeg child processes started without a separate Windows console window.
+
+## Tests
+- Tests the eight-row table height and page-scroll policy.
+- Tests the reduced Output folder label/path spacing.
+- Retains tests for autosave, shared action-button sizing, and console/log routing.
+
+## Version
+- Updated package, VERSION.txt, Windows launcher, startup log and Highlight Generation milestone to V4.4.3.

@@ -1,0 +1,11 @@
+Football Match Production Suite V4.1.0 — PySide6 interface preview
+
+- Added a modern PySide6 desktop shell with a navy icon-led sidebar and dashboard cards.
+- Added sidebar navigation for Match Workflow, Camera Download, Highlight Generation, Full Match Generation, Thumbnail Frame Picker, Settings, Logs and Info & Help.
+- Added Light/Dark appearance selection, saved through the existing suite configuration.
+- Added recent production log viewing.
+- Updated the Windows launcher to start the Qt shell when PySide6 is installed and otherwise retain the existing Tkinter application.
+- Production action buttons intentionally hand off to the existing Tkinter application. Camera downloads, marker editing, clip generation, Combined Highlights, Full Match export and their FFmpeg/NVENC behaviour remain in the existing application.
+
+Known limitation:
+This is an initial Qt shell preview, not full feature parity. Production controls have not yet been migrated into Qt. No Windows runtime or end-to-end video workflow validation has been performed in this development environment.
