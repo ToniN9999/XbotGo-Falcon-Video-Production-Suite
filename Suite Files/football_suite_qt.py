@@ -13,6 +13,7 @@ from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor, QPalette
 from PySide6.QtSvg import QSvgRenderer
 from lucide_icons import LUCIDE_ICONS, icon_svg
 from xbotgo import __version__
+from match_workflow import MatchWorkflowPage, MatchWorkflowSettingsCard, normalise_workflow_preferences
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
@@ -325,48 +326,14 @@ class SuiteWindow(QMainWindow):
         layout.addWidget(card)
 
     def _build_pages(self):
-        # Dashboard
+        # Guided Match Workflow foundation
         layout = self._scroll_page("Match Workflow")
-        self._section_title(layout, "Start production", "Your match production tools in one place.")
-        cards = QHBoxLayout()
-        cards.setSpacing(14)
-        for title, desc, glyph in [
-            ("Camera Download", "Connect to an XbotGo camera and import recordings and sidecar files.", "download"),
-            ("Highlight Generation", "Review markers and generate individual highlight clips.", "scissors"),
-            ("Full Match Generation", "Export the complete match with the configured profile.", "file-video"),
-        ]:
-            card = Card(title, desc, glyph)
-            button = QPushButton("Open existing workspace")
-            button.setObjectName("secondaryButton")
-            button.setIcon(self._navigation_icon("external-link"))
-            button.setIconSize(QSize(17, 17))
-            button.clicked.connect(self.open_legacy_workspace)
-            card.layout().addWidget(button)
-            cards.addWidget(card, 1)
-        layout.addLayout(cards)
-        self._section_title(layout, "Match workflow", "Follow the existing production sequence without changing how exports are made.")
-        flow = QHBoxLayout()
-        flow.setSpacing(12)
-        for icon_name, title, desc in [
-            ("video", "Recording & markers", "Select footage and review marker data."),
-            ("film", "Combined highlights", "Generate clips and assemble the highlight reel."),
-            ("file-video", "Full match", "Optionally render the complete recording."),
-        ]:
-            card = Card(title, desc, icon_name)
-            flow.addWidget(card, 1)
-        layout.addLayout(flow)
-        note = QFrame()
-        note.setObjectName("noticeCard")
-        note_layout = QVBoxLayout(note)
-        note_layout.setContentsMargins(18, 14, 18, 14)
-        note_title = QLabel("Production engine compatibility")
-        note_title.setObjectName("cardTitle")
-        note_body = QLabel("The Qt interface is being migrated onto the established production engine. Until each workflow is integrated, use the single existing production workspace. Falcon is the current validation camera; Cameleon compatibility is unverified.")
-        note_body.setObjectName("muted")
-        note_body.setWordWrap(True)
-        note_layout.addWidget(note_title)
-        note_layout.addWidget(note_body)
-        layout.addWidget(note)
+        self._section_title(
+            layout, "Guided match production",
+            "Work through the match stages in order. Existing standalone production pages remain available."
+        )
+        self.match_workflow_page = MatchWorkflowPage()
+        layout.addWidget(self.match_workflow_page)
         layout.addStretch(1)
 
         # Individual pages
@@ -420,10 +387,19 @@ class SuiteWindow(QMainWindow):
         combo.currentTextChanged.connect(self.set_theme)
         theme_card.layout().addWidget(combo)
         settings.addWidget(theme_card)
-        config_card = Card("Production settings", "All existing camera, highlight, Combined Highlights and Full Match settings remain managed by the established production application.", "settings")
-        config_button = QPushButton("Open production settings")
+        workflow_settings = MatchWorkflowSettingsCard(
+            normalise_workflow_preferences(self.config),
+            self._save_match_workflow_preferences,
+        )
+        settings.addWidget(workflow_settings)
+        config_card = Card(
+            "Existing production settings",
+            "Camera, Highlight Generation, Combined Highlights and Full Match export settings remain in the established production workspace while their Qt pages are integrated.",
+            "settings",
+        )
+        config_button = QPushButton("Open existing workspace")
         config_button.setObjectName("secondaryButton")
-        config_button.setIcon(self._navigation_icon("settings"))
+        config_button.setIcon(self._navigation_icon("external-link"))
         config_button.setIconSize(QSize(17, 17))
         config_button.clicked.connect(self.open_legacy_workspace)
         config_card.layout().addWidget(config_button)
@@ -447,6 +423,18 @@ class SuiteWindow(QMainWindow):
         log_card.layout().addWidget(refresh)
         logs.addWidget(log_card)
         logs.addStretch(1)
+
+    def _save_match_workflow_preferences(self, values):
+        current = self.config.get("match_workflow", {})
+        current = current if isinstance(current, dict) else {}
+        merged = dict(self.config)
+        merged["match_workflow"] = {**current, **values}
+        try:
+            write_config(merged)
+            self.config = merged
+            self.status_label.setText("Match Workflow preferences saved")
+        except OSError as exc:
+            QMessageBox.warning(self, "Settings not saved", str(exc))
 
     def _read_log_tail(self):
         try:
