@@ -1,169 +1,162 @@
-# Installation on Windows
+# V5.0.0 – Installation on Windows
 
-This guide installs the **V3.0.0 release** from the `main` branch. The `v3` branch is retained for subsequent numbered revisions. V3.0.0 includes the Match Workflow tab and retains the same Python/Tkinter and FFmpeg runtime requirements. The hardware-acceleration notes below describe historical tests on the target PC. The project uses Python's standard library and Tkinter; there are no third-party Python packages to install. FFmpeg is a separate multimedia dependency.
+This guide explains how to install and start the native Qt V5.0.0 XbotGO Football Match Production Suite on a new Windows PC. Follow the steps in order. You do not need Git or a development environment if you use the ZIP download.
 
-## 1. Download the project
+## 1. System requirements
 
-Choose one:
+- Windows 10 or Windows 11, 64-bit.
+- Python 3.10 or later.
+- Internet access to download application dependencies and the FFmpeg runtime.
+- A writable installation folder, such as C:\Apps\XbotGO Football Match Production Suite. Avoid protected locations such as Program Files because the application stores its local configuration beside the launcher.
+- Sufficient disk space for camera recordings and video exports. 4K recordings and temporary export files can require substantial free space.
+- For camera downloads, the PC and XbotGo Falcon must be connected to the same trusted local network.
 
-- On GitHub, select **Code → Download ZIP**, then extract the ZIP to a normal writable folder, for example `C:\Apps\XbotGo-Falcon-Video-Production-Suite`.
-- Or clone the repository with Git:
+NVIDIA GPU acceleration is optional. The application has a software encoding path when a compatible hardware-encoding route is unavailable.
 
-```powershell
-git clone https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite.git
-```
+## 2. Download and extract the application
 
-Do not install the application inside a protected Windows directory such as `C:\Program Files` unless you understand the write-permission implications; the suite writes its local configuration beside the launcher and logs inside `Suite Files\logs`. During camera discovery, keep the PC and Falcon on the same local network and disconnect a VPN that interferes with local subnet access.
+1. Open https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite.
+2. Select Code → Download ZIP.
+3. Extract the ZIP to a normal writable folder, for example C:\Apps\XbotGO Football Match Production Suite.
+4. Open the extracted folder. It should contain Football Match Production Suite.bat, README.md and the Suite Files folder.
 
-## 2. Install Python and Tkinter
+Do not run the application from inside the ZIP preview.
 
-1. Download a current Windows Python installer from [Python.org](https://www.python.org/downloads/windows/).
-2. Install Python 3.9 or newer. Use the standard Windows installer and enable **Add Python to PATH** (wording varies by installer).
-3. Ensure Tcl/Tk and IDLE are included so that `tkinter` is available. This is normally included with the standard Windows installer.
-4. Open a new PowerShell window and verify:
+## 3. Install Python
 
-```powershell
-python --version
-python -m tkinter
-```
+1. Download Python for Windows from https://www.python.org/downloads/windows/.
+2. Install Python 3.10 or later.
+3. Enable Add Python to PATH in the installer.
+4. Complete the installation.
+5. Open a new PowerShell window and run:
 
-The first command should report Python 3.9 or newer. The second should open a small Tk window. Close that test window.
+   ~~~powershell
+   python --version
+   ~~~
 
-If `python` is not recognised, rerun the Python installer and enable PATH integration, or use the Python launcher (`py -3`) from a terminal. The supplied batch launcher currently expects the `python` command.
+6. Confirm that the reported version is 3.10 or later.
 
-## 3. Install the required FFmpeg runtime
+If Windows cannot find python, rerun the Python installer and enable PATH integration. Close and reopen PowerShell after changing PATH.
 
-**FFmpeg is required for the suite to work.** The application uses:
+## 4. Install the application dependency
 
-- `ffmpeg.exe` for video/audio processing;
-- `ffprobe.exe` for media metadata, clip validation and export verification;
-- `ffplay.exe` for the in-app clip playback preview.
+The V5 application uses PySide6 for its native Qt interface.
 
-The Full Match exporter prefers the local build at `Suite Files\tools\ffmpeg\bin`; the other modules resolve the executables through `PATH`. The supplied `Football Match Production Suite.bat` adds `Suite Files\tools\ffmpeg\bin` to `PATH` automatically when that directory exists.
+Open PowerShell in the extracted project folder. Install the dependency:
 
-### Recommended installation (automated)
+~~~powershell
+python -m pip install -r ".\Suite Files\requirements.txt"
+~~~
+
+Confirm that PySide6 imports:
+
+~~~powershell
+python -c "import PySide6; print(PySide6.__version__)"
+~~~
+
+If this fails, check that the correct Python installation is on PATH and repeat the installation command. Use the same interpreter for both commands.
+
+## 5. Install FFmpeg, FFprobe and FFplay
+
+FFmpeg is required for media probing, video processing, export and preview playback.
 
 1. Open PowerShell in the extracted project folder.
 2. Run:
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"
-```
+   ~~~powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"
+   ~~~
 
-3. Confirm the installer reports `FFmpeg installed successfully`.
-4. Close and reopen the application.
+3. Allow the script to download and install the pinned Windows build.
+4. Confirm the installer reports successful completion.
 
-The installer downloads the 188 MiB Windows static build validated in the historical Full Match and Combined Highlights NVENC tests on the GTX 1050 Ti. This pinned build exposes the NVENC API 13.0 and is preferred by the Full Match exporter when installed in `Suite Files\tools\ffmpeg\bin`. It verifies the SHA-256 checksum before extraction, installs the complete `bin` contents and copies the vendor-supplied `LICENSE.txt` beside the installed binaries. It does not require administrator rights when the project is in a writable folder. An existing local FFmpeg folder is backed up before replacement.
+The installer places the complete FFmpeg bin directory under Suite Files\tools\ffmpeg\bin. It installs ffmpeg.exe, ffprobe.exe, ffplay.exe, any companion DLL files and the vendor-supplied licence file. It verifies the archive SHA-256 before extraction. Do not copy only the executable files from a build that includes DLLs.
 
-Pinned build:
+The pinned build and checksum are documented in [tools/README.md](../tools/README.md). FFmpeg is a separate third-party project; its licence terms apply to the downloaded binaries.
 
-```text
-ffmpeg version n8.1.3-1004-g8524289d26-20261128
-SHA-256 0e0d8bf362390c7cb997979d8826131abc9b6f98bb7cf4ae579db417fa074139
-```
+### Verify the FFmpeg tools
 
-Upstream source release: [FFmpeg-Builds Auto-Build 2026-11-28](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-11-28-13-45).
+In PowerShell, run:
 
-### Manual installation (alternative)
+~~~powershell
+$ffmpeg = Join-Path $PWD "Suite Files\tools\ffmpeg\bin"
+& "$ffmpeg\ffmpeg.exe" -hide_banner -version
+& "$ffmpeg\ffprobe.exe" -hide_banner -version
+& "$ffmpeg\ffplay.exe" -hide_banner -version
+~~~
 
-Download the same asset from the upstream release above, extract it, and copy the complete `bin` directory into this layout:
+All three commands should display version information. If a command fails, rerun the installer and check that the files exist in the folder above.
 
-```text
-XbotGo-Falcon-Video-Production-Suite\
-  Suite Files\
-    tools\
-      ffmpeg\
-        bin\
-          ffmpeg.exe
-          ffprobe.exe
-          ffplay.exe
-          (any DLL files supplied beside the executables)
-        LICENSE.txt
-```
+## 6. Launch the application
 
-Do not copy only the `.exe` files from a shared build; keep any DLLs that the build ships beside them. Retain the `LICENSE.txt` supplied in the archive. FFmpeg is a separate third-party project; see [`tools/README.md`](../tools/README.md), [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), and [FFmpeg's licensing page](https://ffmpeg.org/legal.html).
+Double-click Football Match Production Suite.bat.
 
-Historical Full Match and Combined Highlights hardware tests used the pinned build above, which loaded NVENC API 13.0. A different FFmpeg build may work, but it must be checked on the target PC before relying on GPU acceleration. For example, a newer FFmpeg build that requires NVENC API 13.1 will fall back to CPU encoding when the installed driver exposes API 13.0. When Full Match logs show an FFmpeg executable under a WinGet or other system directory, run `Install-FFmpeg.ps1` from the package and restart the suite; the Full Match exporter will then prefer the tested local build.
+The launcher checks that the application entry point, Python and PySide6 are available. It adds the local FFmpeg directory to the process PATH and starts the Qt application with pythonw.exe when available.
 
-### Verify FFmpeg
+The application version should display V5.0.0. If the launcher reports that PySide6 is missing, repeat Step 4 using the same Python interpreter that the launcher finds.
 
-Open PowerShell in the application folder after placing the tools in `Suite Files\tools\ffmpeg\bin`. The launcher adds that folder to PATH, but PowerShell does not inherit changes made by the batch file, so use this explicit temporary PATH for these checks:
+## 7. First launch and configuration
 
-```powershell
-$env:Path = "$PWD\Suite Files\tools\ffmpeg\bin;$env:Path"
-ffmpeg -hide_banner -version
-ffprobe -hide_banner -version
-ffplay -hide_banner -version
-```
+On first launch, the application creates football_suite_config.json beside the batch launcher. This file stores preferences and paths specific to this PC. It is intentionally excluded from the repository.
 
-Check NVIDIA capability in the selected build:
+1. Open Settings.
+2. In General, configure the Home and Away Highlight Intro, Full Match Intro, Squad Intro and Outro video paths as required.
+3. In Highlights, check individual clip timing, track validation, output folder, Combined Export, transition, audio/music and thumbnail settings.
+4. In Full Match, check the output mode, bitrate, audio options and thumbnail settings.
+5. Open Camera Download and choose a recording destination. Set a preferred Falcon IP only if you know the camera's current address; leave it blank for automatic discovery.
+6. Confirm that the output drive has enough free space.
 
-```powershell
-ffmpeg -hide_banner -hwaccels | findstr /i cuda
-ffmpeg -hide_banner -encoders | findstr /i h264_nvenc
-ffmpeg -hide_banner -filters | findstr /i hwdownload
-```
+Settings are saved automatically. See the [Configuration Reference](CONFIGURATION.md).
 
-For the tested NVDEC/NVENC route, the build must expose CUDA hardware acceleration, the `h264_nvenc` encoder, and the `hwdownload` filter. Actual availability also depends on the NVIDIA GPU and installed driver.
+## 8. Connect the XbotGo Falcon
 
-If you install FFmpeg somewhere else instead of `Suite Files\tools\ffmpeg\bin`, add its `bin` folder to the Windows user `PATH`, then sign out/restart terminals and the app so they inherit the updated path.
+1. Power on the Falcon and connect it to a charger for long downloads.
+2. Use the XbotGo mobile app and camera network settings to connect the Falcon to the same trusted Wi-Fi/LAN as the PC.
+3. Ensure the PC is connected to that network, not a guest network that blocks device-to-device traffic.
+4. Temporarily disconnect a VPN if it changes local network routing or prevents local discovery.
+5. Open Camera Download and select Search recordings.
+6. If discovery fails and you know the camera's current IP address, enter it in Preferred Falcon IP and search again.
 
-## 4. Start the application
+Do not expose the camera's local download interface to the public internet or use port forwarding.
 
-Double-click:
+## 9. Make a first test
 
-```text
-Football Match Production Suite.bat
-```
+Use a short recording before processing a full match.
 
-The title bar should show **Football Match Production Suite v3.0.0**.
+1. In Camera Download, search for recordings on the camera.
+2. Select a short recording and download it. The MP4 and its Falcon sidecar data are needed for marker-based highlights.
+3. Open Highlight Generation and select the downloaded original Falcon MP4.
+4. Load and validate its marker/track data. Inspect the planned clip list.
+5. Preview a planned clip.
+6. Generate one or more individual clips and confirm they play.
+7. If desired, create a Combined Highlights export.
+8. Only after the short test succeeds, process a full match.
 
-You can also start it from PowerShell in the project folder:
+For detailed page instructions, see the [User Guide](USER_GUIDE.md).
 
-```powershell
-$env:Path = "$PWD\Suite Files\tools\ffmpeg\bin;$env:Path"
-& "$PWD\Football Match Production Suite.bat"
-```
+## 10. Upgrade an existing installation
 
-## 5. First-run setup
+1. Finish or cancel active tasks and close the application.
+2. Back up football_suite_config.json.
+3. Back up important graphics, music, recordings and exports.
+4. Extract the new application files over the existing installation, or use a separate folder for a side-by-side test.
+5. Do not overwrite the local configuration, downloaded FFmpeg folder, recordings, sidecars, graphics, music or output files.
+6. Start the new launcher and verify the version shown in the application.
+7. Check configured paths before starting an export.
 
-1. Open **Camera Download**.
-2. Set the recording destination to a folder with sufficient free space.
-3. Enter a match folder name, for example `U10 vs Example FC`.
-4. Open **Settings** and choose the intro/outro videos, music and output quality you want.
-5. Save the settings. The suite creates `football_suite_config.json` beside the top-level launcher on first launch.
+Keep the configuration file beside the launcher for the installation that uses it. Do not copy a PC-specific config file into the public repository.
 
-The project repository and source package deliberately do not contain a real user's config file. A fresh installation creates a local settings file in the main folder on first launch and starts with in-code defaults.
+## 11. What the repository does not contain
 
-## 6. NVIDIA hardware acceleration setup
+The source repository does not include personal football_suite_config.json files, Falcon recordings or marker/track sidecars, user-specific graphics or music, exports, runtime logs or FFmpeg executable binaries. The supplied installer downloads FFmpeg separately.
 
-The historical hardware-acceleration tests used the following target PC and pinned FFmpeg build:
+## 12. Installation checklist
 
-- NVIDIA GeForce GTX 1050 Ti;
-- NVIDIA driver shown as `32.0.15.8157` on the test PC;
-- FFmpeg build shown above, with NVENC API 13.0;
-- HEVC source recording at 3840×2160 and 30 fps.
-
-The full-match source command uses CUDA hardware decoding (`-hwaccel cuda -hwaccel_output_format cuda`), downloads frames as NV12 (`hwdownload,format=nv12`), and encodes H.264 through `h264_nvenc`. This is not a zero-copy path: frames are transferred from GPU memory to system memory before NVENC encoding. That explicit transfer was the route validated on the GTX 1050 Ti after direct CUDA-frame negotiation failed in the tested FFmpeg build.
-
-To confirm hardware decoding/encoding during a Full Match export, open Windows Task Manager → Performance → GPU and select the **Video Decode** and **Video Encode** graphs. Both should show activity during the main Falcon recording stage. The Logs tab should show a stage named similar to `NVDEC + NVENC (hwdownload/NV12): Falcon match recording`.
-
-## 7. Upgrade an existing installation
-
-1. Finish or cancel any active export and close the application.
-2. Back up `football_suite_config.json` to another folder.
-3. Extract the new source files over the existing application folder, allowing the application code files to be replaced.
-4. **Do not overwrite your `football_suite_config.json`, `Suite Files\tools\ffmpeg` folder, recordings, sidecars, outputs or music/graphic assets.**
-5. Start the application and check the title bar shows the intended version.
-6. Check the settings tab and verify your paths and preferences before running a production export.
-
-Keep a dated copy of every working config backup. Configuration is per installation and can contain absolute paths to assets on that PC.
-
-## 8. What is not included in this repository
-
-- FFmpeg executable binaries and DLLs (the installer downloads the pinned build when required);
-- Falcon recordings and sidecar files;
-- personalised `football_suite_config.json`;
-- match-specific graphics, music, thumbnails, exports or logs.
-
-This keeps the repository small, avoids publishing private media or machine-specific paths, and keeps third-party binary licensing separate while still providing a repeatable FFmpeg installation path.
+- [ ] ZIP extracted to a writable folder.
+- [ ] Python 3.10+ installed and available as python.
+- [ ] PySide6 installed from Suite Files/requirements.txt.
+- [ ] FFmpeg, FFprobe and FFplay installed and verified.
+- [ ] Launcher starts and reports V5.0.0.
+- [ ] Settings paths checked.
+- [ ] Falcon and PC connected to the same trusted network.
+- [ ] Short test recording downloaded and processed successfully.
