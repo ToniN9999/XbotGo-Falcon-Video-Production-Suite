@@ -1,120 +1,135 @@
-# Troubleshooting
+# V5.0.0 – Troubleshooting
 
-## The application does not open
+Use the application Logs page first. It contains application and background-task diagnostics. The persistent log is normally stored at Suite Files\logs\football_suite.log. Remove personal paths, usernames, match names and network details before sharing logs publicly.
 
-- Confirm Python 3.9+ is installed: `python --version`.
-- Confirm Tkinter is available: `python -m tkinter`.
-- Run `Football Match Production Suite.bat` from the extracted application folder.
-- If the batch file says Python was not found, repair the Python installation and enable PATH integration.
-- Run from a folder where the current Windows user has write access.
+## Application does not start
 
-## FFmpeg or FFprobe not found
+1. Confirm that you extracted the ZIP; do not run from inside the ZIP preview.
+2. Confirm that Football Match Production Suite.bat and Suite Files\main.py exist.
+3. Open PowerShell and run:
 
-- Confirm `tools\ffmpeg\bin\ffmpeg.exe` and `ffprobe.exe` exist, or that the FFmpeg `bin` folder is in Windows `PATH`.
-- Open a new PowerShell window and run `ffmpeg -version` and `ffprobe -version`.
-- Use the supplied `.bat` launcher so the local bundled `tools\ffmpeg\bin` folder is placed first in PATH.
-- Keep all DLLs supplied beside the FFmpeg executables.
+   ~~~powershell
+   python --version
+   python -c "import PySide6; print(PySide6.__version__)"
+   ~~~
+
+4. Python must be version 3.10 or later and PySide6 must import successfully.
+5. If PySide6 is missing, open PowerShell in the application folder and run:
+
+   ~~~powershell
+   python -m pip install -r ".\Suite Files\requirements.txt"
+   ~~~
+
+6. If the launcher cannot find Python, repair the Python installation and enable Add Python to PATH. Open a new terminal after changing PATH.
+7. Install the application in a folder where the current Windows user can write the configuration file and logs.
+
+## FFmpeg, FFprobe or FFplay not found
+
+- Run the supplied installer from the project root:
+
+  ~~~powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"
+  ~~~
+
+- Check that ffmpeg.exe, ffprobe.exe and ffplay.exe exist under Suite Files\tools\ffmpeg\bin.
+- Keep any DLL files supplied beside the executables.
+- Check the Logs page for the exact executable path selected by the application.
+- Do not copy only the EXE files from a shared FFmpeg build.
 
 ## Falcon camera not found
 
-- Confirm the Falcon is powered on and has joined the same private Wi-Fi/LAN as the PC. It is not enough for the phone and camera to be paired if the camera has not joined the home network.
-- Wait briefly after powering on the camera for it to connect to Wi-Fi.
-- Check that the PC is not on a guest network or VLAN that blocks device-to-device traffic; disable wireless client isolation for the trusted network if appropriate.
-- Use the optional camera IP field only when automatic discovery cannot find the device and you know its current local IP.
-- Do not port-forward the camera or connect it to public Wi-Fi.
+- Confirm the Falcon is powered on and connected to the same trusted Wi-Fi/LAN as the PC.
+- The phone being paired with the camera does not by itself prove that the camera has joined the PC's network.
+- Avoid guest Wi-Fi, VLANs or wireless client isolation that prevent devices communicating with one another.
+- Temporarily disconnect a VPN if it changes Windows routing or hides the local Wi-Fi subnet.
+- Leave Preferred Falcon IP blank for automatic discovery. If you know the current camera address, enter it and search again.
+- Do not port-forward the camera or expose its local download interface to the public internet.
 
-## Falcon found, but no recordings are listed
+## Falcon is found but no recordings are listed
 
-- Open the Logs tab or `Suite Files\logs\football_suite.log` and find the latest `Camera Download` search.
-- Check the `Local IPv4 networks to scan` line. On Windows v2.4.1 and later enumerates IPv4 adapters as well as hostname/default-route addresses; confirm the subnet used by the PC's Wi-Fi adapter is included.
-- If a Falcon IP is reported, check the `Date-folder check` HTTP results. Existing day folders are recognised by HTTP 200 or 403. HTTP 404 means that date folder was not present at the tested address. Request failures or unexpected status codes are now surfaced as errors rather than being reported as an ordinary empty recording list.
-- If the camera IP is known, enter it in Settings → Camera Download and search again. The manually configured address is tested independently from the recording-date check.
-- Enable **Rescan all recording days** to bypass previously cached metadata results. The setting is now saved between launches.
-- Confirm the Falcon's clock/date is correct and that it has recordings on the dates being searched.
+- Check that the camera contains recordings within the selected search period.
+- Confirm the camera's date/time is correct.
+- Enable Rescan all recordings to request a fresh scan.
+- Open Logs and inspect the latest Camera Download search for Falcon validation, date-folder and request errors.
+- Confirm that the selected destination is writable and has sufficient free space.
 
-If the search still fails, use Logs → Select all and share the lines beginning `Camera Download:`. Remove any private paths or identifying network details before sharing them publicly.
+## Download fails or stops
 
-## No marker-based highlights / sidecar error
+- Check that the Falcon remains powered and connected to Wi-Fi.
+- Check the PC's network connection and available destination disk space.
+- Use the downloader's Resume action when it is enabled for the selected recording.
+- Do not rename or move partially downloaded files while a transfer is active.
+- Review the relevant task details in Logs before retrying.
 
-- Select the original Falcon MP4, not a previously exported MP4.
-- Check for the matching `.mark` and `.track` files in the expected `.data` sidecar folder.
-- Keep the MP4 filename and sidecar filename relationship intact.
-- If the track file is required, the application will stop when it is missing or when marker timing cannot be matched within the configured tolerance. Do not simply increase the tolerance without investigating the sidecar format.
-- Try **Preview planned highlights** before generating clips.
+## Marker or track data is missing
 
-## NVENC unavailable / Full Match falls back
+- Select the original Falcon MP4, not an exported or re-encoded copy.
+- Keep the MP4 and its matching Falcon sidecar files in the expected folder structure.
+- Confirm that the .mark and .track files for the recording were downloaded.
+- Check Logs for marker parsing and track matching diagnostics.
+- If track validation is required in Settings, the application stops when required tracking data is missing or cannot be matched within the configured tolerance. Do not increase the tolerance without understanding the mismatch.
 
-- Confirm your NVIDIA driver is installed and the GPU supports the requested codec/acceleration combination.
-- Check the FFmpeg build exposes the required features:
+## Preview does not play
 
-```powershell
-ffmpeg -hide_banner -hwaccels | findstr /i cuda
-ffmpeg -hide_banner -encoders | findstr /i h264_nvenc
-ffmpeg -hide_banner -filters | findstr /i hwdownload
-```
+- Confirm FFplay and FFprobe are installed under the local FFmpeg folder.
+- Try a different point in the recording and check whether the original MP4 plays in another media player.
+- Close other applications that may be holding the recording open.
+- Check Logs for the preview command and any media decoding error.
 
-- Inspect the Logs tab for the FFmpeg version, smoke-test result and fallback message.
-- A build can show FFmpeg version output yet lack a compatible NVENC encoder or CUDA hardware support. Replacing FFmpeg may help, but validate it with a short recording first.
-- **Known GTX 1050 Ti mismatch:** if the log says `Required: 13.1 Found: 13.0`, the system FFmpeg is newer than the NVENC API supported by the installed driver. Do not try to force NVENC or update the driver beyond its supported branch. Run `powershell -NoProfile -ExecutionPolicy Bypass -File ".\Suite Files\Install-FFmpeg.ps1"`, restart the suite, and check that Logs identifies `Suite Files\tools\ffmpeg\bin\ffmpeg.exe` as the selected executable.
-- The release keeps a software fallback so an export can still complete when GPU acceleration is unavailable. The Logs tab now marks this fallback as a **WARNING**; it does not mean GPU encoding or decoding was used.
-- During the main Full Match stage, inspect Task Manager → Performance → GPU → Video Decode and Video Encode. A sustained rise in both graphs is the expected signature for the tested NVDEC/NVENC pipeline.
+## Combined Highlights fails
 
-## `auto_scale` / CUDA format negotiation errors
+- Confirm individual clips were generated successfully and exist in the configured Highlights Clips output folder.
+- Check the selected Home/Away profile and corresponding Highlight Intro, Squad Intro and Outro paths.
+- Confirm that optional music files exist and can be read.
+- Check that the destination drive has sufficient free space and that the output MP4 is not open in another application.
+- Review the Combined Highlights task error in Logs before retrying.
 
-The known-good v2.3.13 pipeline does not send CUDA frames straight into NVENC. It uses:
+## Full Match fails or uses CPU fallback
 
-```text
--hwaccel cuda -hwaccel_output_format cuda
--vf hwdownload,format=nv12
--c:v h264_nvenc -pix_fmt nv12
-```
+- Confirm the selected source MP4 and all required graphics are available.
+- Check the Home/Away Full Match Intro, shared Squad Intro and Outro paths.
+- Check Logs for the selected FFmpeg executable, hardware preflight and fallback reason.
+- NVIDIA acceleration requires a compatible GPU, driver and FFmpeg build. If the hardware test fails, the application may use its software encoding fallback.
+- To inspect the pinned FFmpeg capabilities, run:
 
-The explicit `hwdownload,format=nv12` step is intentional. Do not remove it or replace it with a direct CUDA-frame handoff unless the alternative is tested against the target FFmpeg build and GPU.
+  ~~~powershell
+  $ffmpeg = Join-Path $PWD "Suite Files\tools\ffmpeg\bin"
+  & "$ffmpeg\ffmpeg.exe" -hide_banner -hwaccels
+  & "$ffmpeg\ffmpeg.exe" -hide_banner -encoders | findstr /i h264_nvenc
+  ~~~
 
-## Full Match takes a long time near the end
+- Do not force an unsupported NVENC route. A software fallback is preferable to an export that fails or produces an invalid file.
 
-- The final output retains `+faststart` to place the MP4 index at the beginning of the file. FFmpeg performs additional finalisation work; GPU utilisation can drop while disk I/O continues.
-- v2.3.13 combines segment joining and the final Fast Start output into a single stream-copy command for `audio_mode=none`, avoiding the separate intermediate join followed by another remux.
-- Do not remove Fast Start for the production YouTube export. It is a deliberate compatibility requirement for this project.
-- Check whether the final `.partial.mp4` or output file is still growing and whether FFmpeg remains active before deciding that the export is hung.
+## Export appears stuck near completion
 
-## Combined highlights fails
+- Check whether FFmpeg is still running and whether the output or temporary file is growing.
+- MP4 finalisation and Fast Start processing can involve substantial disk I/O after the main video-render stage.
+- Inspect the current task and Logs before cancelling. Do not delete active temporary files while the exporter is running.
 
-- Generate individual clips first; the combined exporter expects MP4s under the match's `Highlights Clips` folder.
-- Check intro/outro and music paths in Settings.
-- Check the selected video/match name and ensure the output is not locked by a media player.
-- If a previous run is incomplete, inspect the Logs tab before deleting temporary files.
+## Settings appear to have reset
 
-## Output duration or segments fail verification
+- Confirm that you launched the intended extracted copy of the application.
+- Find football_suite_config.json beside that copy's launcher.
+- Close the application before restoring a backup.
+- Restore the most recent known-good backup and restart the suite.
+- Do not share a personalised configuration file publicly; it can contain local file paths.
 
-- Keep the original Falcon MP4 unmodified.
-- Check that every graphic and the source recording can be probed by FFprobe.
-- Do not manually re-encode individual source segments to different resolutions or frame rates.
-- Provide the log section containing `Prepared segment`, `FFmpeg command`, and the verification error. Remove private paths or match names before sharing publicly.
+## Where to find diagnostic information
 
-## Configuration appears to have reset
-
-- Close the app.
-- Find `football_suite_config.json` beside the application that was actually launched.
-- Restore your last known-good backup.
-- Check that you are not starting a different extracted copy of the suite.
-- Never upload a personalised config file to a public repository.
+- Application version: About page and application logs.
+- Application log: Suite Files\logs\football_suite.log.
+- Configuration: football_suite_config.json beside the launcher.
+- FFmpeg runtime: Suite Files\tools\ffmpeg\bin.
+- Test the FFmpeg executables directly using the commands in the installation guide.
 
 ## What to include in a bug report
 
-- App version from the title bar and application log;
-- FFmpeg version and relevant capability checks;
-- Windows version and GPU/driver details if hardware acceleration is involved;
-- the relevant log excerpt and the exact action that produced the issue;
-- a description of whether the MP4 plays and its FFprobe metadata.
+1. Application version.
+2. Windows version.
+3. Exact page and action that failed.
+4. Exact error message.
+5. Relevant Logs excerpt.
+6. FFmpeg version and GPU/driver details if export acceleration is involved.
+7. Whether the source MP4 plays normally.
 
-Before sharing logs, remove personal paths, usernames, music paths and match names.
-
-
-## Falcon is not discovered
-
-- Confirm that the Falcon is powered on and connected to the same Wi-Fi/LAN as the PC.
-- Temporarily disconnect work or consumer VPN software while discovering the camera; a VPN can change Windows routing or hide the local Wi-Fi subnet.
-- In Logs, inspect the `Local IPv4 networks to scan` line. The subnet containing the Falcon must be included.
-- If the camera's DHCP address has changed, the downloader validates its saved IP before use and should continue with network discovery when it is stale. You can also enter the current camera IP under Settings → Camera Download.
-- A device answering HTTP or nginx is not sufficient to identify a Falcon. The discovery check validates the Falcon SD-card metadata resource before accepting a device.
+Remove personal paths, usernames, match names and identifying network information before posting logs.
