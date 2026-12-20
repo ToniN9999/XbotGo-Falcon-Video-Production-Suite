@@ -1,19 +1,22 @@
-name: V4 foundation tests
+name: V5 Windows tests
 
 on:
   push:
     branches:
       - v4-development
-      - feature/v4.2.0-foundation
-      - development/v4-architecture
+      - v5-release
+      - v5-development
+      - main
   pull_request:
     branches:
-      - development/v4-architecture
-      - release/v4-preview
+      - v4-development
+      - v5-release
+      - v5-development
+      - main
   workflow_dispatch:
 
 concurrency:
-  group: v4-foundation-${{ github.ref }}
+  group: v5-windows-tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
