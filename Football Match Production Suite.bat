@@ -1,10 +1,10 @@
 @echo off
-rem XbotGO V4.7.1 launcher: start the native Qt application.
+rem XbotGO V5.0.0 launcher: start the native Qt application.
 setlocal
 set "APP_DIR=%~dp0Suite Files"
 
 if not exist "%APP_DIR%\main.py" (
-  echo The native V4 application entry point is missing:
+  echo The native V5 application entry point is missing:
   echo %APP_DIR%\main.py
   pause
   exit /b 1
@@ -25,7 +25,7 @@ if errorlevel 1 (
 pushd "%APP_DIR%"
 python -c "import PySide6" >nul 2>nul
 if errorlevel 1 (
-  echo PySide6 is required by the native V4 application.
+  echo PySide6 is required by the native Qt application.
   echo Install it from the suite root with:
   echo python -m pip install -r requirements.txt
   popd
