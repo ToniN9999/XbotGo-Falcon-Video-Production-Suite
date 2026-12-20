@@ -1,3 +1,13 @@
+## V5.0.0 — Native Qt release baseline
+
+- Promote the accepted native Qt V4.7.1 application as the V5.0.0 stable release baseline.
+- Update application version metadata, VERSION.txt and the Windows launcher together.
+- Correct the user-facing documentation for the native Qt application, including clean Windows installation, PySide6 setup, the pinned FFmpeg installer, first-run setup, production workflows and troubleshooting.
+- Enable the Windows compile, unit and Qt smoke-test workflow on V5 release and development branches.
+- No intentional production-engine, export-quality, encoding or workflow behaviour changes from the accepted V4.7.1 baseline.
+
+Validation: inherited V4.7.1 Windows CI run 50377134726 passed all 144 tests on the baseline commit. A fresh V5.0.0 CI run and clean Windows installation/GUI acceptance are required before declaring this release complete.
+
 ## V4.7.1 — Thumbnail Frame Picker workflow refinement
 
 - Remove the redundant Load Video button. Browse loads a selected MP4 automatically; users can also paste or edit a path and press Enter to load it.
