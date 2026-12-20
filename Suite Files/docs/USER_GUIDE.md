@@ -1,6 +1,6 @@
-# V5.0.0 – User Guide
+# User Guide
 
-This guide describes the native Qt application. The production pages can be used independently; the redesigned configurable Match Workflow is planned for V5.1.0.
+This guide describes the current native Qt application. Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain available as standalone pages.
 
 ## Before using the suite
 
@@ -29,8 +29,8 @@ Keep the MP4 and its Falcon sidecars together. Do not rename or remove the .mark
 2. Select the original Falcon MP4 from the match's Raw Files folder.
 3. Load/validate the marker and tracking data using the page's available marker-loading action.
 4. Inspect the Planned Clips list. Check the proposed start/end times and confirm that the events you want are present.
-5. Use the video preview to inspect the source and planned clip. The page supports preview playback and clip selection.
-6. If marker editing is required, use the marker editor. Edits are stored as a separate per-recording overlay; the original Falcon .mark file is not modified. Save the edits and reload/refresh the planned clip list as prompted by the interface.
+5. Use the video preview to inspect the source and planned clip.
+6. If marker editing is required, use the marker editor. Edits are stored as a separate per-recording overlay; the original Falcon .mark file is not modified.
 7. Select the Home or Away profile for the match.
 8. Select Generate Clips to create individual clips. Review task progress and Logs if a clip fails.
 9. Use the configured output folder to inspect generated clips.
@@ -57,12 +57,11 @@ If the exporter reports missing or invalid clips, return to the clip list and ge
 2. Select the original Falcon MP4.
 3. Select Home or Away to choose the appropriate Full Match Intro profile.
 4. Confirm the destination and match name shown by the page.
-5. Check Settings → General for the correct Full Match Intro, Squad Intro and Outro paths for the selected venue.
-6. Check Settings → Full Match for export mode, bitrate, audio options and thumbnail capture time.
-7. Start Full Match generation and monitor the task progress.
-8. Inspect the final MP4 and thumbnail after completion.
+5. Check Settings → Full Match for export mode, bitrate, audio options and thumbnail capture time.
+6. Start Full Match generation and monitor task progress.
+7. Inspect the final MP4 and thumbnail after completion.
 
-The required graphics and source order is Full Match Intro → Squad Intro → source recording → Outro. The Full Match Intro is separate from the Highlight Intro. The Squad Intro and Outro are shared with the General Home/Away profiles.
+The required graphics and source order is **Full Match Intro → Squad Intro → source recording → Outro**. The Full Match Intro is separate from the Highlight Intro.
 
 ## 5. Thumbnail Frame Picker
 
@@ -82,11 +81,10 @@ Settings are split into General, Highlights and Full Match.
 
 Configure Home and Away assets:
 - Highlight Intro.
-- Full Match Intro.
 - Squad Intro.
 - Outro.
 
-The Full Match Intro is a separate asset from the Highlight Intro. Squad Intro and Outro are used by both Combined Highlights and Full Match.
+The Full Match Intro is configured separately under Full Match. Squad Intro and Outro are shared where required by the production profiles.
 
 ### Highlights
 
@@ -105,6 +103,7 @@ Configure:
 ### Full Match
 
 Configure:
+- Home/Away Full Match Intro paths.
 - Full Match export mode.
 - Target H.264 bitrate and graphics encoding settings.
 - Audio mode and optional background music.
@@ -112,13 +111,32 @@ Configure:
 
 Settings are saved automatically. The exact stored configuration keys are documented in [CONFIGURATION.md](CONFIGURATION.md).
 
-## 7. Logs and task controls
+## 7. V5.1.0 Match Workflow (in development)
+
+V5.1.0 is introducing a guided workflow that coordinates the existing standalone pages and production services. Until the feature is implemented and released, use the standalone pages described above.
+
+The agreed workflow design has a stage list on the left and a detailed stage panel on the right. Its planned stages are:
+
+1. Match setup: identify the match and select Home/Away.
+2. Camera recording: connect to the Falcon and either automatically select the latest recording stored on the camera or let the user choose from all available camera recordings.
+3. Download and validation: download the MP4 and required Falcon sidecar data, then validate the source and marker/track information.
+4. Highlight preparation: generate directly from markers or review the proposed highlights before generation.
+5. Combined Highlights: offer the user the choice to create the combined export.
+6. Full Match: either start automatically after the Highlights stage or leave it as a manual action, according to its independent setting.
+
+Two highlight-review layouts are planned:
+- **Individual review:** preview one proposed highlight at a time, then accept, delete or adjust it.
+- **List review:** see the proposed highlights together, with per-clip preview and accept/delete/adjust controls.
+
+The review layout is an independent setting. Camera selection, highlight creation mode, Combined Highlights behaviour and Full Match behaviour are also independent settings. Combined Highlights remains a deliberate user-controlled action in the agreed default design. Exact stage transitions, validation messages and control placement will be confirmed through hands-on testing.
+
+## 8. Logs and task controls
 
 Use Logs to inspect application messages, background-task progress and errors. Active operations expose their own progress and Stop controls. Cancellation stops the active task; completed downloads/clips and previously completed outputs are retained where the production operation supports safe retention.
 
-When reporting a problem, include the application version, the exact action, the error text and the relevant log excerpt. Remove private file paths, usernames, match names and network details before sharing logs publicly.
+When reporting a problem, include the application version, exact page/action, error text and relevant log excerpt. Remove private file paths, usernames, match names and network details before sharing logs publicly.
 
-## 8. Output and configuration locations
+## 9. Output and configuration locations
 
 - Local preferences: football_suite_config.json beside the launcher.
 - Persistent log: Suite Files/logs/football_suite.log.
