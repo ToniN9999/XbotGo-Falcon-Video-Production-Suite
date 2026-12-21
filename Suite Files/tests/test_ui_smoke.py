@@ -48,12 +48,13 @@ class QtShellSmokeTests(unittest.TestCase):
             window, _config, logging_manager = self._create_window(root)
             try:
                 workflow = window.page_widgets["Match Workflow"]
-                labels = [label.text() for label in workflow.findChildren(QLabel)]
+                stage_labels = [button.text() for button in window.workflow_stage_buttons.values()]
+                self.assertEqual(len(stage_labels), 6)
                 for stage in (
                     "Match Setup", "Camera Recording", "Download & Validate",
                     "Highlight Preparation", "Combined Highlights", "Full Match",
                 ):
-                    self.assertIn(stage, labels)
+                    self.assertTrue(any(stage in label for label in stage_labels))
             finally:
                 window.close()
                 logging_manager.close()
