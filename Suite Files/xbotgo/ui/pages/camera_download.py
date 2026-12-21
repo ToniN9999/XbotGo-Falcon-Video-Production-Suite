@@ -388,7 +388,7 @@ class CameraDownloadPage(QWidget):
         self._start_task(
             "camera-search",
             lambda cancel, report: self.camera_service.search_recordings(
-                destination=self._destination(),
+                destination=self._raw_files_destination(),
                 days_back=self.days_spin.value(),
                 preferred_ip=self.ip_edit.text().strip(),
                 rescan=self.rescan_check.isChecked(),
