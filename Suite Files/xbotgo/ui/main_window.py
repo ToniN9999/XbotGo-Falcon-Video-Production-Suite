@@ -26,6 +26,7 @@ from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
 from xbotgo.ui.pages.full_match_generation import FullMatchGenerationPage
 from xbotgo.ui.pages.thumbnail_frame_picker import ThumbnailFramePickerPage
 from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
+from match_workflow import MatchWorkflowSettingsCard, normalise_workflow_preferences
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -583,6 +584,15 @@ class SuiteWindow(QMainWindow):
             self.config_manager,
             logger=self.logging_manager.get_logger("settings.production"),
         )
+        saved_workflow_preferences = self.config_manager.get("match_workflow", {})
+        workflow_preferences = normalise_workflow_preferences(
+            {"match_workflow": saved_workflow_preferences}
+        )
+        self.workflow_settings_card = MatchWorkflowSettingsCard(
+            workflow_preferences,
+            self._save_match_workflow_preferences,
+        )
+        self.production_settings.add_general_widget(self.workflow_settings_card)
         if self.full_match_page is not None:
             self.production_settings.settings_saved.connect(
                 self.full_match_page.invalidate_preflight
@@ -658,6 +668,22 @@ class SuiteWindow(QMainWindow):
         if self.log_view.toPlainText() != latest:
             self.log_view.setPlainText(latest)
             self.log_view.moveCursor(QTextCursor.MoveOperation.Start)
+
+    def _save_match_workflow_preferences(self, values: dict) -> None:
+        try:
+            self.config_manager.set_value("match_workflow", dict(values))
+            if hasattr(self, "workflow_settings_card"):
+                self.workflow_settings_card.status.setText("Changes saved.")
+        except OSError as exc:
+            self.logging_manager.get_logger("workflow").exception(
+                "Could not save Match Workflow preferences"
+            )
+            show_themed_message(
+                self,
+                "Workflow preferences not saved",
+                str(exc),
+                kind="warning",
+            )
 
     def _save_workflow_match_name(self) -> None:
         if not hasattr(self, "workflow_match_name"):
