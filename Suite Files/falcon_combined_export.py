@@ -143,10 +143,18 @@ def _music_restart_schedule(total_duration, music_duration, transition_midpoints
     eps = 1e-6
     while start < total_duration - eps:
         natural_end = start + music_duration
-        candidates = [p for p in transition_midpoints if p > start + eps]
-        before_end = [p for p in candidates if p <= natural_end + eps]
-        boundary = max(before_end) if before_end else (min(candidates) if candidates else total_duration)
-        boundary = min(boundary, total_duration)
+        # Do not schedule another restart if this copy of the track will still
+        # be playing when the video ends. Only defer to a later transition
+        # when the MP3 actually expires before the end of the output.
+        if natural_end >= total_duration - eps:
+            boundary = total_duration
+        else:
+            candidates = [p for p in transition_midpoints if p > start + eps]
+            before_end = [p for p in candidates if p <= natural_end + eps]
+            boundary = max(before_end) if before_end else (
+                min(candidates) if candidates else total_duration
+            )
+            boundary = min(boundary, total_duration)
         if boundary <= start + eps:
             break
         schedule.append((start, boundary))
