@@ -82,6 +82,10 @@ class MiniPlayerTests(unittest.TestCase):
                 "#123456",
             )
             self.assertEqual(dialog.play_pause_button.text(), "Play")
+            self.assertEqual(dialog.previous_clip_button.text(), "Previous")
+            self.assertEqual(dialog.next_clip_button.text(), "Next")
+            self.assertFalse(dialog.previous_clip_button.isEnabled())
+            self.assertFalse(dialog.next_clip_button.isEnabled())
             self.assertEqual(dialog.position_slider.orientation(), Qt.Orientation.Horizontal)
             self.assertEqual(dialog.time_label.text(), "00:00 / 00:00")
             self.assertEqual(dialog.mute_button.text(), "Mute")

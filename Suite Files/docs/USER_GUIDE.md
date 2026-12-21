@@ -111,9 +111,9 @@ Configure:
 
 Settings are saved automatically. The exact stored configuration keys are documented in [CONFIGURATION.md](CONFIGURATION.md).
 
-## 7. V5.1.0 Match Workflow (in development)
+## 7. V5.1.1 Match Workflow (in development)
 
-V5.1.0 is introducing a guided workflow that coordinates the existing standalone pages and production services. Until the feature is implemented and released, use the standalone pages described above.
+V5.1.1 is introducing a guided workflow that coordinates the existing standalone pages and production services. Until the feature is implemented and released, use the standalone pages described above.
 
 The agreed workflow design has a stage list on the left and a detailed stage panel on the right. Its planned stages are:
 

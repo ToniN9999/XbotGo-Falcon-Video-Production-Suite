@@ -147,7 +147,7 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 settings = window.production_settings
                 self.assertEqual(
                     len(settings.general_page.findChildren(QFrame, "card")),
-                    2,
+                    3,
                 )
                 venue_cards = settings.general_page.findChildren(QFrame, "surfaceAlt")
                 self.assertEqual(len(venue_cards), 2)

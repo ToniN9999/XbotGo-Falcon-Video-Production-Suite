@@ -1,3 +1,17 @@
+## V5.1.1 — Guided workflow integration and match-day refinements (in development)
+
+- Integrate the guided Match Workflow into the actual V5 application entry point and native `SuiteWindow`; remove the obsolete V4 migration dashboard from the launched application.
+- Add the agreed six-stage workflow navigation and match setup panel, including match name and shared Home/Away profile selection. Keep the standalone production pages available. Service orchestration and automatic stage transitions remain incremental work.
+- Change Camera Download so a selected match destination receives a dedicated `Raw Files` subfolder for MP4 recordings and Falcon sidecars. Selecting the Raw Files folder itself remains supported without creating a nested duplicate.
+- Add Previous and Next controls to the mini-player pop-out, linked to the currently planned highlight list.
+- Replace the Planned Clips Duration column with Marker Number as the first column.
+- Explicitly hide FFmpeg and FFprobe child-process windows during Combined Highlights export on Windows.
+- Correct background-music restart scheduling: after the track restarts at a transition near its natural end, it now continues to the end of the video when the remaining output is shorter than another full music track. This prevents an unnecessary third start at a later transition.
+- Update application version metadata, VERSION.txt, launcher, README and developer/user documentation together.
+- Add/update Qt regression coverage for the guided workflow, Raw Files destination, planned-clips columns, mini-player controls and music restart scheduling.
+
+Validation: Windows CI and hands-on Falcon/export testing are pending. The workflow page is now part of the launched Qt application, but end-to-end stage orchestration still requires implementation and acceptance testing.
+
 ## V5.1.0 — Guided Match Workflow (in development)
 
 - Establish Option B as the design baseline: a vertical stage list with the selected stage's detailed working panel.

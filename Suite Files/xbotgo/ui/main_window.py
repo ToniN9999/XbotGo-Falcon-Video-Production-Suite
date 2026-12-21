@@ -1,4 +1,4 @@
-"""Native Qt shell for the XbotGO V4 match-production application.
+"""Native Qt shell for the XbotGO V5 match-production application.
 
 Production capabilities are connected to independent services and migrated
 in tested milestones. The shell never starts or imports the legacy Tkinter UI.
@@ -13,7 +13,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QMainWindow, QPushButton,
-    QPlainTextEdit, QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
+    QPlainTextEdit, QScrollArea, QStackedWidget, QVBoxLayout, QWidget, QLineEdit,
 )
 
 from lucide_icons import LUCIDE_ICONS, icon_svg
@@ -26,6 +26,7 @@ from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
 from xbotgo.ui.pages.full_match_generation import FullMatchGenerationPage
 from xbotgo.ui.pages.thumbnail_frame_picker import ThumbnailFramePickerPage
 from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
+from match_workflow import MatchWorkflowSettingsCard, normalise_workflow_preferences
 
 PAGES = [
     ("Match Workflow", "Production dashboard", "workflow"),
@@ -329,7 +330,7 @@ class SuiteWindow(QMainWindow):
         title_stack.addWidget(self.header_title)
         title_stack.addWidget(self.header_subtitle)
         header.addLayout(title_stack, 1)
-        self.build_label = QLabel("V4 DEVELOPMENT")
+        self.build_label = QLabel(f"V{__version__} DEVELOPMENT")
         self.build_label.setObjectName("buildLabel")
         header.addWidget(self.build_label, 0, Qt.AlignmentFlag.AlignTop)
         content_layout.addLayout(header)
@@ -353,118 +354,135 @@ class SuiteWindow(QMainWindow):
         layout.addWidget(card)
 
     def _build_pages(self) -> None:
+        # V5 guided workflow is the real application landing page.  It
+        # orchestrates the existing standalone production pages; it does not
+        # duplicate their camera, marker or export services.
         dashboard = self._scroll_page("Match Workflow")
-        self._section_title(dashboard, "Start production", "The native V4 application is being built in tested stages.")
-        cards = QHBoxLayout()
-        cards.setSpacing(14)
-        for title, description, glyph in [
-            ("Camera Download", "Search Falcon recordings and download video plus marker/track sidecars.", "download"),
-            ("Highlight Generation", "Review markers, preview clips and create Combined Highlights.", "scissors"),
-            ("Full Match Generation", "Export a complete recording using the selected quality profile.", "file-video"),
-        ]:
-            card = Card(title, description, glyph)
-            target = MILESTONES[title][0]
-            available = (
-                (title == "Camera Download" and self.camera_service is not None)
-                or (title == "Highlight Generation" and self.marker_service is not None and self.clip_service is not None and self.combined_highlights_service is not None)
-                or (title == "Full Match Generation" and self.full_match_service is not None and self.task_manager is not None)
-            )
-            label = QLabel("Native Qt page available" if available else f"Available in {target}")
-            label.setObjectName("milestoneLabel")
-            card.layout().addWidget(label)
-            cards.addWidget(card, 1)
-        dashboard.addLayout(cards)
-
-        venue_card = QFrame()
-        venue_card.setObjectName("card")
-        venue_layout = QVBoxLayout(venue_card)
-        venue_layout.setContentsMargins(16, 14, 16, 14)
-        venue_layout.setSpacing(8)
-        venue_title = QLabel("Active match venue")
-        venue_title.setObjectName("cardTitle")
-        venue_layout.addWidget(venue_title)
-        venue_description = QLabel(
-            "Choose Home or Away once for this match. Combined Highlights and future export stages use the matching intro and outro profile."
+        self._section_title(
+            dashboard,
+            "Match Workflow",
+            "Prepare a match through the production stages. The standalone tools remain available in the sidebar.",
         )
-        venue_description.setObjectName("muted")
-        venue_description.setWordWrap(True)
-        venue_layout.addWidget(venue_description)
-        venue_row = QHBoxLayout()
-        self.venue_home_button = QPushButton("Home")
-        self.venue_away_button = QPushButton("Away")
-        for button in (self.venue_home_button, self.venue_away_button):
+
+        workflow_row = QHBoxLayout()
+        workflow_row.setSpacing(14)
+        stage_nav = QFrame()
+        stage_nav.setObjectName("card")
+        stage_nav.setMinimumWidth(230)
+        stage_nav.setMaximumWidth(285)
+        nav_layout = QVBoxLayout(stage_nav)
+        nav_layout.setContentsMargins(14, 14, 14, 14)
+        nav_layout.setSpacing(8)
+        nav_heading = QLabel("MATCH STAGES")
+        nav_heading.setObjectName("sideSection")
+        nav_layout.addWidget(nav_heading)
+
+        stage_panel = QFrame()
+        stage_panel.setObjectName("card")
+        panel_layout = QVBoxLayout(stage_panel)
+        panel_layout.setContentsMargins(20, 18, 20, 18)
+        panel_layout.setSpacing(12)
+        self.workflow_stage_title = QLabel("Match Setup")
+        self.workflow_stage_title.setObjectName("sectionTitle")
+        panel_layout.addWidget(self.workflow_stage_title)
+        self.workflow_stage_description = QLabel()
+        self.workflow_stage_description.setObjectName("muted")
+        self.workflow_stage_description.setWordWrap(True)
+        panel_layout.addWidget(self.workflow_stage_description)
+
+        self.workflow_stage_stack = QStackedWidget()
+        self.workflow_stage_stack.setObjectName("workflowStageStack")
+        self.workflow_stage_buttons = {}
+        self.workflow_stage_descriptions = [
+            ("Match Setup", "Set the match name and choose the Home or Away production profile."),
+            ("Camera Recording", "Connect to the Falcon and select a recording from the camera's recording list."),
+            ("Download & Validate", "Download the MP4 and required marker/track sidecars into the match's Raw Files folder, then validate them."),
+            ("Highlight Preparation", "Load markers, prepare the proposed clips and review them before generating individual highlights."),
+            ("Combined Highlights", "Review the completed clips and create the Combined Highlights export when ready."),
+            ("Full Match", "Create the complete match using Full Match Intro → Squad Intro → source recording → Outro."),
+        ]
+        self.workflow_stage_actions = [
+            None,
+            ("Camera Download", "Open Camera Download"),
+            ("Camera Download", "Open Download & Validate"),
+            ("Highlight Generation", "Open Highlight Generation"),
+            ("Highlight Generation", "Open Combined Highlights"),
+            ("Full Match Generation", "Open Full Match Generation"),
+        ]
+        self.workflow_stage_pages = []
+        for index, (name, description) in enumerate(self.workflow_stage_descriptions):
+            button = QPushButton(f"{index + 1:02d}   {name}")
+            button.setObjectName("workflowStageButton")
             button.setCheckable(True)
-            button.setObjectName("venueButton")
-            button.setFixedHeight(38)
-        self.venue_home_button.clicked.connect(lambda: self.set_active_venue("home"))
-        self.venue_away_button.clicked.connect(lambda: self.set_active_venue("away"))
-        venue_row.addWidget(self.venue_home_button)
-        venue_row.addWidget(self.venue_away_button)
-        venue_row.addStretch(1)
-        self.venue_status_label = QLabel()
-        self.venue_status_label.setObjectName("muted")
-        venue_row.addWidget(self.venue_status_label)
-        venue_layout.addLayout(venue_row)
-        dashboard.addWidget(venue_card)
+            button.setMinimumHeight(42)
+            button.clicked.connect(lambda checked=False, stage=index: self.select_workflow_stage(stage))
+            nav_layout.addWidget(button)
+            self.workflow_stage_buttons[index] = button
+
+            page = QWidget()
+            page_layout = QVBoxLayout(page)
+            page_layout.setContentsMargins(0, 8, 0, 0)
+            page_layout.setSpacing(12)
+            if index == 0:
+                match_row = QHBoxLayout()
+                match_label = QLabel("Match Name")
+                match_label.setObjectName("cardTitle")
+                self.workflow_match_name = QLineEdit(
+                    str(self.config_manager.section("workflow").get("match_name", ""))
+                )
+                self.workflow_match_name.setPlaceholderText("e.g. Waterbeach v Ely")
+                self.workflow_match_name.setClearButtonEnabled(True)
+                self.workflow_match_name.editingFinished.connect(self._save_workflow_match_name)
+                match_row.addWidget(match_label)
+                match_row.addWidget(self.workflow_match_name, 1)
+                page_layout.addLayout(match_row)
+                venue_row = QHBoxLayout()
+                self.venue_home_button = QPushButton("Home")
+                self.venue_away_button = QPushButton("Away")
+                for venue_button in (self.venue_home_button, self.venue_away_button):
+                    venue_button.setCheckable(True)
+                    venue_button.setObjectName("venueButton")
+                    venue_button.setFixedHeight(40)
+                self.venue_home_button.clicked.connect(lambda: self.set_active_venue("home"))
+                self.venue_away_button.clicked.connect(lambda: self.set_active_venue("away"))
+                venue_row.addWidget(self.venue_home_button)
+                venue_row.addWidget(self.venue_away_button)
+                venue_row.addStretch(1)
+                self.venue_status_label = QLabel()
+                self.venue_status_label.setObjectName("muted")
+                venue_row.addWidget(self.venue_status_label)
+                page_layout.addLayout(venue_row)
+            else:
+                detail = QLabel(description)
+                detail.setObjectName("muted")
+                detail.setWordWrap(True)
+                page_layout.addWidget(detail)
+                action = self.workflow_stage_actions[index]
+                action_button = QPushButton(action[1])
+                action_button.setObjectName("primaryButton")
+                action_button.setMinimumHeight(40)
+                action_button.clicked.connect(lambda checked=False, target=action[0]: self.navigate(target))
+                page_layout.addWidget(action_button, 0, Qt.AlignmentFlag.AlignLeft)
+                note = QLabel(
+                    "This stage uses the existing standalone production page. Workflow automation and stage-to-stage validation will be connected incrementally."
+                )
+                note.setObjectName("muted")
+                note.setWordWrap(True)
+                page_layout.addWidget(note)
+            page_layout.addStretch(1)
+            self.workflow_stage_stack.addWidget(page)
+            self.workflow_stage_pages.append((name, description))
+
+        nav_layout.addStretch(1)
+        panel_layout.addWidget(self.workflow_stage_stack, 1)
+        workflow_row.addWidget(stage_nav)
+        workflow_row.addWidget(stage_panel, 1)
+        dashboard.addLayout(workflow_row, 1)
         self.set_active_venue(
             str(self.config_manager.section("workflow").get("venue", "home")),
             save=False,
         )
-
-        self._section_title(dashboard, "Migration order", "Each production stage is tested independently before it is connected to the match workflow.")
-        timeline = QHBoxLayout()
-        timeline.setSpacing(22)
-        milestones = [
-            ("4.2", "Architecture Foundation", "Configuration, logging, media tools, background tasks and the Qt shell."),
-            ("4.3", "Camera Download", "Native Falcon discovery, recording list, resumable downloads and sidecar transfer."),
-            ("4.4", "Individual Highlights", "Marker editing, clip planning and individual clip generation."),
-            ("4.5", "Combined Highlights", "Join generated clips with the active Home/Away intro and outro profile."),
-            ("4.6", "Full Match", "Native Full Match export and settings."),
-            ("4.7", "Thumbnail Frame Picker", "Embedded frame preview and JPG output."),
-            ("4.8", "Match Workflow", "Connect the individually tested services."),
-        ]
-        columns = [QVBoxLayout(), QVBoxLayout()]
-        for column in columns:
-            column.setContentsMargins(0, 0, 0, 0)
-            column.setSpacing(6)
-            column.setAlignment(Qt.AlignmentFlag.AlignTop)
-        for number, (name, title, detail) in enumerate(milestones, start=1):
-            line = QHBoxLayout()
-            marker = QLabel(number.__format__("02d"))
-            marker.setObjectName("timelineMarker")
-            marker.setFixedSize(32, 32)
-            marker.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            body = QVBoxLayout()
-            body.setContentsMargins(0, 0, 0, 0)
-            body.setSpacing(0)
-            heading = QLabel(f"V{name}  ·  {title}")
-            heading.setObjectName("cardTitle")
-            body.addWidget(heading)
-            detail_label = QLabel(detail)
-            detail_label.setObjectName("muted")
-            detail_label.setWordWrap(True)
-            body.addWidget(detail_label)
-            line.addWidget(marker, 0, Qt.AlignmentFlag.AlignTop)
-            line.addLayout(body, 1)
-            columns[0 if number <= 4 else 1].addLayout(line)
-        self.migration_columns = tuple(columns)
-        timeline.addLayout(columns[0], 1)
-        timeline.addLayout(columns[1], 1)
-        timeline_card = Card("V4 Development Plan", "The order is deliberate: build and test each capability before wiring it into the workflow.", "workflow")
-        timeline_card.layout().addLayout(timeline)
-        dashboard.addWidget(timeline_card)
-        notice = QFrame()
-        notice.setObjectName("noticeCard")
-        notice_layout = QVBoxLayout(notice)
-        notice_layout.setContentsMargins(18, 14, 18, 14)
-        notice_title = QLabel("Production availability")
-        notice_title.setObjectName("cardTitle")
-        notice_body = QLabel("Camera Download, Highlight Generation, Combined Highlights and Full Match Generation have native Qt pages for testing. Keep V3.0.3 as the stable production fallback until V4 passes match-day acceptance tests.")
-        notice_body.setObjectName("muted")
-        notice_body.setWordWrap(True)
-        notice_layout.addWidget(notice_title)
-        notice_layout.addWidget(notice_body)
-        dashboard.addWidget(notice)
+        self.select_workflow_stage(0)
         dashboard.addStretch(1)
 
         for title, (milestone, detail) in MILESTONES.items():
@@ -551,7 +569,7 @@ class SuiteWindow(QMainWindow):
                 layout.addWidget(thumbnail_page)
             else:
                 message = (
-                    "This page is present in the V4 navigation, but its production controls will be added "
+                    "This page is present in the V5 navigation, but its production controls will be added "
                     f"and tested in {milestone}. No legacy application is launched from this page."
                 )
                 self._add_feature_card(layout, title, message, next(item[2] for item in PAGES if item[0] == title), milestone)
@@ -566,6 +584,15 @@ class SuiteWindow(QMainWindow):
             self.config_manager,
             logger=self.logging_manager.get_logger("settings.production"),
         )
+        saved_workflow_preferences = self.config_manager.get("match_workflow", {})
+        workflow_preferences = normalise_workflow_preferences(
+            {"match_workflow": saved_workflow_preferences}
+        )
+        self.workflow_settings_card = MatchWorkflowSettingsCard(
+            workflow_preferences,
+            self._save_match_workflow_preferences,
+        )
+        self.production_settings.add_general_widget(self.workflow_settings_card)
         if self.full_match_page is not None:
             self.production_settings.settings_saved.connect(
                 self.full_match_page.invalidate_preflight
@@ -586,8 +613,8 @@ class SuiteWindow(QMainWindow):
         self.page_surfaces["Settings"] = (settings_page, settings_page, settings_page)
 
         logs = self._scroll_page("Logs")
-        self._section_title(logs, "Application logs", "Local diagnostics for this V4 application.")
-        log_card = Card("V4 application log", str(self.logging_manager.log_path), "scroll-text")
+        self._section_title(logs, "Application logs", "Local diagnostics for this V5 application.")
+        log_card = Card("V5 application log", str(self.logging_manager.log_path), "scroll-text")
         self.log_view = QPlainTextEdit()
         self.log_view.setObjectName("logText")
         self.log_view.setReadOnly(True)
@@ -617,7 +644,7 @@ class SuiteWindow(QMainWindow):
         ))
         about.addWidget(Card(
             "Stable production fallback",
-            "V3.0.3 remains the stable production version on the main branch while native V4 is developed and tested.",
+            "V5.0.0 is the stable production baseline on main while V5.1.1 workflow development continues.",
             "shield-check" if "shield-check" in LUCIDE_ICONS else "info",
         ))
         about.addStretch(1)
@@ -626,7 +653,7 @@ class SuiteWindow(QMainWindow):
         try:
             lines = self.logging_manager.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
-            return "No V4 log entries yet."
+            return "No V5 log entries yet."
         visible_lines = []
         for line in reversed(lines[-150:]):
             fields = line.split(" | ", 3)
@@ -634,13 +661,54 @@ class SuiteWindow(QMainWindow):
                 timestamp, level, logger_name, message = fields
                 line = f"{timestamp:<19} | {level:<8} | {logger_name:<24} | {message}"
             visible_lines.append(line)
-        return "\n".join(visible_lines) or "No V4 log entries yet."
+        return "\n".join(visible_lines) or "No V5 log entries yet."
 
     def refresh_logs(self) -> None:
         latest = self._read_log_tail()
         if self.log_view.toPlainText() != latest:
             self.log_view.setPlainText(latest)
             self.log_view.moveCursor(QTextCursor.MoveOperation.Start)
+
+    def _save_match_workflow_preferences(self, values: dict) -> None:
+        try:
+            self.config_manager.set_value("match_workflow", dict(values))
+            if hasattr(self, "workflow_settings_card"):
+                self.workflow_settings_card.status.setText("Changes saved.")
+        except OSError as exc:
+            self.logging_manager.get_logger("workflow").exception(
+                "Could not save Match Workflow preferences"
+            )
+            show_themed_message(
+                self,
+                "Workflow preferences not saved",
+                str(exc),
+                kind="warning",
+            )
+
+    def _save_workflow_match_name(self) -> None:
+        if not hasattr(self, "workflow_match_name"):
+            return
+        try:
+            self.config_manager.update_section(
+                "workflow", {"match_name": self.workflow_match_name.text().strip()}
+            )
+            if self.highlight_page is not None:
+                self.highlight_page.set_shared_match_name(self.workflow_match_name.text().strip())
+            if self.full_match_page is not None:
+                self.full_match_page.set_shared_match_name(self.workflow_match_name.text().strip())
+        except OSError as exc:
+            self.logging_manager.get_logger("workflow").exception("Could not save match name")
+            show_themed_message(self, "Match name not saved", str(exc), kind="warning")
+
+    def select_workflow_stage(self, index: int) -> None:
+        if not 0 <= index < len(self.workflow_stage_pages):
+            return
+        name, description = self.workflow_stage_pages[index]
+        self.workflow_stage_stack.setCurrentIndex(index)
+        self.workflow_stage_title.setText(name)
+        self.workflow_stage_description.setText(description)
+        for stage_index, button in self.workflow_stage_buttons.items():
+            button.setChecked(stage_index == index)
 
     def set_active_venue(self, venue: str, *, save: bool = True) -> None:
         selected = str(venue).strip().casefold()
@@ -734,6 +802,9 @@ class SuiteWindow(QMainWindow):
             QPushButton#navButton {{ background: transparent; color: {colors['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
             QPushButton#navButton:hover {{ background: #1b3150; }}
             QPushButton#navButton:checked {{ background: #365879; color: white; font-weight: 700; }}
+            QPushButton#workflowStageButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; text-align: left; padding: 9px 12px; font-weight: 600; }}
+            QPushButton#workflowStageButton:hover {{ border-color: {colors['accent']}; }}
+            QPushButton#workflowStageButton:checked {{ background: {colors['accent_soft']}; border-color: {colors['accent']}; color: {colors['text']}; font-weight: 700; }}
             QPushButton#venueButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 7px 24px; font-weight: 700; }}
             QPushButton#venueButton:checked {{ background: {colors['accent']}; color: white; border-color: {colors['accent']}; }}
             QPushButton#venueButton:hover {{ border-color: {colors['accent']}; }}

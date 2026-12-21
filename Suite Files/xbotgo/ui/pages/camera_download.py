@@ -118,7 +118,7 @@ class CameraDownloadPage(QWidget):
 
         destination_row = QHBoxLayout()
         self.destination_edit = QLineEdit()
-        self.destination_edit.setPlaceholderText("Select the match's Raw Files folder")
+        self.destination_edit.setPlaceholderText("Select the match destination folder")
         self.destination_edit.setClearButtonEnabled(True)
         browse_button = QPushButton("Browse")
         self.browse_button = browse_button
@@ -296,7 +296,7 @@ class CameraDownloadPage(QWidget):
         self.transfer_progress.setValue(0)
         progress_layout.addWidget(self.transfer_progress)
 
-        self.status_label = QLabel("Choose a destination and search for the Falcon.")
+        self.status_label = QLabel("Choose the match destination folder. Downloads are stored in its Raw Files subfolder.")
         self.status_label.setObjectName("muted")
         self.status_label.setWordWrap(True)
         progress_layout.addWidget(self.status_label)
@@ -361,7 +361,15 @@ class CameraDownloadPage(QWidget):
             self._save_settings()
 
     def _destination(self) -> Path:
+        """Return the user-selected match folder."""
         return Path(self.destination_edit.text().strip()).expanduser()
+
+    def _raw_files_destination(self) -> Path:
+        """Return the source folder without nesting Raw Files twice."""
+        destination = self._destination()
+        if destination.name.casefold() == "raw files":
+            return destination
+        return destination / "Raw Files"
 
     def search_recordings(self) -> None:
         if self._active_task_id:
@@ -380,7 +388,7 @@ class CameraDownloadPage(QWidget):
         self._start_task(
             "camera-search",
             lambda cancel, report: self.camera_service.search_recordings(
-                destination=self._destination(),
+                destination=self._raw_files_destination(),
                 days_back=self.days_spin.value(),
                 preferred_ip=self.ip_edit.text().strip(),
                 rescan=self.rescan_check.isChecked(),
@@ -416,7 +424,7 @@ class CameraDownloadPage(QWidget):
         return [self._recordings[row] for row in rows if 0 <= row < len(self._recordings)]
 
     def _has_partial_download(self, recording: Recording) -> bool:
-        destination = self._destination()
+        destination = self._raw_files_destination()
         paths = [destination / f"{recording.filename}.part"]
         paths.extend(destination / ".data" / f"{name}.part" for name in recording.sidecar_files)
         for path in paths:
@@ -452,11 +460,11 @@ class CameraDownloadPage(QWidget):
             lambda cancel, report: self.camera_service.download_recordings(
                 camera=self._camera,
                 recordings=tuple(selected),
-                destination=self._destination(),
+                destination=self._raw_files_destination(),
                 cancel=cancel,
                 report=report,
             ),
-            resource_key=f"falcon-download:{self._destination().resolve()}",
+            resource_key=f"falcon-download:{self._raw_files_destination().resolve()}",
         )
 
     def _start_task(self, operation: str, function, *, resource_key: str) -> None:
@@ -476,9 +484,9 @@ class CameraDownloadPage(QWidget):
         self.status_label.setText("Stopping operation. Any completed files are kept and partial downloads can resume.")
 
     def open_destination(self) -> None:
-        destination = self._destination()
+        destination = self._raw_files_destination()
         if not destination.is_dir():
-            show_themed_message(self, "Folder not found", "The destination folder has not been created yet.")
+            show_themed_message(self, "Folder not found", "The Raw Files folder has not been created yet. Download a recording first.")
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(destination.resolve())))
 

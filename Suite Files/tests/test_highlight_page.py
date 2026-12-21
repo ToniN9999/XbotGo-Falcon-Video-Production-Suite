@@ -77,6 +77,11 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 camera_page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
                 self.assertIsNotNone(camera_page)
+                camera_page.destination_edit.setText(str(root / "Match Folder"))
+                self.assertEqual(
+                    camera_page._raw_files_destination(),
+                    root / "Match Folder" / "Raw Files",
+                )
                 self.assertIsNotNone(window.full_match_page)
                 self.assertIsNotNone(window.production_settings)
                 self.assertIsInstance(window.production_settings, ProductionSettingsWidget)
@@ -95,6 +100,10 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.generate_button.height(), camera_button_height)
                 self.assertEqual(page.combined_button.height(), camera_button_height)
                 self.assertEqual(page.plan_table.height(), 280)
+                self.assertEqual(
+                    [page.plan_table.horizontalHeaderItem(i).text() for i in range(6)],
+                    ["Marker No.", "Clip", "Start", "End", "Markers merged", "Status"],
+                )
                 self.assertEqual(page.match_name_edit.text(), "Waterbeach v Ely")
                 self.assertEqual(page.destination_values["video"].text(), "Highlights - Waterbeach v Ely.mp4")
                 self.assertEqual(page.destination_values["thumbnail"].text(), "Highlights - Waterbeach v Ely.jpg")
@@ -214,8 +223,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIn("checkbox_check.svg", window.styleSheet())
                 self.assertIn("QTabBar::tab", window.styleSheet())
                 self.assertIn("background: #ffffff", window.styleSheet())
-                self.assertIn("Start Production", [label.text() for label in window.findChildren(QLabel)])
-                self.assertIn("Migration Order", [label.text() for label in window.findChildren(QLabel)])
+                self.assertIn("Match Workflow", [label.text() for label in window.findChildren(QLabel)])
+                self.assertIn("Match Setup", [label.text() for label in window.findChildren(QLabel)])
                 window.set_active_venue("away")
                 self.assertEqual(config.section("workflow")["venue"], "away")
                 self.assertEqual(page._active_venue, "away")
@@ -291,8 +300,9 @@ class SettingsTabThemeTests(unittest.TestCase):
                 self.app.processEvents()
                 self.assertIn("QTabBar::tab", window.styleSheet())
                 self.assertIn("background: #263d56", window.styleSheet())
-                self.assertIn("Start Production", [label.text() for label in window.findChildren(QLabel)])
-                self.assertIn("Migration Order", [label.text() for label in window.findChildren(QLabel)])
+                labels = [label.text() for label in window.findChildren(QLabel)]
+                self.assertIn("Match Workflow", labels)
+                self.assertIn("MATCH STAGES", labels)
             finally:
                 window.close()
                 tasks.cancel_all()
@@ -364,6 +374,10 @@ class CombinedPreflightUiTests(unittest.TestCase):
                 self.assertEqual(page.plan_table.rowCount(), 1)
                 self.assertEqual(
                     page.plan_table.item(0, 0).text(),
+                    "1",
+                )
+                self.assertEqual(
+                    page.plan_table.item(0, 1).text(),
                     "match_highlight_001.mp4",
                 )
                 self.assertIn("1 planned highlight clip", page.status_label.text())

@@ -57,6 +57,14 @@ class MiniPlayerDialog(QDialog):
         root.addWidget(self.video_widget, 1)
 
         controls = QHBoxLayout()
+        self.previous_clip_button = QPushButton("Previous")
+        self.previous_clip_button.setObjectName("secondaryButton")
+        self.previous_clip_button.setToolTip("Play the previous planned highlight.")
+        self.previous_clip_button.clicked.connect(owner.play_previous_clip)
+        self.next_clip_button = QPushButton("Next")
+        self.next_clip_button.setObjectName("secondaryButton")
+        self.next_clip_button.setToolTip("Play the next planned highlight.")
+        self.next_clip_button.clicked.connect(owner.play_next_clip)
         self.play_pause_button = QPushButton("Pause")
         self.play_pause_button.setObjectName("secondaryButton")
         self.play_pause_button.clicked.connect(owner.toggle_play_pause)
@@ -76,7 +84,9 @@ class MiniPlayerDialog(QDialog):
         self.volume_slider.setValue(round(owner.audio_output.volume() * 100))
         self.mute_button.setChecked(owner.audio_output.isMuted())
         self._sync_mute_label()
+        controls.addWidget(self.previous_clip_button)
         controls.addWidget(self.play_pause_button)
+        controls.addWidget(self.next_clip_button)
         controls.addWidget(self.position_slider, 1)
         controls.addWidget(self.time_label)
         controls.addWidget(self.mute_button)
@@ -122,6 +132,8 @@ class VideoPreviewPanel(QWidget):
         self._fullscreen_dialog: QDialog | None = None
         self._fullscreen_video = None
         self._mini_dialog: MiniPlayerDialog | None = None
+        self._previous_clip_callback = None
+        self._next_clip_callback = None
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -303,12 +315,30 @@ class VideoPreviewPanel(QWidget):
             self._mini_clip_limit_enabled = False
             self._restore_clip_window()
 
+    def set_clip_navigation_callbacks(self, previous_callback, next_callback) -> None:
+        """Connect mini-player navigation to the owning planned-clips list."""
+        self._previous_clip_callback = previous_callback
+        self._next_clip_callback = next_callback
+        if self._mini_dialog is not None:
+            self._mini_dialog.previous_clip_button.setEnabled(previous_callback is not None)
+            self._mini_dialog.next_clip_button.setEnabled(next_callback is not None)
+
+    def play_previous_clip(self) -> None:
+        if self._previous_clip_callback is not None:
+            self._previous_clip_callback()
+
+    def play_next_clip(self) -> None:
+        if self._next_clip_callback is not None:
+            self._next_clip_callback()
+
     def open_mini_player(self) -> None:
         if not MULTIMEDIA_AVAILABLE or self.player is None or self.video_widget is None:
             return
         if self._mini_dialog is None:
             dialog = MiniPlayerDialog(self)
             self._mini_dialog = dialog
+            dialog.previous_clip_button.setEnabled(self._previous_clip_callback is not None)
+            dialog.next_clip_button.setEnabled(self._next_clip_callback is not None)
             dialog.finished.connect(self._restore_mini_video)
         self.player.setVideoOutput(self._mini_dialog.video_widget)
         self._mini_dialog.show()
