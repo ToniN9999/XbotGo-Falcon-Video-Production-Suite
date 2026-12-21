@@ -120,7 +120,14 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 page._persist_match_name()
                 self.assertEqual(page.source_card.height(), page.destination_card.height())
                 self.assertLessEqual(page.source_card.height(), 150)
-                self.assertLessEqual(page.match_name_edit.maximumWidth(), 240)
+                self.assertGreater(page.match_name_edit.maximumWidth(), 240)
+                self.assertEqual(
+                    [window.production_settings.tabs.tabText(i) for i in range(window.production_settings.tabs.count())],
+                    ["General", "Match Workflow", "Highlights", "Full Match"],
+                )
+                self.assertIsNotNone(window.workflow_opponent_name)
+                self.assertIsNotNone(window.workflow_destination)
+                self.assertIsNotNone(window.production_settings.team_name_edit)
                 self.assertEqual(page.findChild(QGridLayout, "destinationPreviewGrid").columnCount(), 3)
                 self.assertEqual(page.source_card.width(), page.plan_card.width())
                 self.assertEqual(page.destination_card.width(), page.preview_card.width())
