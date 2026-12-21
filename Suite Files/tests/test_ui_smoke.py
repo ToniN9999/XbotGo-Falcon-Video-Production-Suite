@@ -42,16 +42,18 @@ class QtShellSmokeTests(unittest.TestCase):
                 window.close()
                 logging_manager.close()
 
-    def test_both_migration_columns_use_the_same_compact_top_aligned_layout(self) -> None:
+    def test_match_workflow_exposes_six_guided_stages(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             window, _config, logging_manager = self._create_window(root)
             try:
-                self.assertEqual(len(window.migration_columns), 2)
-                for column in window.migration_columns:
-                    with self.subTest(column=column):
-                        self.assertEqual(column.spacing(), 6)
-                        self.assertTrue(column.alignment() & Qt.AlignmentFlag.AlignTop)
+                workflow = window.page_widgets["Match Workflow"]
+                labels = [label.text() for label in workflow.findChildren(QLabel)]
+                for stage in (
+                    "Match Setup", "Camera Recording", "Download & Validate",
+                    "Highlight Preparation", "Combined Highlights", "Full Match",
+                ):
+                    self.assertIn(stage, labels)
             finally:
                 window.close()
                 logging_manager.close()
