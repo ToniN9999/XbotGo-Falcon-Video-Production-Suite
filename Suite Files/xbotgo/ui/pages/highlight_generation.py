@@ -680,6 +680,9 @@ class HighlightGenerationPage(QWidget):
         self.preview_panel.setMinimumWidth(240)
         self.preview_panel.set_always_fullscreen(saved_fullscreen)
         self.preview_panel.set_mini_player(saved_mini_player)
+        self.preview_panel.set_clip_navigation_callbacks(
+            self.play_previous_clip, self.play_next_clip
+        )
         preview_layout.addWidget(self.preview_panel, 1)
         main_row.addWidget(plan_card, 6)
         main_row.addWidget(preview_card, 4)
@@ -994,6 +997,23 @@ class HighlightGenerationPage(QWidget):
         cancel.raise_if_cancelled()
         report.progress(1.0, "Clip plan ready", f"{len(plan.jobs)} clip(s) planned.")
         return plan
+
+    def _navigate_planned_clip(self, offset: int) -> None:
+        if self._plan is None or not self._plan.jobs:
+            return
+        rows = sorted({index.row() for index in self.plan_table.selectionModel().selectedRows()})
+        current = rows[0] if rows else 0
+        target = current + int(offset)
+        if not 0 <= target < len(self._plan.jobs):
+            return
+        self.plan_table.selectRow(target)
+        self.play_selected_preview()
+
+    def play_previous_clip(self) -> None:
+        self._navigate_planned_clip(-1)
+
+    def play_next_clip(self) -> None:
+        self._navigate_planned_clip(1)
 
     def play_selected_preview(self) -> None:
         if self._plan is None:
