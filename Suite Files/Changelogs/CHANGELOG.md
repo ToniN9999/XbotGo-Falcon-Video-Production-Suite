@@ -1,3 +1,15 @@
+## V5.1.2 — Match setup and workflow refinements (in development)
+
+- Add a persistent Club Details setting for the user's team name.
+- Extend Match Setup with opponent name and match destination; generate the match name in Home/Away order and share it with Highlights and Full Match.
+- Move the five Match Workflow preferences into a dedicated Settings tab.
+- Add explicit Continue to Next Step actions and remove repeated stage descriptions from the workflow panel.
+- Use the Match Setup destination as the Camera Download destination and populate both production pages with the first successfully downloaded MP4.
+- Preserve the existing standalone production pages and Full Match validation/export service.
+- Update application version metadata, launcher, README and workflow documentation together.
+
+Validation: implementation and Windows CI are in progress. Hands-on camera, marker and export testing remains required.
+
 ## V5.1.1 — Guided workflow integration and match-day refinements (in development)
 
 - Integrate the guided Match Workflow into the actual V5 application entry point and native `SuiteWindow`; remove the obsolete V4 migration dashboard from the launched application.

@@ -482,6 +482,11 @@ class SuiteWindow(QMainWindow):
                 self.venue_status_label.setObjectName("muted")
                 venue_row.addWidget(self.venue_status_label)
                 page_layout.addLayout(venue_row)
+                continue_button = QPushButton("Continue to Next Step")
+                continue_button.setObjectName("primaryButton")
+                continue_button.setMinimumHeight(40)
+                continue_button.clicked.connect(lambda: self.select_workflow_stage(1))
+                page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
             else:
                 action = self.workflow_stage_actions[index]
                 action_button = QPushButton(action[1])
@@ -510,6 +515,9 @@ class SuiteWindow(QMainWindow):
             str(self.config_manager.section("workflow").get("venue", "home")),
             save=False,
         )
+        self._save_match_setup()
+        if hasattr(self.production_settings, "team_name_edit"):
+            self.production_settings.team_name_edit.editingFinished.connect(self._team_name_changed)
         self.select_workflow_stage(0)
         dashboard.addStretch(1)
 
@@ -722,6 +730,11 @@ class SuiteWindow(QMainWindow):
         if not hasattr(self, "workflow_match_name"):
             return
         self._save_match_setup(preserve_manual_name=True)
+
+    def _team_name_changed(self) -> None:
+        if self.production_settings is not None:
+            self.production_settings.flush_pending_save()
+        self._save_match_setup()
 
     def _browse_match_destination(self) -> None:
         current = self.workflow_destination.text().strip()
