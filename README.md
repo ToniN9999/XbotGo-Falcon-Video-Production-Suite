@@ -1,6 +1,6 @@
 # XbotGO Football Match Production Suite
 
-**V5.0.0 stable baseline; V5.1.0 in development.**
+**V5.0.0 stable baseline; V5.1.1 in development.**
 
 A Windows desktop application for XbotGo Falcon football recordings: camera discovery and download, marker-based highlight preparation, individual clip generation, Combined Highlights export, Full Match production and thumbnail frame extraction.
 
@@ -35,9 +35,9 @@ For a new Windows installation, follow the [Windows installation guide](Suite%20
 - **Thumbnail Frame Picker:** select a frame from an MP4 and save a full-resolution JPG beside the source.
 - **Settings and Logs:** configure production preferences and inspect application/background-task diagnostics.
 
-The standalone production pages remain independently usable. V5.1.0 development is adding a guided Match Workflow that coordinates these existing tools; it will not replace the standalone pages or duplicate their processing engines.
+The standalone production pages remain independently usable. V5.1.1 development is adding a guided Match Workflow that coordinates these existing tools; it will not replace the standalone pages or duplicate their processing engines.
 
-## V5.1.0 Match Workflow
+## V5.1.1 Match Workflow
 
 The agreed design baseline is a guided, staged workflow with a vertical stage list and a detailed working panel. Planned independent settings will control:
 
