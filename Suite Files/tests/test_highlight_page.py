@@ -223,7 +223,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIn("checkbox_check.svg", window.styleSheet())
                 self.assertIn("QTabBar::tab", window.styleSheet())
                 self.assertIn("background: #ffffff", window.styleSheet())
-                self.assertIn("Start Production", [label.text() for label in window.findChildren(QLabel)])
+                self.assertIn("Match Workflow", [label.text() for label in window.findChildren(QLabel)])
                 self.assertIn("Match Setup", [label.text() for label in window.findChildren(QLabel)])
                 window.set_active_venue("away")
                 self.assertEqual(config.section("workflow")["venue"], "away")
