@@ -495,7 +495,6 @@ class HighlightGenerationPage(QWidget):
         self.match_name_edit = QLineEdit()
         self.match_name_edit.setPlaceholderText("Enter match name")
         self.match_name_edit.setMinimumWidth(130)
-        self.match_name_edit.setMaximumWidth(240)
         self.match_name_edit.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.match_name_edit.textEdited.connect(self._match_name_edited)
         self.match_name_edit.editingFinished.connect(self._persist_match_name)
@@ -1355,6 +1354,7 @@ class HighlightGenerationPage(QWidget):
                 f"Individual clips: {'generated where missing' if generated_clips else 'already available'}\n\n"
                 f"Saved video:\n{result.output_video}{thumbnail_line}",
                 kind="success",
+                wide=True,
             )
             self._update_actions()
             return

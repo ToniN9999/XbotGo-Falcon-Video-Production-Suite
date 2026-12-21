@@ -12,6 +12,7 @@ import argparse
 import bisect
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -313,7 +314,14 @@ def probe_video_duration(video_path: Path, ffprobe_path: Optional[str | Path] = 
         ffprobe, "-v", "error", "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)
     ]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    run_options = {"capture_output": True, "text": True, "check": False}
+    if os.name == "nt":
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo.wShowWindow = subprocess.SW_HIDE
+        run_options["startupinfo"] = startupinfo
+        run_options["creationflags"] = subprocess.CREATE_NO_WINDOW
+    result = subprocess.run(command, **run_options)
     if result.returncode != 0:
         raise FalconHighlightsError(
             "ffprobe could not read the MP4:\n" + (result.stderr.strip() or "Unknown ffprobe error")
