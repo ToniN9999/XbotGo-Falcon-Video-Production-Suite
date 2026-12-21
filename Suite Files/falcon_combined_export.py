@@ -43,6 +43,19 @@ def _check_cancelled():
     if event is not None and event.is_set():
         raise ExportCancelled("Combined highlights export stopped by user.")
 
+def _hidden_process_options():
+    """Keep FFmpeg/FFprobe child processes from flashing console windows on Windows."""
+    if os.name != "nt":
+        return {}
+    startup_info = subprocess.STARTUPINFO()
+    startup_info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startup_info.wShowWindow = subprocess.SW_HIDE
+    return {
+        "creationflags": subprocess.CREATE_NO_WINDOW,
+        "startupinfo": startup_info,
+    }
+
+
 def _run(cmd):
     """Run short FFmpeg/FFprobe commands while keeping the Stop button responsive."""
     _check_cancelled()
@@ -53,7 +66,7 @@ def _run(cmd):
         text=True,
         encoding="utf-8",
         errors="replace",
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        **_hidden_process_options(),
     )
     try:
         while True:
