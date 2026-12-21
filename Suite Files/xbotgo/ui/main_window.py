@@ -1,4 +1,4 @@
-"""Native Qt shell for the XbotGO V4 match-production application.
+"""Native Qt shell for the XbotGO V5 match-production application.
 
 Production capabilities are connected to independent services and migrated
 in tested milestones. The shell never starts or imports the legacy Tkinter UI.
@@ -568,7 +568,7 @@ class SuiteWindow(QMainWindow):
                 layout.addWidget(thumbnail_page)
             else:
                 message = (
-                    "This page is present in the V4 navigation, but its production controls will be added "
+                    "This page is present in the V5 navigation, but its production controls will be added "
                     f"and tested in {milestone}. No legacy application is launched from this page."
                 )
                 self._add_feature_card(layout, title, message, next(item[2] for item in PAGES if item[0] == title), milestone)
@@ -634,7 +634,7 @@ class SuiteWindow(QMainWindow):
         ))
         about.addWidget(Card(
             "Stable production fallback",
-            "V3.0.3 remains the stable production version on the main branch while native V4 is developed and tested.",
+            "V5.0.0 is the stable production baseline on main while V5.1.1 workflow development continues.",
             "shield-check" if "shield-check" in LUCIDE_ICONS else "info",
         ))
         about.addStretch(1)
@@ -651,7 +651,7 @@ class SuiteWindow(QMainWindow):
                 timestamp, level, logger_name, message = fields
                 line = f"{timestamp:<19} | {level:<8} | {logger_name:<24} | {message}"
             visible_lines.append(line)
-        return "\n".join(visible_lines) or "No V4 log entries yet."
+        return "\n".join(visible_lines) or "No V5 log entries yet."
 
     def refresh_logs(self) -> None:
         latest = self._read_log_tail()
