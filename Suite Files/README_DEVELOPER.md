@@ -1,6 +1,6 @@
 # Developer and Architecture Notes
 
-**Current baseline: V5.0.0 native Qt application. Active development: `v5-development`.**
+**Current baseline: V5.0.0 native Qt application. Active development: `v5.1.1-development`.**
 
 This document describes the current V5 codebase. Older V2–V4 implementation notes are retained in the changelog and historical documentation; they are not current setup instructions.
 
@@ -21,7 +21,7 @@ This document describes the current V5 codebase. Older V2–V4 implementation no
 
 The Qt shell and production logic should remain separated. New workflow UI should coordinate existing services rather than copy camera, marker, clip or export implementations into the interface layer.
 
-## V5.1.0 Match Workflow development
+## V5.1.1 Match Workflow development
 
 The agreed starting design is **Guided Match Workflow (Option B)**:
 
