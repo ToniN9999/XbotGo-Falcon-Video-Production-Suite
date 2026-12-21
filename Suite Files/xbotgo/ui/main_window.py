@@ -406,7 +406,7 @@ class SuiteWindow(QMainWindow):
         self.workflow_stage_actions = [
             None,
             ("Camera Download", "Open Camera Download"),
-            ("Camera Download", "Open Download & Validate"),
+            ("Camera Download", "Download and Validate"),
             ("Highlight Generation", "Open Highlight Generation"),
             ("Highlight Generation", "Open Combined Highlights"),
             ("Full Match Generation", "Open Full Match Generation"),
@@ -492,7 +492,10 @@ class SuiteWindow(QMainWindow):
                 action_button = QPushButton(action[1])
                 action_button.setObjectName("primaryButton")
                 action_button.setMinimumHeight(40)
-                action_button.clicked.connect(lambda checked=False, target=action[0]: self.navigate(target))
+                if index == 2:
+                    action_button.clicked.connect(self._start_workflow_download)
+                else:
+                    action_button.clicked.connect(lambda checked=False, target=action[0]: self.navigate(target))
                 page_layout.addWidget(action_button, 0, Qt.AlignmentFlag.AlignLeft)
                 if index < len(self.workflow_stage_descriptions) - 1:
                     continue_button = QPushButton("Continue to Next Step")
@@ -769,6 +772,14 @@ class SuiteWindow(QMainWindow):
         except OSError as exc:
             self.logging_manager.get_logger("workflow").exception("Could not save match setup")
             show_themed_message(self, "Match setup not saved", str(exc), kind="warning")
+
+    def _start_workflow_download(self) -> None:
+        """Run the selected Camera Download recording from workflow stage 03."""
+        if self.camera_page is None:
+            show_themed_message(self, "Camera Download unavailable", "The camera service is not ready.", kind="warning")
+            return
+        self.navigate("Camera Download")
+        self.camera_page.download_recordings(only_missing=False)
 
     def _on_recording_downloaded(self, source_path: str) -> None:
         if self.highlight_page is not None:
