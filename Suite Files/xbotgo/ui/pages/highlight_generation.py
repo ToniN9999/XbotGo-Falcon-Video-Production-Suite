@@ -805,6 +805,15 @@ class HighlightGenerationPage(QWidget):
         self._update_destination_preview()
         self.match_name_changed.emit(str(value))
 
+    def set_source_video(self, value: str) -> None:
+        """Populate the source recording supplied by Match Workflow."""
+        path = str(value or "").strip()
+        if not path:
+            return
+        self.source_edit.setText(path)
+        self._source_changed()
+        self.config_manager.update_section("highlights", {"source_video": path})
+
     def set_shared_match_name(self, value: str) -> None:
         """Reflect the other production page's shared Match Name without writing config."""
         self._auto_match_name = False

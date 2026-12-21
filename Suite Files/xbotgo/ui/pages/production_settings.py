@@ -72,18 +72,23 @@ class ProductionSettingsWidget(QWidget):
         root.setSpacing(10)
         self.tabs = QTabWidget()
         self.general_page = QWidget()
+        self.workflow_page = QWidget()
         self.highlights_page = QWidget()
         self.full_match_page = QWidget()
         self.general_layout = QVBoxLayout(self.general_page)
+        self.workflow_layout = QVBoxLayout(self.workflow_page)
         self.highlights_layout = QVBoxLayout(self.highlights_page)
         self.full_match_layout = QVBoxLayout(self.full_match_page)
         self.general_layout.setContentsMargins(0, 10, 0, 0)
+        self.workflow_layout.setContentsMargins(0, 10, 0, 0)
         self.highlights_layout.setContentsMargins(0, 10, 0, 0)
         self.full_match_layout.setContentsMargins(0, 10, 0, 0)
         self.general_layout.setSpacing(12)
+        self.workflow_layout.setSpacing(12)
         self.highlights_layout.setSpacing(12)
         self.full_match_layout.setSpacing(12)
         self.tabs.addTab(self.general_page, "General")
+        self.tabs.addTab(self.workflow_page, "Match Workflow")
         self.tabs.addTab(self.highlights_page, "Highlights")
         self.tabs.addTab(self.full_match_page, "Full Match")
         root.addWidget(self.tabs)
@@ -132,6 +137,20 @@ class ProductionSettingsWidget(QWidget):
             clip_checks.addWidget(check)
         clip_layout.addLayout(clip_checks)
         self.highlights_layout.addWidget(clip_card)
+
+        team_card, team_layout = self._card(
+            "Club Details",
+            "Set your team's name once. Match Workflow uses it to generate the Home/Away match name.",
+        )
+        team_row = QHBoxLayout()
+        team_label = QLabel("Your Team Name")
+        team_label.setFixedWidth(125)
+        self.team_name_edit = QLineEdit()
+        self.team_name_edit.setPlaceholderText("e.g. Waterbeach Magpies")
+        team_row.addWidget(team_label)
+        team_row.addWidget(self.team_name_edit, 1)
+        team_layout.addLayout(team_row)
+        self.general_layout.addWidget(team_card)
 
         profiles_card, profiles_layout = self._card(
             "Intro & Outro",
@@ -321,7 +340,7 @@ class ProductionSettingsWidget(QWidget):
             self.full_match_export_mode, self.full_match_audio_mode,
             self.full_match_bitrate, self.full_match_preset, self.full_match_crf,
             self.full_match_thumbnail_time, self.full_match_music_volume,
-            self.full_match_music_file,
+            self.full_match_music_file, self.team_name_edit,
         ]
         self.full_match_export_mode.currentIndexChanged.connect(self._sync_full_match_option_states)
         self.full_match_audio_mode.currentIndexChanged.connect(self._sync_full_match_option_states)
@@ -339,10 +358,16 @@ class ProductionSettingsWidget(QWidget):
         """Insert an application-level preference card at the top of General."""
         self.general_layout.insertWidget(0, widget)
 
+    def add_workflow_widget(self, widget: QWidget) -> None:
+        """Insert guided workflow preferences in their dedicated tab."""
+        self.workflow_layout.addWidget(widget)
+        self.workflow_layout.addStretch(1)
+
     def _load(self) -> None:
         highlights = self.config_manager.section("highlights")
         combined = self.config_manager.section("combined_highlights")
         full_match = self.config_manager.section("full_match")
+        self.team_name_edit.setText(str(self.config_manager.get("team_name", "") or ""))
         self.before_spin.setValue(float(highlights.get("before_seconds", 10)))
         self.after_spin.setValue(float(highlights.get("after_seconds", 3)))
         self.merge_spin.setValue(float(highlights.get("highlight_merge_gap_seconds", 8)))
@@ -456,6 +481,7 @@ class ProductionSettingsWidget(QWidget):
             "use_gpu_encoding": self.gpu_encoding.isChecked(),
         }
         try:
+            self.config_manager.set_value("team_name", self.team_name_edit.text().strip(), save=False)
             self.config_manager.update_section("highlights", highlights, save=False)
             self.config_manager.update_section("combined_highlights", combined, save=False)
             self.config_manager.update_section("full_match", full_match, save=False)

@@ -6,7 +6,7 @@ import shutil
 from dataclasses import replace
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -59,6 +59,8 @@ def _format_duration(seconds: float | None) -> str:
 
 class CameraDownloadPage(QWidget):
     """Search a Falcon, review recordings and download MP4s plus sidecars."""
+
+    recording_downloaded = Signal(str)
 
     COLUMNS = ("Date", "Time", "Recording", "Size", "Duration", "Match", "Status")
 
@@ -321,14 +323,23 @@ class CameraDownloadPage(QWidget):
 
     def _load_settings(self) -> None:
         settings = self.config_manager.section("download_gui")
+        workflow = self.config_manager.section("workflow")
         root_destination = self.config_manager.get("recording_destination", "")
-        self.destination_edit.setText(str(settings.get("dest") or root_destination or ""))
+        match_destination = str(workflow.get("match_destination", "") or "")
+        self.destination_edit.setText(str(match_destination or settings.get("dest") or root_destination or ""))
         self.days_spin.setValue(max(1, min(730, int(settings.get("days", 7) or 7))))
         self.ip_edit.setText(str(settings.get("ip", "") or ""))
         self.rescan_check.setChecked(bool(settings.get("rescan", False)))
         self.settings_status_label.setText("Settings loaded")
         self.settings_status_label.setToolTip(f"Configuration file: {self.config_manager.path}")
         self._update_action_states()
+
+    def set_match_destination(self, destination: str) -> None:
+        """Use the folder selected in Match Setup as the download destination."""
+        value = str(destination or "").strip()
+        if value and hasattr(self, "destination_edit"):
+            self.destination_edit.setText(value)
+            self._save_settings()
 
     def _save_settings(self, *, require_destination: bool = False) -> bool:
         destination = self.destination_edit.text().strip()
@@ -623,6 +634,13 @@ class CameraDownloadPage(QWidget):
             )
             title = "Download complete" if result.failed_count == 0 else "Download finished with errors"
             self._show_themed_dialog(title, summary, accept_text="OK")
+            completed = [
+                item.filename for item in result.items
+                if getattr(item, "status", "") != "failed"
+                and (result.destination / item.filename).is_file()
+            ]
+            if completed:
+                self.recording_downloaded.emit(str(result.destination / completed[0]))
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
         if task_id == self._active_task_id:

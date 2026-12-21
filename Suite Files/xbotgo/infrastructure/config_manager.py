@@ -23,6 +23,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "mini_player_pop_out": False,
     },
     "recording_destination": str(Path.home() / "Videos" / "Football Recordings"),
+    "team_name": "",
     "download": {
         "days_back": 7,
         "data_suffixes": [".cover", ".mark", ".track", ".vdata", "_common_debug_file.tar.gz"],
@@ -87,7 +88,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "crf": 18,
         "thumbnail_time_seconds": 1.1,
     },
-    "workflow": {"after_combined": "combined_only", "venue": "home", "match_name": ""},
+    "workflow": {
+        "after_combined": "combined_only",
+        "venue": "home",
+        "match_name": "",
+        "opponent_name": "",
+        "match_destination": "",
+    },
     "thumbnail": {"frame_time_seconds": 1.1},
 }
 

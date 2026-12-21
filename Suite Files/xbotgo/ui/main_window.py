@@ -14,6 +14,7 @@ from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QMainWindow, QPushButton,
     QPlainTextEdit, QScrollArea, QStackedWidget, QVBoxLayout, QWidget, QLineEdit,
+    QFileDialog,
 )
 
 from lucide_icons import LUCIDE_ICONS, icon_svg
@@ -137,6 +138,7 @@ class SuiteWindow(QMainWindow):
         self.highlight_page = None
         self.full_match_page = None
         self.thumbnail_page = None
+        self.camera_page = None
         self.production_settings = None
         self.app_directory = Path(app_directory).resolve()
         self.branding_directory = self.app_directory / "assets" / "branding"
@@ -436,6 +438,34 @@ class SuiteWindow(QMainWindow):
                 match_row.addWidget(match_label)
                 match_row.addWidget(self.workflow_match_name, 1)
                 page_layout.addLayout(match_row)
+
+                opponent_row = QHBoxLayout()
+                opponent_label = QLabel("Opponent Name")
+                opponent_label.setObjectName("cardTitle")
+                self.workflow_opponent_name = QLineEdit(
+                    str(self.config_manager.section("workflow").get("opponent_name", ""))
+                )
+                self.workflow_opponent_name.setPlaceholderText("Enter the opposing team")
+                self.workflow_opponent_name.editingFinished.connect(self._save_match_setup)
+                opponent_row.addWidget(opponent_label)
+                opponent_row.addWidget(self.workflow_opponent_name, 1)
+                page_layout.addLayout(opponent_row)
+
+                destination_row = QHBoxLayout()
+                destination_label = QLabel("Match Folder")
+                destination_label.setObjectName("cardTitle")
+                self.workflow_destination = QLineEdit(
+                    str(self.config_manager.section("workflow").get("match_destination", ""))
+                )
+                self.workflow_destination.setPlaceholderText("Choose the parent folder for this match")
+                self.workflow_destination.editingFinished.connect(self._save_match_setup)
+                destination_browse = QPushButton("Browse")
+                destination_browse.setObjectName("secondaryButton")
+                destination_browse.clicked.connect(self._browse_match_destination)
+                destination_row.addWidget(destination_label)
+                destination_row.addWidget(self.workflow_destination, 1)
+                destination_row.addWidget(destination_browse)
+                page_layout.addLayout(destination_row)
                 venue_row = QHBoxLayout()
                 self.venue_home_button = QPushButton("Home")
                 self.venue_away_button = QPushButton("Away")
@@ -453,22 +483,20 @@ class SuiteWindow(QMainWindow):
                 venue_row.addWidget(self.venue_status_label)
                 page_layout.addLayout(venue_row)
             else:
-                detail = QLabel(description)
-                detail.setObjectName("muted")
-                detail.setWordWrap(True)
-                page_layout.addWidget(detail)
                 action = self.workflow_stage_actions[index]
                 action_button = QPushButton(action[1])
                 action_button.setObjectName("primaryButton")
                 action_button.setMinimumHeight(40)
                 action_button.clicked.connect(lambda checked=False, target=action[0]: self.navigate(target))
                 page_layout.addWidget(action_button, 0, Qt.AlignmentFlag.AlignLeft)
-                note = QLabel(
-                    "This stage uses the existing standalone production page. Workflow automation and stage-to-stage validation will be connected incrementally."
-                )
-                note.setObjectName("muted")
-                note.setWordWrap(True)
-                page_layout.addWidget(note)
+                if index < len(self.workflow_stage_descriptions) - 1:
+                    continue_button = QPushButton("Continue to Next Step")
+                    continue_button.setObjectName("secondaryButton")
+                    continue_button.setMinimumHeight(38)
+                    continue_button.clicked.connect(
+                        lambda checked=False, next_stage=index + 1: self.select_workflow_stage(next_stage)
+                    )
+                    page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
             page_layout.addStretch(1)
             self.workflow_stage_stack.addWidget(page)
             self.workflow_stage_pages.append((name, description))
@@ -510,6 +538,11 @@ class SuiteWindow(QMainWindow):
                     self.camera_service,
                     self.task_manager,
                     logger=self.logging_manager.get_logger("camera"),
+                )
+                self.camera_page = camera_page
+                camera_page.recording_downloaded.connect(self._on_recording_downloaded)
+                camera_page.set_match_destination(
+                    str(self.config_manager.section("workflow").get("match_destination", "") or "")
                 )
                 layout.addWidget(camera_page)
             elif (
@@ -592,7 +625,7 @@ class SuiteWindow(QMainWindow):
             workflow_preferences,
             self._save_match_workflow_preferences,
         )
-        self.production_settings.add_general_widget(self.workflow_settings_card)
+        self.production_settings.add_workflow_widget(self.workflow_settings_card)
         if self.full_match_page is not None:
             self.production_settings.settings_saved.connect(
                 self.full_match_page.invalidate_preflight
@@ -688,17 +721,47 @@ class SuiteWindow(QMainWindow):
     def _save_workflow_match_name(self) -> None:
         if not hasattr(self, "workflow_match_name"):
             return
+        self._save_match_setup(preserve_manual_name=True)
+
+    def _browse_match_destination(self) -> None:
+        current = self.workflow_destination.text().strip()
+        start = current if current and Path(current).is_dir() else str(Path.home())
+        selected = QFileDialog.getExistingDirectory(self, "Choose Match Folder", start)
+        if selected:
+            self.workflow_destination.setText(selected)
+            self._save_match_setup()
+
+    def _save_match_setup(self, *, preserve_manual_name: bool = False) -> None:
         try:
-            self.config_manager.update_section(
-                "workflow", {"match_name": self.workflow_match_name.text().strip()}
-            )
+            venue = str(self.config_manager.section("workflow").get("venue", "home")).casefold()
+            team_name = str(self.config_manager.get("team_name", "") or "").strip()
+            opponent = self.workflow_opponent_name.text().strip()
+            if not preserve_manual_name or not self.workflow_match_name.text().strip():
+                if team_name and opponent:
+                    generated = f"{team_name} vs {opponent}" if venue == "home" else f"{opponent} vs {team_name}"
+                    self.workflow_match_name.setText(generated)
+            match_name = self.workflow_match_name.text().strip()
+            self.config_manager.update_section("workflow", {
+                "match_name": match_name,
+                "opponent_name": opponent,
+                "match_destination": self.workflow_destination.text().strip(),
+            })
             if self.highlight_page is not None:
-                self.highlight_page.set_shared_match_name(self.workflow_match_name.text().strip())
+                self.highlight_page.set_shared_match_name(match_name)
             if self.full_match_page is not None:
-                self.full_match_page.set_shared_match_name(self.workflow_match_name.text().strip())
+                self.full_match_page.set_shared_match_name(match_name)
+            if self.camera_page is not None:
+                self.camera_page.set_match_destination(self.workflow_destination.text().strip())
         except OSError as exc:
-            self.logging_manager.get_logger("workflow").exception("Could not save match name")
-            show_themed_message(self, "Match name not saved", str(exc), kind="warning")
+            self.logging_manager.get_logger("workflow").exception("Could not save match setup")
+            show_themed_message(self, "Match setup not saved", str(exc), kind="warning")
+
+    def _on_recording_downloaded(self, source_path: str) -> None:
+        if self.highlight_page is not None:
+            self.highlight_page.set_source_video(source_path)
+        if self.full_match_page is not None:
+            self.full_match_page.set_source_video(source_path)
+        self.select_workflow_stage(3)
 
     def select_workflow_stage(self, index: int) -> None:
         if not 0 <= index < len(self.workflow_stage_pages):
@@ -720,6 +783,8 @@ class SuiteWindow(QMainWindow):
         if save:
             try:
                 self.config_manager.update_section("workflow", {"venue": selected})
+                if hasattr(self, "workflow_opponent_name"):
+                    self._save_match_setup()
             except OSError as exc:
                 self.logging_manager.get_logger("workflow").exception(
                     "Could not save the active match venue."
