@@ -606,7 +606,7 @@ class HighlightGenerationPage(QWidget):
         plan_layout.addWidget(plan_description)
         self.plan_table = QTableWidget(0, 6)
         self.plan_table.setObjectName("highlightPlanTable")
-        self.plan_table.setHorizontalHeaderLabels(["Clip", "Start", "End", "Duration", "Markers merged", "Status"])
+        self.plan_table.setHorizontalHeaderLabels(["Marker No.", "Clip", "Start", "End", "Markers merged", "Status"])
         self.plan_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.plan_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.plan_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -614,12 +614,13 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.setAlternatingRowColors(True)
         header = self.plan_table.horizontalHeader()
         header.setMinimumSectionSize(80)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for column in range(1, 6):
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        for column in range(2, 6):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
-        self.plan_table.setColumnWidth(1, 105)
+        self.plan_table.setColumnWidth(0, 92)
         self.plan_table.setColumnWidth(2, 105)
-        self.plan_table.setColumnWidth(3, 95)
+        self.plan_table.setColumnWidth(3, 105)
         self.plan_table.setColumnWidth(4, 112)
         self.plan_table.setColumnWidth(5, 100)
         self.plan_table.verticalHeader().setDefaultSectionSize(30)
@@ -1140,17 +1141,18 @@ class HighlightGenerationPage(QWidget):
             self.plan_table.insertRow(row)
             merged = max(0, len(job.marker_ids) - 1)
             status = "Exists" if job.output_path.is_file() else "Ready"
+            marker_numbers = ", ".join(str(marker_id) for marker_id in job.marker_ids) or str(index)
             values = (
+                marker_numbers,
                 job.output_path.name,
                 _clock_text(job.start_seconds),
                 _clock_text(job.end_seconds),
-                _clock_text(job.duration_seconds),
                 str(merged),
                 status,
             )
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                if column in (1, 2, 3, 4, 5):
+                if column in (0, 2, 3, 4, 5):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.plan_table.setItem(row, column, item)
         self.plan_summary.setText(
