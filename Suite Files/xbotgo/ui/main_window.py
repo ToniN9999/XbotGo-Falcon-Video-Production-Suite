@@ -776,6 +776,9 @@ class SuiteWindow(QMainWindow):
             QPushButton#navButton {{ background: transparent; color: {colors['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
             QPushButton#navButton:hover {{ background: #1b3150; }}
             QPushButton#navButton:checked {{ background: #365879; color: white; font-weight: 700; }}
+            QPushButton#workflowStageButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; text-align: left; padding: 9px 12px; font-weight: 600; }}
+            QPushButton#workflowStageButton:hover {{ border-color: {colors['accent']}; }}
+            QPushButton#workflowStageButton:checked {{ background: {colors['accent_soft']}; border-color: {colors['accent']}; color: {colors['text']}; font-weight: 700; }}
             QPushButton#venueButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 7px 24px; font-weight: 700; }}
             QPushButton#venueButton:checked {{ background: {colors['accent']}; color: white; border-color: {colors['accent']}; }}
             QPushButton#venueButton:hover {{ border-color: {colors['accent']}; }}
