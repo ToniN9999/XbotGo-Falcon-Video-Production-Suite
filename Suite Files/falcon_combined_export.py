@@ -152,7 +152,7 @@ def _music_restart_schedule(total_duration, music_duration, transition_midpoints
             candidates = [p for p in transition_midpoints if p > start + eps]
             before_end = [p for p in candidates if p <= natural_end + eps]
             boundary = max(before_end) if before_end else (
-                min(candidates) if candidates else total_duration
+                min(candidates) if candidates else min(natural_end, total_duration)
             )
             boundary = min(boundary, total_duration)
         if boundary <= start + eps:
