@@ -1,3 +1,16 @@
+## V5.1.4 — Four-stage guided workflow (in development)
+
+- Restore the vertical left-hand workflow stage navigation beside the active production page, matching the approved four-page mockup.
+- Consolidate the workflow into Match Setup, Camera Download, Highlight Generation and Full Match.
+- Remove Download & Validate as a separate stage; use the existing Camera Download page's native download and validation controls.
+- Remove Combined Highlights as a separate stage; use the existing Combined Highlights action on the Highlight Generation page.
+- Keep the existing camera, highlight and Full Match production pages and services as the single implementation; do not duplicate their controls or export logic.
+- Show the camera download controls within the Camera Download stage. On successful download, populate the Highlights and Full Match source fields and advance to Highlight Generation.
+- Keep the Continue to Full Match action alongside the Highlight Generation page. Automatic Combined Highlights and Full Match preferences now advance within the consolidated four-stage flow.
+- Update workflow UI regression tests, application version metadata, launcher, README and user guide together.
+
+Validation: Windows CI pending. Hands-on Falcon download, marker loading, Combined Highlights and Full Match export testing remains required.
+
 ## V5.1.3 — Workflow layout and navigation refinement (in development)
 
 - Replace the left-hand vertical stage list with a compact horizontal stage bar above the active production panel, recovering width for Camera Download, Highlights and Full Match controls.

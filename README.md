@@ -1,6 +1,6 @@
 # XbotGO Football Match Production Suite
 
-**V5.0.0 stable baseline; V5.1.3 in development.**
+**V5.0.0 stable baseline; V5.1.4 in development.**
 
 A Windows desktop application for XbotGo Falcon football recordings: camera discovery and download, marker-based highlight preparation, individual clip generation, Combined Highlights export, Full Match production and thumbnail frame extraction.
 
@@ -35,11 +35,11 @@ For a new Windows installation, follow the [Windows installation guide](Suite%20
 - **Thumbnail Frame Picker:** select a frame from an MP4 and save a full-resolution JPG beside the source.
 - **Settings and Logs:** configure production preferences and inspect application/background-task diagnostics.
 
-The guided Match Workflow embeds the existing Camera Download, Highlight Generation and Full Match interfaces in their matching stages. A compact horizontal stage bar sits above the active production panel; duplicate production shortcuts are removed from the sidebar. The workflow reuses the existing production services and export engines rather than duplicating them.
+The guided Match Workflow uses a left-hand stage rail beside the active production page. It has four stages: Match Setup, Camera Download, Highlight Generation and Full Match. Download validation remains part of Camera Download, and Combined Highlights remains part of Highlight Generation. The workflow reuses the existing production pages, services and export engines rather than duplicating them.
 
-## V5.1.2 Match Workflow
+## V5.1.4 Match Workflow
 
-The agreed design baseline is a guided, staged workflow with a horizontal stage bar above a detailed working panel. Independent settings control:
+The agreed design baseline is a guided, staged workflow with a vertical stage list on the left and the selected production page on the right. The four stages are Match Setup, Camera Download, Highlight Generation and Full Match. Independent settings control:
 
 - Camera recording selection: automatically select the latest recording stored on the Falcon, or let the user choose from all camera recordings.
 - Highlight creation: generate directly from markers, or review proposed highlights before generation.

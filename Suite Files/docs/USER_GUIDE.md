@@ -111,24 +111,16 @@ Configure:
 
 Settings are saved automatically. The exact stored configuration keys are documented in [CONFIGURATION.md](CONFIGURATION.md).
 
-## 7. V5.1.1 Match Workflow (in development)
+## 7. Guided Match Workflow (V5.1.4 in development)
 
-V5.1.1 is introducing a guided workflow that coordinates the existing standalone pages and production services. Until the feature is implemented and released, use the standalone pages described above.
+The guided workflow uses four stages in a left-hand navigation rail. It coordinates the existing production pages and services; it does not duplicate their production controls.
 
-The agreed workflow design has a stage list on the left and a detailed stage panel on the right. Its planned stages are:
+1. **Match Setup:** choose Home or Away, enter the opponent name, review the generated match name and confirm the match folder. The user's team name and default match folder are configured in Settings → General.
+2. **Camera Download:** search the Falcon, select a camera recording, and use the page's normal download controls. The MP4 and required sidecar files are downloaded to the match folder's Raw Files directory and validated as part of Camera Download. A successful download populates the source recording in Highlights and Full Match, then advances to Highlight Generation.
+3. **Highlight Generation:** load and validate markers, inspect the planned clips, preview and edit clips as needed, generate individual clips, and create Combined Highlights using the existing controls on this page. Combined Highlights is not a separate workflow stage.
+4. **Full Match:** confirm the source recording and Home/Away graphics profile, then generate the Full Match. The required composition is **Full Match Intro → Squad Intro → source recording → Outro**.
 
-1. Match setup: identify the match and select Home/Away.
-2. Camera recording: connect to the Falcon and either automatically select the latest recording stored on the camera or let the user choose from all available camera recordings.
-3. Download and validation: download the MP4 and required Falcon sidecar data, then validate the source and marker/track information.
-4. Highlight preparation: generate directly from markers or review the proposed highlights before generation.
-5. Combined Highlights: offer the user the choice to create the combined export.
-6. Full Match: either start automatically after the Highlights stage or leave it as a manual action, according to its independent setting.
-
-Two highlight-review layouts are planned:
-- **Individual review:** preview one proposed highlight at a time, then accept, delete or adjust it.
-- **List review:** see the proposed highlights together, with per-clip preview and accept/delete/adjust controls.
-
-The review layout is an independent setting. Camera selection, highlight creation mode, Combined Highlights behaviour and Full Match behaviour are also independent settings. Combined Highlights remains a deliberate user-controlled action in the agreed default design. Exact stage transitions, validation messages and control placement will be confirmed through hands-on testing.
+The independent workflow preferences remain available in Settings: camera recording selection, direct-vs-review highlight creation, individual-vs-list review, automatic-vs-ask Combined Highlights, and automatic-vs-manual Full Match. The default behaviour remains user-controlled. The workflow remains in development until Windows CI and hands-on end-to-end testing pass.
 
 ## 8. Logs and task controls
 
