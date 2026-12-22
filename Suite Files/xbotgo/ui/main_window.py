@@ -491,7 +491,9 @@ class SuiteWindow(QMainWindow):
                 action_button = QPushButton(action[1])
                 action_button.setObjectName("primaryButton")
                 action_button.setMinimumHeight(40)
-                if index == 2:
+                if index == 1:
+                    action_button.clicked.connect(self._open_workflow_camera_selection)
+                elif index == 2:
                     action_button.clicked.connect(self._start_workflow_download)
                 else:
                     action_button.clicked.connect(lambda checked=False, target=action[0]: self.navigate(target))
@@ -770,6 +772,15 @@ class SuiteWindow(QMainWindow):
             self.logging_manager.get_logger("workflow").exception("Could not save match setup")
             show_themed_message(self, "Match setup not saved", str(exc), kind="warning")
 
+    def _open_workflow_camera_selection(self) -> None:
+        """Open the camera recording list as part of the guided workflow."""
+        if self.camera_page is None:
+            show_themed_message(self, "Camera Download unavailable", "The camera service is not ready.", kind="warning")
+            return
+        self._save_match_setup()
+        self._workflow_download_active = True
+        self.navigate("Camera Download")
+
     def _start_workflow_download(self) -> None:
         """Open Camera Download for the selected workflow match and start only when a recording is selected."""
         if self.camera_page is None:
@@ -832,6 +843,8 @@ class SuiteWindow(QMainWindow):
             self.full_match_page.set_active_venue(selected, save=False)
 
     def navigate(self, title: str) -> None:
+        if self._workflow_download_active and title not in {"Camera Download", "Match Workflow"}:
+            self._workflow_download_active = False
         if title != "Settings" and self.production_settings is not None:
             self.production_settings.flush_pending_save()
         page = self.page_widgets[title]
