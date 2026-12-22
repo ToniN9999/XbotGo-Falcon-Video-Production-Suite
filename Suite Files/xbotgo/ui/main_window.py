@@ -292,7 +292,7 @@ class SuiteWindow(QMainWindow):
         side.addSpacing(24)
 
         self.nav_buttons: dict[str, QPushButton] = {}
-        sidebar_production_pages = [PAGES[0], PAGES[4]]
+        sidebar_production_pages = PAGES[:5]
         for group_name, items in (("PRODUCTION", sidebar_production_pages), ("APPLICATION", PAGES[5:])):
             heading = QLabel(group_name)
             heading.setObjectName("sideSection")
@@ -417,7 +417,7 @@ class SuiteWindow(QMainWindow):
                 QSizePolicy.Policy.Fixed,
             )
             button.clicked.connect(lambda checked=False, stage=index: self.select_workflow_stage(stage))
-            nav_layout.addWidget(button, 1)
+            nav_layout.addWidget(button)
             self.workflow_stage_buttons[index] = button
 
             page = QWidget()
@@ -502,6 +502,7 @@ class SuiteWindow(QMainWindow):
             self.workflow_stage_stack.addWidget(page)
             self.workflow_stage_pages.append((name, description))
 
+        nav_layout.addStretch(1)
         panel_layout.addWidget(self.workflow_stage_stack, 1)
         workflow_row = QHBoxLayout()
         workflow_row.setContentsMargins(0, 0, 0, 0)
