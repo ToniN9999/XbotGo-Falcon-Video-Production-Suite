@@ -739,7 +739,7 @@ class SuiteWindow(QMainWindow):
         self.navigate("Camera Download")
         self.camera_page.search_recordings()
 
-        def _read_log_tail(self) -> str:
+    def _read_log_tail(self) -> str:
         try:
             lines = self.logging_manager.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
