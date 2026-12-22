@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout, QHBoxLayout, QVBoxLayout
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout, QHBoxLayout
 from PySide6.QtTest import QTest
 
 from xbotgo.core.models import (
@@ -263,14 +263,20 @@ class HighlightGenerationPageTests(unittest.TestCase):
             [button.text() for button in window.workflow_stage_buttons.values()],
             ["01 Match Setup", "02 Camera Download", "03 Highlight Generation", "04 Full Match"],
         )
-                self.assertIsInstance(window.workflow_stage_nav.layout(), QVBoxLayout)
+                self.assertEqual(type(window.workflow_stage_nav.layout()).__name__, "QVBoxLayout")
                 self.assertEqual(
                     window.page_widgets["Match Workflow"].horizontalScrollBarPolicy(),
                     Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
                 )
-                self.assertNotIn("Camera Download", window.nav_buttons)
-                self.assertNotIn("Highlight Generation", window.nav_buttons)
-                self.assertNotIn("Full Match Generation", window.nav_buttons)
+                self.assertEqual(len(window.nav_buttons), 8)
+                self.assertIn("Match Workflow", window.nav_buttons)
+                self.assertIn("Camera Download", window.nav_buttons)
+                self.assertIn("Highlight Generation", window.nav_buttons)
+                self.assertIn("Full Match Generation", window.nav_buttons)
+                self.assertIn("Thumbnail Frame Picker", window.nav_buttons)
+                self.assertIn("Settings", window.nav_buttons)
+                self.assertIn("Logs", window.nav_buttons)
+                self.assertIn("About", window.nav_buttons)
                 self.assertNotIn("Match Workflow", [label.text() for label in window.findChildren(QLabel) if label.objectName() == "sectionTitle"])
                 window.set_active_venue("away")
                 self.assertEqual(config.section("workflow")["venue"], "away")
