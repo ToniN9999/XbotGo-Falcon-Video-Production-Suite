@@ -1,13 +1,18 @@
+"""Tests for Match Workflow preferences and stage-completion interactions."""
 import os
 import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+
 from match_workflow import (
-    MatchWorkflowPage,
     MatchWorkflowSettingsCard,
+    StageCompletionDialog,
     STAGES,
+    WORKFLOW_CHOICES,
     WORKFLOW_DEFAULTS,
     normalise_workflow_preferences,
 )
@@ -30,6 +35,8 @@ class MatchWorkflowPreferenceTests(unittest.TestCase):
                 "highlight_review_layout": "individual",
                 "combined_highlights": "ask",
                 "full_match": "not-valid",
+                "auto_advance": "unexpected",
+                "auto_advance_delay_seconds": "30",
             }
         })
         values = updated["match_workflow"]
@@ -38,12 +45,19 @@ class MatchWorkflowPreferenceTests(unittest.TestCase):
         self.assertEqual(values["highlight_review_layout"], "individual")
         self.assertEqual(values["combined_highlights"], "ask")
         self.assertEqual(values["full_match"], WORKFLOW_DEFAULTS["full_match"])
+        self.assertEqual(values["auto_advance"], "off")
+        self.assertEqual(values["auto_advance_delay_seconds"], "10")
 
     def test_each_workflow_setting_has_two_independent_choices(self):
-        from match_workflow import WORKFLOW_CHOICES
         self.assertEqual(set(WORKFLOW_CHOICES), set(WORKFLOW_DEFAULTS))
         for choices in WORKFLOW_CHOICES.values():
             self.assertEqual(len(choices), 2)
+
+    def test_stage_order_matches_the_match_setup_process_guide(self):
+        self.assertEqual(
+            [stage[1] for stage in STAGES],
+            ["Match Setup", "Camera Download", "Highlight Generation", "Full Match"],
+        )
 
 
 class MatchWorkflowUiTests(unittest.TestCase):
@@ -51,37 +65,64 @@ class MatchWorkflowUiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_stage_navigation_contains_four_consolidated_stages(self):
-        page = MatchWorkflowPage()
-        self.assertEqual(len(page.stage_buttons), len(STAGES))
-        for key, _title, _description in STAGES:
-            page.select_stage(key)
-            self.assertEqual(page.selected_stage, key)
-            self.assertTrue(page.stage_buttons[key].isChecked())
-        page.deleteLater()
-
-    def test_match_setup_exposes_match_name_and_home_away(self):
-        page = MatchWorkflowPage()
-        self.assertIsNotNone(page.match_name)
-        self.assertEqual(set(page.venue_buttons), {"Home", "Away"})
-        page.venue_buttons["Away"].click()
-        self.assertEqual(page.selected_venue, "Away")
-        self.assertTrue(page.venue_buttons["Away"].isChecked())
-        self.assertFalse(page.venue_buttons["Home"].isChecked())
-        page.deleteLater()
-
-    def test_settings_card_presents_all_five_independent_controls(self):
+    def test_settings_card_presents_all_seven_independent_controls(self):
         saved = []
-        card = MatchWorkflowSettingsCard(
-            {"match_workflow": WORKFLOW_DEFAULTS},
-            saved.append,
-        )
+        card = MatchWorkflowSettingsCard({"match_workflow": WORKFLOW_DEFAULTS}, saved.append)
         self.assertEqual(set(card.controls), set(WORKFLOW_DEFAULTS))
         card.controls["highlight_review_layout"].setCurrentIndex(0)
         self.assertTrue(saved)
         self.assertEqual(saved[-1]["highlight_review_layout"], "individual")
         self.assertEqual(saved[-1]["camera_selection"], WORKFLOW_DEFAULTS["camera_selection"])
+        self.assertEqual(saved[-1]["auto_advance"], "off")
+        self.assertEqual(saved[-1]["auto_advance_delay_seconds"], "10")
         card.deleteLater()
+
+    def test_completion_dialog_has_two_actions_and_no_countdown_by_default(self):
+        dialog = StageCompletionDialog(
+            None,
+            "Camera Download Complete",
+            "The recording is ready.",
+            "Back to Match Setup",
+            "Continue to Highlight Generation",
+        )
+        self.assertEqual(dialog.previous_button.text(), "Back to Match Setup")
+        self.assertEqual(dialog.next_button.text(), "Continue to Highlight Generation")
+        self.assertFalse(dialog.countdown_label.isVisible())
+        self.assertFalse(dialog._timer.isActive())
+        QTimer.singleShot(0, dialog.previous_button.click)
+        self.assertEqual(dialog.exec(), StageCompletionDialog.PREVIOUS)
+        self.assertFalse(dialog._timer.isActive())
+
+    def test_previous_action_cancels_auto_advance_countdown(self):
+        dialog = StageCompletionDialog(
+            None,
+            "Combined Highlights Complete",
+            "The combined video is ready.",
+            "Back to Camera Download",
+            "Continue to Full Match",
+            auto_advance=True,
+            delay_seconds=5,
+        )
+        self.assertIn("(5)", dialog.next_button.text())
+        self.assertTrue(dialog._timer.isActive())
+        QTimer.singleShot(0, dialog.previous_button.click)
+        self.assertEqual(dialog.exec(), StageCompletionDialog.PREVIOUS)
+        self.assertFalse(dialog._timer.isActive())
+
+    def test_countdown_automatically_selects_the_next_stage(self):
+        dialog = StageCompletionDialog(
+            None,
+            "Full Match Complete",
+            "The full match is ready.",
+            "Back to Highlight Generation",
+            "Finish and Return to Match Setup",
+            auto_advance=True,
+            delay_seconds=1,
+        )
+        dialog.show()
+        QTest.qWait(1200)
+        self.assertEqual(dialog.result(), StageCompletionDialog.NEXT)
+        self.assertFalse(dialog._timer.isActive())
 
 
 if __name__ == "__main__":

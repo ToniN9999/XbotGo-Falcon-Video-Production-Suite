@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
@@ -50,6 +51,43 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertEqual(page._recordings[selected[0].row()].filename, "newer-name.mp4")
             finally:
                 page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logger.close()
+
+    def test_start_production_process_creates_match_folder_and_starts_camera_search(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            base_folder = root / "Matches"
+            config.set_value("team_name", "Waterbeach Magpies")
+            config.set_value("match_base_folder", str(base_folder))
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            tasks = TaskManager()
+            camera = CameraService(config.path, engine=FakeFalconEngine())
+            window = SuiteWindow(
+                config,
+                logger,
+                root,
+                camera_service=camera,
+                task_manager=tasks,
+            )
+            try:
+                page = window.camera_page
+                window.workflow_opponent_name.setText("Ely")
+                window._save_match_setup()
+                expected_folder = base_folder / "Waterbeach Magpies vs Ely"
+                with patch.object(page, "search_recordings") as search:
+                    window.start_production_button.click()
+                self.assertTrue(expected_folder.is_dir())
+                self.assertEqual(page.destination_edit.text(), str(expected_folder))
+                self.assertEqual(window.header_title.text(), "Camera Download")
+                self.assertIs(window.stack.currentWidget(), window.page_widgets["Camera Download"])
+                search.assert_called_once_with()
+            finally:
+                window.close()
                 tasks.cancel_all()
                 tasks.wait_for_done(1000)
                 logger.close()

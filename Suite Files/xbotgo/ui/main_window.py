@@ -162,7 +162,7 @@ class SuiteWindow(QMainWindow):
         self.log_refresh_timer.setInterval(1000)
         self.log_refresh_timer.timeout.connect(self.refresh_logs)
         self._apply_theme()
-        self.navigate("Match Workflow")
+        self.navigate("Match Setup")
 
     def _normalise_button_labels(self) -> None:
         """Use Title Case consistently for every multi-word action button."""
@@ -714,6 +714,15 @@ class SuiteWindow(QMainWindow):
             )
             return
 
+        if self.camera_page is None:
+            show_themed_message(
+                self,
+                "Camera Download unavailable",
+                "The camera download service is not available in this build. Check the application logs.",
+                kind="error",
+            )
+            return
+
         destination = Path(destination_text).expanduser()
         try:
             destination.mkdir(parents=True, exist_ok=True)
@@ -726,11 +735,9 @@ class SuiteWindow(QMainWindow):
             )
             return
 
-        if self.camera_page is not None:
-            self.camera_page.set_match_destination(str(destination))
+        self.camera_page.set_match_destination(str(destination))
         self.navigate("Camera Download")
-        if self.camera_page is not None:
-            self.camera_page.search_recordings()
+        self.camera_page.search_recordings()
 
         def _read_log_tail(self) -> str:
         try:
