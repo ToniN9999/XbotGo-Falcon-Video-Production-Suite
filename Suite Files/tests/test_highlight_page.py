@@ -83,6 +83,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 camera_page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
                 self.assertIsNotNone(camera_page)
+                self.assertIs(window.workflow_stage_stack.widget(3).findChild(HighlightGenerationPage), page)
                 camera_page.destination_edit.setText(str(root / "Match Folder"))
                 self.assertEqual(
                     camera_page._raw_files_destination(),

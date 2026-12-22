@@ -760,6 +760,10 @@ class SuiteWindow(QMainWindow):
     def _save_match_workflow_preferences(self, values: dict) -> None:
         try:
             self.config_manager.set_value("match_workflow", dict(values))
+            if self.highlight_page is not None:
+                self.highlight_page.set_review_layout(
+                    str(values.get("highlight_review_layout", "list"))
+                )
             if hasattr(self, "workflow_settings_card"):
                 self.workflow_settings_card.status.setText("Changes saved.")
         except OSError as exc:

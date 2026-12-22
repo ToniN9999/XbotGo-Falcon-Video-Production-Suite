@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -22,6 +23,36 @@ class CameraDownloadPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_latest_recording_selection_uses_camera_timestamp_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "config.json")
+            config.load()
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            tasks = TaskManager()
+            page = CameraDownloadPage(
+                config,
+                CameraService(config.path, engine=FakeFalconEngine()),
+                tasks,
+                parent=None,
+            )
+            try:
+                page._recordings = [
+                    Recording(filename="newer-name.mp4", recorded_at=datetime(2026, 12, 20, tzinfo=timezone.utc)),
+                    Recording(filename="older-name.mp4", recorded_at=datetime(2026, 12, 18, tzinfo=timezone.utc)),
+                ]
+                page._populate_recordings()
+                self.assertTrue(page.select_latest_recording())
+                selected = page.recording_table.selectionModel().selectedRows()
+                self.assertEqual(len(selected), 1)
+                self.assertEqual(page._recordings[selected[0].row()].filename, "newer-name.mp4")
+            finally:
+                page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logger.close()
 
     def test_camera_page_is_native_and_has_expected_controls(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -45,6 +76,7 @@ class CameraDownloadPageTests(unittest.TestCase):
             try:
                 page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
+                self.assertIs(window.workflow_stage_stack.widget(1).findChild(CameraDownloadPage), page)
                 window.show()
                 window.navigate("Camera Download")
                 self.app.processEvents()
