@@ -5,7 +5,7 @@ Production actions will be connected to existing services in later steps.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QPushButton,
     QVBoxLayout, QWidget,
@@ -96,7 +96,7 @@ class StageCompletionDialog(QDialog):
         self.setModal(True)
         self._auto_advance = bool(auto_advance)
         self._remaining = max(1, int(delay_seconds))
-        colors = apply_dialog_theme(self, parent)
+        apply_dialog_theme(self, parent)
         self.setMinimumWidth(620)
         self.setMaximumWidth(820)
 
@@ -108,7 +108,7 @@ class StageCompletionDialog(QDialog):
         heading.setObjectName("sectionTitle")
         detail = QLabel(message)
         detail.setWordWrap(True)
-        detail.setTextInteractionFlags(detail.textInteractionFlags() | detail.textInteractionFlags().TextSelectableByMouse)
+        detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(heading)
         layout.addWidget(detail)
 
@@ -220,97 +220,3 @@ class MatchWorkflowSettingsCard(QFrame):
     def _save(self, *_):
         self._save_callback(self.values())
 
-
-class MatchWorkflowPage(QWidget):
-    """Guided stage navigation shell; service actions are intentionally staged."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setObjectName("workflowPage")
-        self.selected_stage = "setup"
-        self.stage_buttons = {}
-        root = QHBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(16)
-
-        stage_panel = QFrame()
-        stage_panel.setObjectName("card")
-        stage_layout = QVBoxLayout(stage_panel)
-        stage_layout.setContentsMargins(14, 16, 14, 16)
-        stage_layout.setSpacing(7)
-        heading = QLabel("MATCH STAGES")
-        heading.setObjectName("muted")
-        stage_layout.addWidget(heading)
-        for key, name, _description in STAGES:
-            button = QPushButton(name)
-            button.setObjectName("workflowStageButton")
-            button.setCheckable(True)
-            button.setMinimumHeight(42)
-            button.clicked.connect(lambda checked=False, stage=key: self.select_stage(stage))
-            self.stage_buttons[key] = button
-            stage_layout.addWidget(button)
-        stage_layout.addStretch(1)
-        stage_panel.setMinimumWidth(220)
-        stage_panel.setMaximumWidth(270)
-        root.addWidget(stage_panel)
-
-        self.detail_panel = QFrame()
-        self.detail_panel.setObjectName("card")
-        self.detail_layout = QVBoxLayout(self.detail_panel)
-        self.detail_layout.setContentsMargins(22, 20, 22, 20)
-        self.detail_layout.setSpacing(14)
-        root.addWidget(self.detail_panel, 1)
-        self.select_stage("setup")
-
-    def select_stage(self, key):
-        stage = next((item for item in STAGES if item[0] == key), None)
-        if stage is None:
-            raise KeyError(f"Unknown Match Workflow stage: {key}")
-        self.selected_stage = key
-        for stage_key, button in self.stage_buttons.items():
-            button.setChecked(stage_key == key)
-        while self.detail_layout.count():
-            item = self.detail_layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
-
-        _key, title, description = stage
-        heading = QLabel(title)
-        heading.setObjectName("sectionTitle")
-        detail = QLabel(description)
-        detail.setObjectName("muted")
-        detail.setWordWrap(True)
-        self.detail_layout.addWidget(heading)
-        self.detail_layout.addWidget(detail)
-
-        if key == "setup":
-            self.match_name = QLineEdit()
-            self.match_name.setPlaceholderText("Enter match name")
-            self.detail_layout.addWidget(QLabel("Match name"))
-            self.detail_layout.addWidget(self.match_name)
-            self.venue_buttons = {}
-            venue_row = QHBoxLayout()
-            venue_row.addWidget(QLabel("Profile"))
-            for venue in ("Home", "Away"):
-                button = QPushButton(venue)
-                button.setCheckable(True)
-                button.setObjectName("workflowStageButton")
-                button.clicked.connect(lambda checked=False, selected=venue: self._select_venue(selected))
-                self.venue_buttons[venue] = button
-                venue_row.addWidget(button)
-            self.detail_layout.addLayout(venue_row)
-            self._select_venue("Home")
-        else:
-            note = QLabel("This stage will be connected to the existing production service in a later V5.1.0 development step.")
-            note.setObjectName("muted")
-            note.setWordWrap(True)
-            note.setProperty("workflowPlaceholder", True)
-            self.detail_layout.addWidget(note)
-
-        self.detail_layout.addStretch(1)
-
-    def _select_venue(self, venue):
-        for name, button in self.venue_buttons.items():
-            button.setChecked(name == venue)
-        self.selected_venue = venue
