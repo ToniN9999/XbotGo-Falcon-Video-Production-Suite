@@ -150,6 +150,19 @@ class ProductionSettingsWidget(QWidget):
         team_row.addWidget(team_label)
         team_row.addWidget(self.team_name_edit, 1)
         team_layout.addLayout(team_row)
+        base_folder_row = QHBoxLayout()
+        base_folder_label = QLabel("Default Match Folder")
+        base_folder_label.setFixedWidth(125)
+        self.match_base_folder_edit = QLineEdit()
+        self.match_base_folder_edit.setPlaceholderText("Choose the parent folder for all match folders")
+        base_folder_browse = QPushButton("Browse")
+        base_folder_browse.setObjectName("secondaryButton")
+        base_folder_browse.setFixedWidth(92)
+        base_folder_browse.clicked.connect(self._browse_match_base_folder)
+        base_folder_row.addWidget(base_folder_label)
+        base_folder_row.addWidget(self.match_base_folder_edit, 1)
+        base_folder_row.addWidget(base_folder_browse)
+        team_layout.addLayout(base_folder_row)
         self.general_layout.addWidget(team_card)
 
         profiles_card, profiles_layout = self._card(
@@ -337,6 +350,7 @@ class ProductionSettingsWidget(QWidget):
             *self.profile_edits["home"].values(), *self.profile_edits["away"].values(),
             *self.full_match_profile_edits["home"].values(),
             *self.full_match_profile_edits["away"].values(),
+            self.match_base_folder_edit,
             self.full_match_export_mode, self.full_match_audio_mode,
             self.full_match_bitrate, self.full_match_preset, self.full_match_crf,
             self.full_match_thumbnail_time, self.full_match_music_volume,
@@ -368,6 +382,7 @@ class ProductionSettingsWidget(QWidget):
         combined = self.config_manager.section("combined_highlights")
         full_match = self.config_manager.section("full_match")
         self.team_name_edit.setText(str(self.config_manager.get("team_name", "") or ""))
+        self.match_base_folder_edit.setText(str(self.config_manager.get("match_base_folder", "") or ""))
         self.before_spin.setValue(float(highlights.get("before_seconds", 10)))
         self.after_spin.setValue(float(highlights.get("after_seconds", 3)))
         self.merge_spin.setValue(float(highlights.get("highlight_merge_gap_seconds", 8)))
@@ -482,6 +497,7 @@ class ProductionSettingsWidget(QWidget):
         }
         try:
             self.config_manager.set_value("team_name", self.team_name_edit.text().strip(), save=False)
+            self.config_manager.set_value("match_base_folder", self.match_base_folder_edit.text().strip(), save=False)
             self.config_manager.update_section("highlights", highlights, save=False)
             self.config_manager.update_section("combined_highlights", combined, save=False)
             self.config_manager.update_section("full_match", full_match, save=False)
@@ -503,6 +519,14 @@ class ProductionSettingsWidget(QWidget):
     def hideEvent(self, event) -> None:
         self.flush_pending_save()
         super().hideEvent(event)
+
+    def _browse_match_base_folder(self) -> None:
+        current = self.match_base_folder_edit.text().strip()
+        start = current if current and Path(current).is_dir() else str(Path.home())
+        selected = QFileDialog.getExistingDirectory(self, "Choose Default Match Folder", start)
+        if selected:
+            self.match_base_folder_edit.setText(selected)
+            self._changed()
 
     def _browse_video(self, target: QLineEdit, caption: str) -> None:
         current = target.text().strip()
