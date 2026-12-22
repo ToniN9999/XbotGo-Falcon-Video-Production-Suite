@@ -259,7 +259,10 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIn("QTabBar::tab", window.styleSheet())
                 self.assertIn("background: #ffffff", window.styleSheet())
                 self.assertEqual(window.workflow_stage_nav.layout().count(), 6)
-                self.assertIn("03 Download && Validate", [button.text() for button in window.workflow_stage_buttons.values()])
+                self.assertEqual(
+            [button.text() for button in window.workflow_stage_buttons.values()],
+            ["01 Match Setup", "02 Camera Download", "03 Highlight Generation", "04 Full Match"],
+        )
                 self.assertIsInstance(window.workflow_stage_nav.layout(), QHBoxLayout)
                 self.assertEqual(
                     window.page_widgets["Match Workflow"].horizontalScrollBarPolicy(),
