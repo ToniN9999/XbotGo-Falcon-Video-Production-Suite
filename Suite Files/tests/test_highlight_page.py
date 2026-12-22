@@ -306,7 +306,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 window.navigate("Logs")
                 self.assertEqual(config.section("highlights")["before_seconds"], 14)
                 window.navigate("Highlight Generation")
-                self.assertEqual(window.header_title.text(), "Highlight Generation")
+                self.assertEqual(window.header_title.text(), "Match Workflow")
+                self.assertEqual(window.workflow_stage_stack.currentIndex(), 3)
             finally:
                 window.close()
                 tasks.cancel_all()
