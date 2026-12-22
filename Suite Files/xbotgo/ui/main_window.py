@@ -365,7 +365,7 @@ class SuiteWindow(QMainWindow):
         self._section_title(
             dashboard,
             "Match Workflow",
-            "Prepare a match through the production stages. The standalone tools remain available in the sidebar.",
+            "Prepare a match through the guided stages. Production tools are also accessible from the sidebar shortcuts.",
         )
 
         workflow_row = QHBoxLayout()
@@ -405,14 +405,6 @@ class SuiteWindow(QMainWindow):
             ("Highlight Preparation", "Load markers, prepare the proposed clips and review them before generating individual highlights."),
             ("Combined Highlights", "Review the completed clips and create the Combined Highlights export when ready."),
             ("Full Match", "Create the complete match using Full Match Intro → Squad Intro → source recording → Outro."),
-        ]
-        self.workflow_stage_actions = [
-            None,
-            ("Camera Download", "Open Camera Download"),
-            ("Camera Download", "Download and Validate"),
-            ("Highlight Generation", "Open Highlight Generation"),
-            ("Highlight Generation", "Open Combined Highlights"),
-            ("Full Match Generation", "Open Full Match Generation"),
         ]
         self.workflow_stage_pages = []
         for index, (name, description) in enumerate(self.workflow_stage_descriptions):
@@ -732,7 +724,7 @@ class SuiteWindow(QMainWindow):
         ))
         about.addWidget(Card(
             "Stable production fallback",
-            "V5.0.0 is the stable production baseline on main while V5.1.1 workflow development continues.",
+            "V5.0.0 is the stable production baseline on main while V5.1.2 workflow development continues.",
             "shield-check" if "shield-check" in LUCIDE_ICONS else "info",
         ))
         about.addStretch(1)
