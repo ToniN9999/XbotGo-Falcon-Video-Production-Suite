@@ -653,13 +653,17 @@ class CameraDownloadPage(QWidget):
             )
             title = "Download complete" if result.failed_count == 0 else "Download finished with errors"
             self._show_themed_dialog(title, summary, accept_text="OK")
-            completed = [
-                item.filename for item in result.items
-                if getattr(item, "status", "") != "failed"
-                and (result.destination / item.filename).is_file()
+            # Only hand a recording to Match Workflow after its MP4 and every
+            # required sidecar are present. A partially successful batch must
+            # not bypass the validation stage.
+            fully_downloaded = [
+                recording for recording in self._recordings
+                if recording.is_downloaded
+                and recording.local_path is not None
+                and recording.local_path.is_file()
             ]
-            if completed:
-                self.recording_downloaded.emit(str(result.destination / completed[0]))
+            if fully_downloaded:
+                self.recording_downloaded.emit(str(fully_downloaded[0].local_path))
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
         if task_id == self._active_task_id:
