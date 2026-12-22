@@ -527,6 +527,7 @@ class ProductionSettingsWidget(QWidget):
         if selected:
             self.match_base_folder_edit.setText(selected)
             self._changed()
+            self.match_base_folder_edit.editingFinished.emit()
 
     def _browse_video(self, target: QLineEdit, caption: str) -> None:
         current = target.text().strip()
