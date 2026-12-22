@@ -605,6 +605,9 @@ class SuiteWindow(QMainWindow):
                     logger=self.logging_manager.get_logger("highlights"),
                 )
                 self.highlight_page = highlight_page
+                self.highlight_page.set_review_layout(
+                    str(self.config_manager.get("match_workflow", {}).get("highlight_review_layout", "list"))
+                )
                 highlight_page.clip_plan_ready.connect(self._on_workflow_clip_plan_ready)
                 highlight_page.clips_generated.connect(self._on_workflow_clips_generated)
                 highlight_page.combined_export_completed.connect(self._on_workflow_combined_completed)
@@ -837,7 +840,7 @@ class SuiteWindow(QMainWindow):
         if self._workflow_preferences().get("highlight_creation", "direct") == "direct":
             # The configured direct mode skips the manual review pause but still
             # uses the same validated plan and existing clip-generation service.
-            self.highlight_page.generate_clips()
+            QTimer.singleShot(0, self.highlight_page.generate_clips)
 
     def _on_workflow_clips_generated(self) -> None:
         if self._workflow_preferences().get("combined_highlights", "ask") == "automatic":
@@ -846,7 +849,7 @@ class SuiteWindow(QMainWindow):
 
     def _on_workflow_combined_completed(self, output_path: str) -> None:
         self.select_workflow_stage(5)
-        if self._workflow_preferences().get("full_match", "manual") == "automatic":
+        if self._workflow_preferences().get("full_match", "manual") == "automatic" and self.full_match_page is not None:
             QTimer.singleShot(0, self.full_match_page.generate_full_match)
 
     def _continue_from_camera_selection(self) -> None:

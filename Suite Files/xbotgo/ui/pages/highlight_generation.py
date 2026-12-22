@@ -632,6 +632,21 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.plan_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         plan_layout.addWidget(self.plan_table, 1)
+        self.individual_review_row = QHBoxLayout()
+        self.previous_review_button = QPushButton("Previous Clip")
+        self.next_review_button = QPushButton("Next Clip")
+        self.individual_review_label = QLabel("No clips loaded")
+        self.individual_review_label.setObjectName("muted")
+        self.previous_review_button.clicked.connect(self.play_previous_clip)
+        self.next_review_button.clicked.connect(self.play_next_clip)
+        self.individual_review_row.addWidget(self.previous_review_button)
+        self.individual_review_row.addWidget(self.individual_review_label, 1)
+        self.individual_review_row.addWidget(self.next_review_button)
+        self.individual_review_row_widget = QWidget()
+        self.individual_review_row_widget.setLayout(self.individual_review_row)
+        self.individual_review_row_widget.hide()
+        plan_layout.addWidget(self.individual_review_row_widget)
+        self._review_layout = "list"
         self.plan_summary = QLabel("Load markers and preview the planned clips.")
         self.plan_summary.setObjectName("muted")
         plan_layout.addWidget(self.plan_summary)
@@ -735,6 +750,7 @@ class HighlightGenerationPage(QWidget):
 
         self.source_edit.textChanged.connect(self._source_changed)
         self.plan_table.itemSelectionChanged.connect(self._update_actions)
+        self.plan_table.itemSelectionChanged.connect(self._update_individual_review_label)
         self._update_actions()
 
     def _icon(self, name: str):
@@ -1009,6 +1025,29 @@ class HighlightGenerationPage(QWidget):
         report.progress(1.0, "Clip plan ready", f"{len(plan.jobs)} clip(s) planned.")
         return plan
 
+    def set_review_layout(self, layout: str) -> None:
+        """Apply the saved list or individual highlight-review presentation."""
+        selected = str(layout or "list").casefold()
+        self._review_layout = selected if selected in {"individual", "list"} else "list"
+        self.plan_table.setVisible(self._review_layout == "list")
+        self.individual_review_row_widget.setVisible(self._review_layout == "individual")
+        self._update_individual_review_label()
+
+    def _update_individual_review_label(self) -> None:
+        if self._plan is None or not self._plan.jobs:
+            self.individual_review_label.setText("No clips loaded")
+            self.previous_review_button.setEnabled(False)
+            self.next_review_button.setEnabled(False)
+            return
+        rows = sorted({index.row() for index in self.plan_table.selectionModel().selectedRows()})
+        index = rows[0] if rows else 0
+        job = self._plan.jobs[index]
+        self.individual_review_label.setText(
+            f"Clip {index + 1} of {len(self._plan.jobs)} · {job.output_path.name}"
+        )
+        self.previous_review_button.setEnabled(index > 0)
+        self.next_review_button.setEnabled(index < len(self._plan.jobs) - 1)
+
     def _navigate_planned_clip(self, offset: int) -> None:
         if self._plan is None or not self._plan.jobs:
             return
@@ -1018,6 +1057,7 @@ class HighlightGenerationPage(QWidget):
         if not 0 <= target < len(self._plan.jobs):
             return
         self.plan_table.selectRow(target)
+        self._update_individual_review_label()
         self.play_selected_preview()
 
     def play_previous_clip(self) -> None:
@@ -1192,6 +1232,7 @@ class HighlightGenerationPage(QWidget):
         )
         if plan.jobs:
             self.plan_table.selectRow(0)
+        self._update_individual_review_label()
 
     def _on_task_changed(self, snapshot: TaskSnapshot) -> None:
         if snapshot.task_id != self._active_task_id:
@@ -1350,7 +1391,6 @@ class HighlightGenerationPage(QWidget):
                 f"Combined Highlights completed using the {venue} profile: {result.output_video}"
             )
             thumbnail_line = f"\n\nThumbnail: {result.thumbnail}" if result.thumbnail else ""
-            self.combined_export_completed.emit(str(result.output_video))
             show_themed_message(
                 self,
                 "Combined Highlights complete",
@@ -1361,6 +1401,7 @@ class HighlightGenerationPage(QWidget):
                 kind="success",
                 wide=True,
             )
+            self.combined_export_completed.emit(str(result.output_video))
             self._update_actions()
             return
         if isinstance(result, ClipGenerationResult):
