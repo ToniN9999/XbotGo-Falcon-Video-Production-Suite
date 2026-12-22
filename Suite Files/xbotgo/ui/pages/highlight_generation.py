@@ -370,6 +370,9 @@ class HighlightGenerationPage(QWidget):
     """Review Falcon markers, preview clip windows and generate individual clips."""
 
     match_name_changed = Signal(str)
+    clip_plan_ready = Signal()
+    clips_generated = Signal()
+    combined_export_completed = Signal(str)
 
     def __init__(
         self,
@@ -1327,6 +1330,7 @@ class HighlightGenerationPage(QWidget):
             self.overall_progress.setValue(1000)
             self.overall_progress_label.setText("100%")
             self.status_label.setText("Clip plan ready. Review the clips before generating.")
+            self.clip_plan_ready.emit()
             return
         generated_clips = False
         if isinstance(result, CombinedWorkflowResult):
@@ -1346,6 +1350,7 @@ class HighlightGenerationPage(QWidget):
                 f"Combined Highlights completed using the {venue} profile: {result.output_video}"
             )
             thumbnail_line = f"\n\nThumbnail: {result.thumbnail}" if result.thumbnail else ""
+            self.combined_export_completed.emit(str(result.output_video))
             show_themed_message(
                 self,
                 "Combined Highlights complete",
@@ -1376,6 +1381,7 @@ class HighlightGenerationPage(QWidget):
                 f"Output folder:\n{result.output_directory}",
                 kind="success",
             )
+            self.clips_generated.emit()
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
         if task_id == self._active_task_id:

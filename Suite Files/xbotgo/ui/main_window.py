@@ -579,6 +579,12 @@ class SuiteWindow(QMainWindow):
                 )
                 self.camera_page = camera_page
                 camera_page.recording_downloaded.connect(self._on_recording_downloaded)
+                camera_page.recordings_loaded.connect(self._on_workflow_recordings_loaded)
+                # Downloading is deliberately performed in stage 03, after the
+                # user has selected a recording in stage 02.
+                camera_page.download_missing_button.hide()
+                camera_page.download_selected_button.hide()
+                camera_page.resume_button.hide()
                 camera_page.set_match_destination(
                     str(self.config_manager.section("workflow").get("match_destination", "") or "")
                 )
@@ -599,6 +605,9 @@ class SuiteWindow(QMainWindow):
                     logger=self.logging_manager.get_logger("highlights"),
                 )
                 self.highlight_page = highlight_page
+                highlight_page.clip_plan_ready.connect(self._on_workflow_clip_plan_ready)
+                highlight_page.clips_generated.connect(self._on_workflow_clips_generated)
+                highlight_page.combined_export_completed.connect(self._on_workflow_combined_completed)
                 highlight_page.set_active_venue(
                     str(self.config_manager.section("workflow").get("venue", "home"))
                 )
@@ -807,6 +816,38 @@ class SuiteWindow(QMainWindow):
         except OSError as exc:
             self.logging_manager.get_logger("workflow").exception("Could not save match setup")
             show_themed_message(self, "Match setup not saved", str(exc), kind="warning")
+
+    def _workflow_preferences(self) -> dict:
+        values = self.config_manager.get("match_workflow", {})
+        return values if isinstance(values, dict) else {}
+
+    def _on_workflow_recordings_loaded(self) -> None:
+        if self._workflow_preferences().get("camera_selection", "choose") != "latest":
+            return
+        if self.camera_page is not None and self.camera_page.select_latest_recording():
+            self.workflow_download_status.setText(
+                "Latest recording selected using the timestamp supplied by the Falcon. Continue to Download & Validate when ready."
+            )
+        else:
+            self.workflow_download_status.setText(
+                "The Falcon did not provide usable recording timestamps. Select a recording manually."
+            )
+
+    def _on_workflow_clip_plan_ready(self) -> None:
+        if self._workflow_preferences().get("highlight_creation", "direct") == "direct":
+            # The configured direct mode skips the manual review pause but still
+            # uses the same validated plan and existing clip-generation service.
+            self.highlight_page.generate_clips()
+
+    def _on_workflow_clips_generated(self) -> None:
+        if self._workflow_preferences().get("combined_highlights", "ask") == "automatic":
+            self.select_workflow_stage(4)
+            QTimer.singleShot(0, self._run_workflow_combined_highlights)
+
+    def _on_workflow_combined_completed(self, output_path: str) -> None:
+        self.select_workflow_stage(5)
+        if self._workflow_preferences().get("full_match", "manual") == "automatic":
+            QTimer.singleShot(0, self.full_match_page.generate_full_match)
 
     def _continue_from_camera_selection(self) -> None:
         """Require a selected camera recording before advancing to download."""
