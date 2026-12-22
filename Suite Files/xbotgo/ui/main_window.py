@@ -210,7 +210,7 @@ class SuiteWindow(QMainWindow):
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         page = QWidget()
         page.setObjectName("pageSurface")
         layout = QVBoxLayout(page)
@@ -631,6 +631,12 @@ class SuiteWindow(QMainWindow):
             save=False,
         )
         self._save_match_setup()
+        self.page_widgets["Match Setup"].setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        self.page_widgets["Match Setup"].setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
 
         logs = self._scroll_page("Logs")
         self._section_title(logs, "Application logs", "Local diagnostics for this V5 application.")
@@ -857,6 +863,7 @@ class SuiteWindow(QMainWindow):
             next_label="Generate Full Match" if automatic_full_match else "Continue to Full Match",
             previous_action=lambda: self.navigate("Camera Download"),
             next_action=continue_to_full_match,
+            force_auto_advance=automatic_full_match,
         )
 
     def _on_recording_downloaded(self, source_path: str) -> None:
@@ -886,9 +893,13 @@ class SuiteWindow(QMainWindow):
         next_label: str,
         previous_action,
         next_action,
+        force_auto_advance: bool = False,
     ) -> None:
         preferences = self._workflow_preferences()
-        auto_advance = preferences.get("auto_advance", "off") == "on"
+        auto_advance = (
+            preferences.get("auto_advance", "off") == "on"
+            or force_auto_advance
+        )
         try:
             delay = int(preferences.get("auto_advance_delay_seconds", "10"))
         except (TypeError, ValueError):

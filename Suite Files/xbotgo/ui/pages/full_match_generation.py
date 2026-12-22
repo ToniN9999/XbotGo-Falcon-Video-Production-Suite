@@ -682,7 +682,6 @@ class FullMatchGenerationPage(QWidget):
             self.status_label.setText(
                 f"Full Match export completed and verified: {result.output_video}"
             )
-            export_seconds = (time.monotonic() - self._operation_started_at) if self._operation_started_at is not None else None
             self._operation_started_at = None
             self.export_completed.emit(str(result.output_video))
             return

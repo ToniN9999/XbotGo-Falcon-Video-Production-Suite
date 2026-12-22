@@ -117,6 +117,7 @@ class StageCompletionDialog(QDialog):
         self.previous_button = QPushButton(previous_label)
         self.previous_button.setObjectName("secondaryButton")
         self.previous_button.setMinimumHeight(38)
+        self._next_label = next_label
         self.next_button = QPushButton(next_label)
         self.next_button.setObjectName("primaryButton")
         self.next_button.setMinimumHeight(38)
@@ -140,7 +141,7 @@ class StageCompletionDialog(QDialog):
             self._timer.start()
 
     def _update_countdown(self) -> None:
-        self.next_button.setText(f"Continue ({self._remaining})")
+        self.next_button.setText(f"{self._next_label} ({self._remaining})")
         self.countdown_label.setText(f"Automatically continuing in {self._remaining} seconds…")
 
     def _tick(self) -> None:

@@ -1373,13 +1373,11 @@ class HighlightGenerationPage(QWidget):
             self.status_label.setText("Clip plan ready. Review the clips before generating.")
             self.clip_plan_ready.emit()
             return
-        generated_clips = False
         if isinstance(result, CombinedWorkflowResult):
             self._review = result.review
             self._plan = result.plan
             self._set_sidecar_status(result.review)
             self._populate_plan(result.plan)
-            generated_clips = result.generated_clips
             result = result.export
         if isinstance(result, ExportResult):
             self.current_progress.setValue(1000)
@@ -1390,7 +1388,6 @@ class HighlightGenerationPage(QWidget):
             self.status_label.setText(
                 f"Combined Highlights completed using the {venue} profile: {result.output_video}"
             )
-            thumbnail_line = f"\n\nThumbnail: {result.thumbnail}" if result.thumbnail else ""
             self.combined_export_completed.emit(str(result.output_video))
             self._update_actions()
             return
