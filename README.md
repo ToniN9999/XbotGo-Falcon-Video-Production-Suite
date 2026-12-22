@@ -35,19 +35,17 @@ For a new Windows installation, follow the [Windows installation guide](Suite%20
 - **Thumbnail Frame Picker:** select a frame from an MP4 and save a full-resolution JPG beside the source.
 - **Settings and Logs:** configure production preferences and inspect application/background-task diagnostics.
 
-The guided Match Workflow uses a left-hand stage rail beside the active production page. It has four stages: Match Setup, Camera Download, Highlight Generation and Full Match. Download validation remains part of Camera Download, and Combined Highlights remains part of Highlight Generation. The workflow reuses the existing production pages, services and export engines rather than duplicating them.
+The production process starts on **Match Setup**. The full left-hand application sidebar provides direct access to Match Setup, Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker, plus Settings, Logs and About. Match Setup contains a four-step visual guide, Home/Away selection, opponent and generated match details, the match folder and a **Start Production Process** button. There is no second stage-navigation rail.
 
 ## V5.1.4 Match Workflow
 
-The agreed design baseline is a guided, staged workflow with a vertical stage list on the left and the selected production page on the right. The four stages are Match Setup, Camera Download, Highlight Generation and Full Match. Independent settings control:
+Match Setup is the single workflow landing page; the main application sidebar is the only navigation system. Its four-step guide explains Match Setup → Camera Download → Highlight Generation → Full Match. The Start Production Process action validates the team name, opponent and default match folder, creates the match folder and starts Falcon discovery.
 
-- Camera recording selection: automatically select the latest recording stored on the Falcon, or let the user choose from all camera recordings.
-- Highlight creation: generate directly from markers, or review proposed highlights before generation.
-- Highlight review layout: review clips individually, or review them in a list with per-clip preview and actions.
-- Combined Highlights: ask before creating, or create automatically.
-- Full Match: create automatically after the Highlights stage, or leave it as a separate manual action.
+Successful stage completion is confirmed with a two-action dialog. Camera Download offers **Back to Match Setup** or **Continue to Highlight Generation**. Combined Highlights offers **Back to Camera Download** or **Continue to Full Match**. Full Match offers **Back to Highlight Generation** or **Finish and Return to Match Setup**.
 
-The five preferences now control camera selection, direct-vs-review clip creation, individual-vs-list review, automatic-vs-ask Combined Highlights, and automatic-vs-manual Full Match. The workflow remains under development until Windows CI and hands-on end-to-end testing pass.
+Settings → Match Workflow retains the five production preferences and adds stage progression: wait for the user, or automatically advance after 5 or 10 seconds (10 seconds by default). The countdown appears on the Continue button and choosing the previous stage cancels it. Failed, cancelled or incomplete operations never trigger automatic progression. The existing automatic Full Match preference continues to start Full Match after the configured hand-off.
+
+Page descriptions now sit beside their headings. Page-level scrollbars are disabled; data-heavy controls retain their own internal scrolling. Windows CI run #699 passed all 158 unit and Qt smoke tests. Hands-on Falcon download, marker loading and real Combined Highlights/Full Match export testing is still required before release sign-off.
 
 ## Documentation
 

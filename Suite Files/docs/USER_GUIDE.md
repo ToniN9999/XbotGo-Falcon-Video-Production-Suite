@@ -1,6 +1,20 @@
 # User Guide
 
-This guide describes the current native Qt application. Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain available as standalone pages.
+
+## 1. Match Setup
+
+Match Setup is the starting point for a new production process.
+
+1. Open **Settings → General** and enter Your Team Name and Default Match Folder.
+2. Return to Match Setup and choose **Home** or **Away**.
+3. Enter the opponent name. The match name is generated automatically: Home uses **Your Team vs Opponent**; Away reverses the order.
+4. Confirm the generated Match Folder. The application creates it under the Default Match Folder when the production process starts.
+5. Follow the four-step visual guide at the top of the page.
+6. Select **Start Production Process**. The application validates the setup, creates the match folder, opens Camera Download and starts Falcon discovery.
+
+The main application sidebar is the only navigation system. Use it to open each production page directly. There is no separate Match Stages rail.
+
+This guide describes the V5.1.4 development application. Match Setup is the landing page, while Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain directly accessible as standalone pages from the main sidebar.
 
 ## Before using the suite
 
@@ -10,7 +24,7 @@ This guide describes the current native Qt application. Camera Download, Highlig
 - Ensure the destination drive has enough free space for source recordings, clips, temporary files and exports.
 - Download the original Falcon MP4 together with its sidecar data. Marker-based highlight generation depends on the matching marker and tracking files.
 
-## 1. Camera Download
+## 2. Camera Download
 
 1. Open Camera Download.
 2. Choose the destination folder for the match recording files. The usual layout is a match folder containing a Raw Files subfolder.
@@ -23,7 +37,7 @@ This guide describes the current native Qt application. Camera Download, Highlig
 
 Keep the MP4 and its Falcon sidecars together. Do not rename or remove the .mark, .track or .vdata files before highlight processing.
 
-## 2. Highlight Generation
+## 3. Highlight Generation
 
 1. Open Highlight Generation.
 2. Select the original Falcon MP4 from the match's Raw Files folder.
@@ -37,7 +51,7 @@ Keep the MP4 and its Falcon sidecars together. Do not rename or remove the .mark
 
 Clip windows are controlled by Settings → Highlights, including seconds before/after each marker, merge gap, track tolerance and whether track validation is required. Settings changes are saved automatically.
 
-## 3. Combined Highlights
+## 4. Combined Highlights
 
 Combined Highlights creates a single video from the individual highlight clips.
 
@@ -51,7 +65,7 @@ Combined Highlights creates a single video from the individual highlight clips.
 
 If the exporter reports missing or invalid clips, return to the clip list and generate or correct the missing clips before exporting.
 
-## 4. Full Match Generation
+## 5. Full Match Generation
 
 1. Open Full Match Generation.
 2. Select the original Falcon MP4.
@@ -63,7 +77,7 @@ If the exporter reports missing or invalid clips, return to the clip list and ge
 
 The required graphics and source order is **Full Match Intro → Squad Intro → source recording → Outro**. The Full Match Intro is separate from the Highlight Intro.
 
-## 5. Thumbnail Frame Picker
+## 6. Thumbnail Frame Picker
 
 1. Open Thumbnail Frame Picker.
 2. Browse to an MP4 recording. Selecting a file loads it automatically.
@@ -73,9 +87,9 @@ The required graphics and source order is **Full Match Intro → Squad Intro →
 
 The last-used frame time is saved as a global preference. The initial default is 1.1 seconds. If a recording is shorter than the saved time, the active selection is clamped to its duration without overwriting the saved preference.
 
-## 6. Settings
+## 7. Settings
 
-Settings are split into General, Highlights and Full Match.
+Settings are split into General, Match Workflow, Highlights and Full Match.
 
 ### General
 
@@ -111,24 +125,31 @@ Configure:
 
 Settings are saved automatically. The exact stored configuration keys are documented in [CONFIGURATION.md](CONFIGURATION.md).
 
-## 7. Guided Match Workflow (V5.1.4 in development)
+## 8. Stage progression and completion dialogs
 
-The guided workflow uses four stages in a left-hand navigation rail. It coordinates the existing production pages and services; it does not duplicate their production controls.
+A successful stage ends with a two-button completion dialog:
 
-1. **Match Setup:** choose Home or Away, enter the opponent name, review the generated match name and confirm the match folder. The user's team name and default match folder are configured in Settings → General.
-2. **Camera Download:** search the Falcon, select a camera recording, and use the page's normal download controls. The MP4 and required sidecar files are downloaded to the match folder's Raw Files directory and validated as part of Camera Download. A successful download populates the source recording in Highlights and Full Match, then advances to Highlight Generation.
-3. **Highlight Generation:** load and validate markers, inspect the planned clips, preview and edit clips as needed, generate individual clips, and create Combined Highlights using the existing controls on this page. Combined Highlights is not a separate workflow stage.
-4. **Full Match:** confirm the source recording and Home/Away graphics profile, then generate the Full Match. The required composition is **Full Match Intro → Squad Intro → source recording → Outro**.
+| Completed stage | Previous action | Next action |
+|---|---|---|
+| Camera Download | Back to Match Setup | Continue to Highlight Generation |
+| Combined Highlights | Back to Camera Download | Continue to Full Match |
+| Full Match | Back to Highlight Generation | Finish and Return to Match Setup |
 
-The independent workflow preferences remain available in Settings: camera recording selection, direct-vs-review highlight creation, individual-vs-list review, automatic-vs-ask Combined Highlights, and automatic-vs-manual Full Match. The default behaviour remains user-controlled. The workflow remains in development until Windows CI and hands-on end-to-end testing pass.
+The Combined Highlights action remains on the Highlight Generation page; it is not a separate workflow stage. The completion dialog appears only after the combined video has been generated and verified.
 
-## 8. Logs and task controls
+In Settings → Match Workflow, **Stage progression** can be set to wait for manual input or automatically advance. When automatic progression is enabled, the Continue button displays a 5- or 10-second countdown (10 seconds is the default) and opens the next stage when it reaches zero. Choosing the previous stage cancels the countdown.
+
+The existing Full Match preference remains independent. When set to automatic, the Full Match action starts after the Combined Highlights hand-off. Failed, cancelled or incompletely validated operations never advance automatically.
+
+Automatic stage progression applies to successful completion dialogs only. It does not skip camera selection, marker validation, clip review or required user choices.
+
+## 9. Logs and task controls
 
 Use Logs to inspect application messages, background-task progress and errors. Active operations expose their own progress and Stop controls. Cancellation stops the active task; completed downloads/clips and previously completed outputs are retained where the production operation supports safe retention.
 
 When reporting a problem, include the application version, exact page/action, error text and relevant log excerpt. Remove private file paths, usernames, match names and network details before sharing logs publicly.
 
-## 9. Output and configuration locations
+## 10. Output and configuration locations
 
 - Local preferences: football_suite_config.json beside the launcher.
 - Persistent log: Suite Files/logs/football_suite.log.

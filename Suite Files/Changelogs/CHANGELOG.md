@@ -1,15 +1,18 @@
-## V5.1.4 — Four-stage guided workflow (in development)
+## V5.1.4 — Match Setup and simplified production process (in development)
 
-- Restore the vertical left-hand workflow stage navigation beside the active production page, matching the approved four-page mockup.
-- Consolidate the workflow into Match Setup, Camera Download, Highlight Generation and Full Match.
-- Remove Download & Validate as a separate stage; use the existing Camera Download page's native download and validation controls.
-- Remove Combined Highlights as a separate stage; use the existing Combined Highlights action on the Highlight Generation page.
-- Keep the existing camera, highlight and Full Match production pages and services as the single implementation; do not duplicate their controls or export logic.
-- Show the camera download controls within the Camera Download stage. On successful download, populate the Highlights and Full Match source fields and advance to Highlight Generation.
-- Keep the Continue to Full Match action alongside the Highlight Generation page. Automatic Combined Highlights and Full Match preferences now advance within the consolidated four-stage flow.
-- Update workflow UI regression tests, application version metadata, launcher, README and user guide together.
+- Rename the workflow landing page to **Match Setup** and remove the duplicate Match Stages rail. The main application sidebar is the only navigation system and retains all five production pages plus Settings, Logs and About.
+- Add a four-step instructional guide to Match Setup: Match Setup → Camera Download → Highlight Generation → Full Match.
+- Keep Home/Away selection, opponent entry, generated match name and match folder on Match Setup. Add **Start Production Process** to validate the setup, create the match folder under the configured Default Match Folder, open Camera Download and start Falcon discovery.
+- Keep Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker directly accessible in the main sidebar. Their existing production pages and services remain the single implementation.
+- Move page explanations beside their headings and disable page-level scrolling; retain internal scrolling in data-heavy tables and logs.
+- Add consistent two-action success dialogs: Camera Download → Match Setup / Highlight Generation; Combined Highlights → Camera Download / Full Match; Full Match → Highlight Generation / Match Setup.
+- Remove duplicate success popups from Camera Download, Combined Highlights and Full Match so the stage completion dialog is the single successful hand-off.
+- Add independent Match Workflow settings for automatic stage progression and a 5- or 10-second countdown (10 seconds by default). The countdown is displayed on the Continue button; choosing the previous stage cancels it.
+- Preserve the existing automatic/manual Combined Highlights and Full Match preferences. Automatic Full Match still starts the Full Match export after the configured hand-off.
+- Do not advance after a failed, cancelled or incompletely validated operation.
+- Add regression coverage for Match Setup folder creation and camera hand-off, direct production navigation, the two-button completion dialog and automatic timer behaviour.
 
-Validation: Windows CI pending. Hands-on Falcon download, marker loading, Combined Highlights and Full Match export testing remains required.
+Validation: Windows CI run [#699](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51163040845) passed all 158 unit and Qt smoke tests. Real Falcon discovery/download and real Combined Highlights/Full Match exports still require hands-on acceptance testing.
 
 ## V5.1.3 — Workflow layout and navigation refinement (in development)
 
