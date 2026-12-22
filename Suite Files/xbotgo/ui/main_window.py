@@ -397,6 +397,7 @@ class SuiteWindow(QMainWindow):
         self.workflow_stage_stack = QStackedWidget()
         self.workflow_stage_stack.setObjectName("workflowStageStack")
         self.workflow_stage_buttons = {}
+        self.workflow_stage_layouts = {}
         self.workflow_stage_descriptions = [
             ("Match Setup", "Set the match name and choose the Home or Away production profile."),
             ("Camera Recording", "Connect to the Falcon and select a recording from the camera's recording list."),
@@ -427,6 +428,7 @@ class SuiteWindow(QMainWindow):
             page_layout = QVBoxLayout(page)
             page_layout.setContentsMargins(0, 8, 0, 0)
             page_layout.setSpacing(12)
+            self.workflow_stage_layouts[index] = page_layout
             if index == 0:
                 venue_row = QHBoxLayout()
                 self.venue_home_button = QPushButton("Home")
@@ -486,18 +488,49 @@ class SuiteWindow(QMainWindow):
                 continue_button.setMinimumHeight(40)
                 continue_button.clicked.connect(lambda: self.select_workflow_stage(1))
                 page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
-            else:
-                action = self.workflow_stage_actions[index]
-                action_button = QPushButton(action[1])
-                action_button.setObjectName("primaryButton")
-                action_button.setMinimumHeight(40)
-                if index == 1:
-                    action_button.clicked.connect(self._open_workflow_camera_selection)
-                elif index == 2:
-                    action_button.clicked.connect(self._start_workflow_download)
-                else:
-                    action_button.clicked.connect(lambda checked=False, target=action[0]: self.navigate(target))
-                page_layout.addWidget(action_button, 0, Qt.AlignmentFlag.AlignLeft)
+            elif index == 1:
+                continue_button = QPushButton("Continue to Download & Validate")
+                continue_button.setObjectName("primaryButton")
+                continue_button.setMinimumHeight(40)
+                continue_button.clicked.connect(self._continue_from_camera_selection)
+                page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
+            elif index == 2:
+                self.workflow_download_status = QLabel(
+                    "Select a recording in the Camera Recording stage, then download it here."
+                )
+                self.workflow_download_status.setObjectName("muted")
+                self.workflow_download_status.setWordWrap(True)
+                page_layout.addWidget(self.workflow_download_status)
+                download_button = QPushButton("Download Selected Recording")
+                download_button.setObjectName("primaryButton")
+                download_button.setMinimumHeight(40)
+                download_button.clicked.connect(self._start_workflow_download)
+                page_layout.addWidget(download_button, 0, Qt.AlignmentFlag.AlignLeft)
+            elif index == 3:
+                continue_button = QPushButton("Continue to Combined Highlights")
+                continue_button.setObjectName("primaryButton")
+                continue_button.setMinimumHeight(40)
+                continue_button.clicked.connect(lambda: self.select_workflow_stage(4))
+                page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
+            elif index == 4:
+                combined_button = QPushButton("Create Combined Highlights")
+                combined_button.setObjectName("primaryButton")
+                combined_button.setMinimumHeight(40)
+                combined_button.clicked.connect(self._run_workflow_combined_highlights)
+                page_layout.addWidget(combined_button, 0, Qt.AlignmentFlag.AlignLeft)
+                full_match_button = QPushButton("Continue to Full Match")
+                full_match_button.setObjectName("secondaryButton")
+                full_match_button.setMinimumHeight(40)
+                full_match_button.clicked.connect(lambda: self.select_workflow_stage(5))
+                page_layout.addWidget(full_match_button, 0, Qt.AlignmentFlag.AlignLeft)
+            elif index == 5:
+                note = QLabel(
+                    "Generate Full Match from this stage. The existing Full Match page validates "
+                    "the source recording and selected graphics profile before exporting."
+                )
+                note.setObjectName("muted")
+                note.setWordWrap(True)
+                page_layout.addWidget(note)
             page_layout.addStretch(1)
             self.workflow_stage_stack.addWidget(page)
             self.workflow_stage_pages.append((name, description))
@@ -549,7 +582,8 @@ class SuiteWindow(QMainWindow):
                 camera_page.set_match_destination(
                     str(self.config_manager.section("workflow").get("match_destination", "") or "")
                 )
-                layout.addWidget(camera_page)
+                self.workflow_stage_layouts[1].insertWidget(0, camera_page)
+                self.workflow_camera_page = camera_page
             elif (
                 title == "Highlight Generation"
                 and self.marker_service is not None
@@ -568,7 +602,8 @@ class SuiteWindow(QMainWindow):
                 highlight_page.set_active_venue(
                     str(self.config_manager.section("workflow").get("venue", "home"))
                 )
-                layout.addWidget(highlight_page)
+                self.workflow_stage_layouts[3].insertWidget(0, highlight_page)
+                self.workflow_highlight_page = highlight_page
             elif (
                 title == "Full Match Generation"
                 and self.full_match_service is not None
@@ -595,7 +630,8 @@ class SuiteWindow(QMainWindow):
                     full_match_page.match_name_changed.connect(
                         self.highlight_page.set_shared_match_name
                     )
-                layout.addWidget(full_match_page)
+                self.workflow_stage_layouts[5].insertWidget(0, full_match_page)
+                self.workflow_full_match_page = full_match_page
             elif title == "Thumbnail Frame Picker" and self.thumbnail_service is not None and self.task_manager is not None:
                 thumbnail_page = ThumbnailFramePickerPage(
                     self.thumbnail_service,
@@ -772,28 +808,36 @@ class SuiteWindow(QMainWindow):
             self.logging_manager.get_logger("workflow").exception("Could not save match setup")
             show_themed_message(self, "Match setup not saved", str(exc), kind="warning")
 
-    def _open_workflow_camera_selection(self) -> None:
-        """Open the camera recording list as part of the guided workflow."""
-        if self.camera_page is None:
-            show_themed_message(self, "Camera Download unavailable", "The camera service is not ready.", kind="warning")
+    def _continue_from_camera_selection(self) -> None:
+        """Require a selected camera recording before advancing to download."""
+        if self.camera_page is None or self.camera_page._camera is None:
+            show_themed_message(self, "Search for the Falcon first", "Search for the Falcon and load its camera recording list before continuing.", kind="warning")
             return
-        self._save_match_setup()
-        self._workflow_download_active = True
-        self.navigate("Camera Download")
+        if not self.camera_page._selected_recordings():
+            show_themed_message(self, "Select a recording", "Select the match recording you want to download.", kind="warning")
+            return
+        self.select_workflow_stage(2)
 
     def _start_workflow_download(self) -> None:
-        """Open Camera Download for the selected workflow match and start only when a recording is selected."""
+        """Download the recording selected in the preceding workflow stage."""
         if self.camera_page is None:
             show_themed_message(self, "Camera Download unavailable", "The camera service is not ready.", kind="warning")
             return
         self._save_match_setup()
+        if self.camera_page._camera is None or not self.camera_page._selected_recordings():
+            show_themed_message(self, "Select a camera recording", "Return to Camera Recording, search the Falcon and select a recording first.", kind="warning")
+            return
         self._workflow_download_active = True
-        self.navigate("Camera Download")
-        # Stage 02 may already have left a recording selected. If not, let the
-        # user search/select first instead of showing a misleading "Search first"
-        # or "Select at least one recording" warning.
-        if self.camera_page._camera and self.camera_page._selected_recordings():
-            self.camera_page.download_recordings(only_missing=False)
+        self.camera_page.download_recordings(only_missing=False)
+
+    def _run_workflow_combined_highlights(self) -> None:
+        if self.highlight_page is None:
+            show_themed_message(self, "Highlights unavailable", "The Highlight Generation service is not ready.", kind="warning")
+            return
+        if not self.highlight_page.source_edit.text().strip():
+            show_themed_message(self, "Download a recording first", "Complete Download & Validate before creating Combined Highlights.", kind="warning")
+            return
+        self.highlight_page.create_combined_highlights()
 
     def _on_recording_downloaded(self, source_path: str) -> None:
         if self.highlight_page is not None:
@@ -802,6 +846,9 @@ class SuiteWindow(QMainWindow):
             self.full_match_page.set_source_video(source_path)
         if self._workflow_download_active:
             self._workflow_download_active = False
+            self.workflow_download_status.setText(
+                f"Download complete. Source recording has been loaded into Highlights and Full Match:\\n{source_path}"
+            )
             self.select_workflow_stage(3)
             self.navigate("Match Workflow")
 
@@ -847,16 +894,26 @@ class SuiteWindow(QMainWindow):
             self._workflow_download_active = False
         if title != "Settings" and self.production_settings is not None:
             self.production_settings.flush_pending_save()
-        page = self.page_widgets[title]
+        workflow_routes = {"Camera Download": 1, "Highlight Generation": 3, "Full Match Generation": 5}
+        if title in workflow_routes:
+            self.select_workflow_stage(workflow_routes[title])
+            title_for_stack = "Match Workflow"
+        else:
+            title_for_stack = title
+        page = self.page_widgets[title_for_stack]
         self.stack.setCurrentWidget(page)
         if title == "Logs":
             self.refresh_logs()
             self.log_refresh_timer.start()
         else:
             self.log_refresh_timer.stop()
-        description = next(item[1] for item in PAGES if item[0] == title)
-        self.header_title.setText(title)
-        self.header_subtitle.setText(description)
+        if title_for_stack == "Match Workflow" and title != "Match Workflow":
+            self.header_title.setText("Match Workflow")
+            self.header_subtitle.setText("Continue the match through the guided production stages.")
+        else:
+            description = next(item[1] for item in PAGES if item[0] == title)
+            self.header_title.setText(title)
+            self.header_subtitle.setText(description)
         for name, button in self.nav_buttons.items():
             button.setChecked(name == title)
         self.status_label.setText(f"{title} selected")
