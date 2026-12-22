@@ -44,7 +44,13 @@ class HighlightGenerationPageTests(unittest.TestCase):
             source = root / "source-recording.mp4"
             source.write_bytes(b"source fixture")
             config.update_section("full_match", {"source_video": str(source)})
-            config.update_section("workflow", {"match_name": "Waterbeach v Ely"})
+            config.set_value("team_name", "Waterbeach")
+            config.set_value("match_base_folder", str(root / "Matches"))
+            config.update_section("workflow", {
+                "match_name": "Waterbeach vs Ely",
+                "opponent_name": "Ely",
+                "venue": "home",
+            })
             config.update_section("highlights", {
                 "before_seconds": 12,
                 "after_seconds": 4,
@@ -127,7 +133,21 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 )
                 self.assertIsNotNone(window.workflow_opponent_name)
                 self.assertIsNotNone(window.workflow_destination)
-                self.assertIsNotNone(window.production_settings.team_name_edit)
+                self.assertEqual(window.workflow_match_name.text(), "Waterbeach vs Ely")
+                self.assertEqual(window.workflow_destination.text(), str(root / "Matches" / "Waterbeach vs Ely"))
+                self.assertEqual(window.production_settings.team_name_edit.text(), "Waterbeach")
+                self.assertEqual(window.production_settings.match_base_folder_edit.text(), str(root / "Matches"))
+                window.workflow_opponent_name.clear()
+                window._save_match_setup()
+                self.assertEqual(window.workflow_match_name.text(), "")
+                self.assertEqual(window.workflow_destination.text(), "")
+                window.workflow_opponent_name.setText("Ely")
+                window._save_match_setup()
+                window.set_active_venue("away")
+                self.assertEqual(window.workflow_match_name.text(), "Ely vs Waterbeach")
+                self.assertEqual(window.workflow_destination.text(), str(root / "Matches" / "Ely vs Waterbeach"))
+                window.set_active_venue("home")
+                self.assertEqual(window.workflow_match_name.text(), "Waterbeach vs Ely")
                 self.assertEqual(page.findChild(QGridLayout, "destinationPreviewGrid").columnCount(), 4)
                 self.assertEqual(page.source_card.width(), page.plan_card.width())
                 self.assertEqual(page.destination_card.width(), page.preview_card.width())
@@ -162,10 +182,11 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 settings = window.production_settings
                 settings_saved = []
                 settings.settings_saved.connect(lambda: settings_saved.append(True))
-                self.assertEqual(settings.tabs.count(), 3)
+                self.assertEqual(settings.tabs.count(), 4)
                 self.assertEqual(settings.tabs.tabText(0), "General")
-                self.assertEqual(settings.tabs.tabText(1), "Highlights")
-                self.assertEqual(settings.tabs.tabText(2), "Full Match")
+                self.assertEqual(settings.tabs.tabText(1), "Match Workflow")
+                self.assertEqual(settings.tabs.tabText(2), "Highlights")
+                self.assertEqual(settings.tabs.tabText(3), "Full Match")
                 self.assertTrue(hasattr(settings, "full_match_profile_edits"))
                 hints = [label.text() for label in settings.findChildren(QLabel)]
                 self.assertTrue(any("automatically saved when changed" in hint for hint in hints))
