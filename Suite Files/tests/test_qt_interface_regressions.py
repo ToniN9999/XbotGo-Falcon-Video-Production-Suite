@@ -26,7 +26,7 @@ class QtInterfaceRegressionTests(unittest.TestCase):
         self.assertEqual(set(self.window.page_widgets), expected)
 
     def test_about_and_logs_navigation_select_the_correct_page(self):
-        for title in ("About", "Logs", "Settings", "Match Workflow"):
+        for title in ("About", "Logs", "Settings", "Match Setup"):
             with self.subTest(page=title):
                 self.window.navigate(title)
                 self.assertIs(

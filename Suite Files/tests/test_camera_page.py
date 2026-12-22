@@ -76,7 +76,7 @@ class CameraDownloadPageTests(unittest.TestCase):
             try:
                 page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
-                self.assertIs(window.workflow_stage_stack.widget(1).findChild(CameraDownloadPage), page)
+                self.assertIs(window.page_widgets["Camera Download"].widget().findChild(CameraDownloadPage), page)
                 window.show()
                 window.navigate("Camera Download")
                 self.app.processEvents()

@@ -33,44 +33,40 @@ class QtShellSmokeTests(unittest.TestCase):
             window, _config, logging_manager = self._create_window(root)
             try:
                 self.assertEqual(len(window.nav_buttons), 8)
-                self.assertIn("Match Workflow", window.nav_buttons)
+                self.assertIn("Match Setup", window.nav_buttons)
+                self.assertNotIn("Match Workflow", window.nav_buttons)
                 self.assertIn("Camera Download", window.nav_buttons)
                 self.assertIn("Highlight Generation", window.nav_buttons)
                 self.assertIn("Full Match Generation", window.nav_buttons)
                 self.assertIn("Thumbnail Frame Picker", window.nav_buttons)
-                self.assertIn("Match Workflow", window.page_widgets)
+                self.assertIn("Match Setup", window.page_widgets)
+                self.assertNotIn("Match Workflow", window.page_widgets)
                 self.assertIn("Camera Download", window.page_widgets)
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 window.navigate("Camera Download")
-                self.assertEqual(window.header_title.text(), "Match Workflow")
-                self.assertEqual(window.workflow_stage_stack.currentIndex(), 1)
-                self.assertEqual(window.stack.currentWidget(), window.page_widgets["Match Workflow"])
-                self.assertEqual(len(window.workflow_stage_pages), 4)
-                self.assertIs(window.stack.currentWidget(), window.page_widgets["Match Workflow"])
+                self.assertEqual(window.header_title.text(), "Camera Download")
+                self.assertIs(window.stack.currentWidget(), window.page_widgets["Camera Download"])
+                self.assertEqual(
+                    window.header_subtitle.text(),
+                    "Connect to your Falcon, choose the recording and download its MP4 and sidecar files.",
+                )
             finally:
                 window.close()
                 logging_manager.close()
 
-    def test_match_workflow_exposes_four_consolidated_stages_in_left_rail(self) -> None:
+    def test_match_setup_has_process_guide_and_start_button_without_stage_rail(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             window, _config, logging_manager = self._create_window(root)
             try:
-                workflow = window.page_widgets["Match Workflow"]
-                stage_labels = [name for name, _description in window.workflow_stage_pages]
-                self.assertEqual(
-                    stage_labels,
-                    [
-                        "Match Setup", "Camera Download",
-                        "Highlight Generation", "Full Match",
-                    ],
-                )
-                self.assertIsInstance(window.workflow_stage_nav.layout(), QVBoxLayout)
-                self.assertEqual(len(window.workflow_stage_buttons), 4)
-                self.assertEqual(window.workflow_stage_nav.layout().itemAt(5).spacerItem() is not None, True)
-                self.assertEqual(window.workflow_stage_buttons[1].text(), "02 Camera Download")
-                self.assertEqual(window.workflow_stage_buttons[2].text(), "03 Highlight Generation")
-                self.assertEqual(window.workflow_stage_buttons[3].text(), "04 Full Match")
+                self.assertIn("Match Setup", window.page_widgets)
+                self.assertEqual(len(window.process_step_cards), 4)
+                self.assertEqual(window.start_production_button.text(), "Start Production Process")
+                self.assertFalse(hasattr(window, "workflow_stage_nav"))
+                self.assertFalse(hasattr(window, "workflow_stage_buttons"))
+                self.assertNotIn("MATCH STAGES", [label.text() for label in window.findChildren(QLabel)])
+                self.assertEqual(window.header_title.text(), "Match Setup")
+                self.assertTrue(window.header_subtitle.text())
             finally:
                 window.close()
                 logging_manager.close()

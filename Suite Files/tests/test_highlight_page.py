@@ -83,7 +83,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 camera_page = window.findChild(CameraDownloadPage)
                 self.assertIsNotNone(page)
                 self.assertIsNotNone(camera_page)
-                self.assertIs(window.workflow_stage_stack.widget(2).findChild(HighlightGenerationPage), page)
+                self.assertIs(window.page_widgets["Highlight Generation"].widget().findChild(HighlightGenerationPage), page)
                 camera_page.destination_edit.setText(str(root / "Match Folder"))
                 self.assertEqual(
                     camera_page._raw_files_destination(),
@@ -258,18 +258,18 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIn("checkbox_check.svg", window.styleSheet())
                 self.assertIn("QTabBar::tab", window.styleSheet())
                 self.assertIn("background: #ffffff", window.styleSheet())
-                self.assertEqual(window.workflow_stage_nav.layout().count(), 6)
+                self.assertTrue(hasattr(window, "start_production_button"))
+                self.assertEqual(window.start_production_button.text(), "Start Production Process")
+                self.assertEqual(len(window.process_step_cards), 4)
+                self.assertFalse(hasattr(window, "workflow_stage_nav"))
+                self.assertFalse(hasattr(window, "workflow_stage_buttons"))
                 self.assertEqual(
-            [button.text() for button in window.workflow_stage_buttons.values()],
-            ["01 Match Setup", "02 Camera Download", "03 Highlight Generation", "04 Full Match"],
-        )
-                self.assertEqual(type(window.workflow_stage_nav.layout()).__name__, "QVBoxLayout")
-                self.assertEqual(
-                    window.page_widgets["Match Workflow"].horizontalScrollBarPolicy(),
+                    window.page_widgets["Match Setup"].horizontalScrollBarPolicy(),
                     Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
                 )
                 self.assertEqual(len(window.nav_buttons), 8)
-                self.assertIn("Match Workflow", window.nav_buttons)
+                self.assertIn("Match Setup", window.nav_buttons)
+                self.assertNotIn("Match Workflow", window.nav_buttons)
                 self.assertIn("Camera Download", window.nav_buttons)
                 self.assertIn("Highlight Generation", window.nav_buttons)
                 self.assertIn("Full Match Generation", window.nav_buttons)
@@ -277,7 +277,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIn("Settings", window.nav_buttons)
                 self.assertIn("Logs", window.nav_buttons)
                 self.assertIn("About", window.nav_buttons)
-                self.assertNotIn("Match Workflow", [label.text() for label in window.findChildren(QLabel) if label.objectName() == "sectionTitle"])
+                self.assertNotIn("MATCH STAGES", [label.text() for label in window.findChildren(QLabel)])
                 window.set_active_venue("away")
                 self.assertEqual(config.section("workflow")["venue"], "away")
                 self.assertEqual(page._active_venue, "away")
@@ -324,8 +324,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 window.navigate("Logs")
                 self.assertEqual(config.section("highlights")["before_seconds"], 14)
                 window.navigate("Highlight Generation")
-                self.assertEqual(window.header_title.text(), "Match Workflow")
-                self.assertEqual(window.workflow_stage_stack.currentIndex(), 2)
+                self.assertEqual(window.header_title.text(), "Highlight Generation")
+                self.assertIs(window.stack.currentWidget(), window.page_widgets["Highlight Generation"])
             finally:
                 window.close()
                 tasks.cancel_all()
@@ -356,7 +356,7 @@ class SettingsTabThemeTests(unittest.TestCase):
                 self.assertIn("background: #263d56", window.styleSheet())
                 labels = [label.text() for label in window.findChildren(QLabel)]
                 self.assertIn("Match Workflow", labels)
-                self.assertIn("MATCH STAGES", labels)
+                self.assertNotIn("MATCH STAGES", labels)
             finally:
                 window.close()
                 tasks.cancel_all()
