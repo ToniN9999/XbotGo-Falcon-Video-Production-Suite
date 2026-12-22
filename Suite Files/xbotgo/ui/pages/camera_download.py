@@ -652,7 +652,8 @@ class CameraDownloadPage(QWidget):
                 f"Saved to:\n{result.destination}"
             )
             title = "Download complete" if result.failed_count == 0 else "Download finished with errors"
-            self._show_themed_dialog(title, summary, accept_text="OK")
+            if result.failed_count:
+                self._show_themed_dialog(title, summary, accept_text="OK")
             # Only hand a recording to Match Workflow after its MP4 and every
             # required sidecar are present. A partially successful batch must
             # not bypass the validation stage.
@@ -667,8 +668,15 @@ class CameraDownloadPage(QWidget):
                 and recording.local_path is not None
                 and recording.local_path.is_file()
             ]
-            if fully_downloaded:
+            if fully_downloaded and result.failed_count == 0:
                 self.recording_downloaded.emit(str(fully_downloaded[0].local_path))
+            elif result.failed_count == 0:
+                self._show_themed_dialog(
+                    "Download could not be validated",
+                    "The download task finished, but the MP4 and all required sidecar files "
+                    "could not be verified. The next workflow stage has not been opened.",
+                    accept_text="OK",
+                )
 
     def _on_task_failed(self, task_id: str, error: str) -> None:
         if task_id == self._active_task_id:

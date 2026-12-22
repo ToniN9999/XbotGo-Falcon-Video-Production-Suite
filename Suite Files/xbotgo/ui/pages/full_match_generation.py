@@ -49,6 +49,7 @@ class FullMatchGenerationPage(QWidget):
 
     venue_changed = Signal(str)
     match_name_changed = Signal(str)
+    export_completed = Signal(str)
 
     def __init__(
         self,
@@ -682,20 +683,8 @@ class FullMatchGenerationPage(QWidget):
                 f"Full Match export completed and verified: {result.output_video}"
             )
             export_seconds = (time.monotonic() - self._operation_started_at) if self._operation_started_at is not None else None
-            show_themed_message(
-                self,
-                "Full Match created",
-                (
-                    f"Video: {result.output_video}\n"
-                    f"Thumbnail: {result.thumbnail}\n"
-                    f"Export time: {_clock_text(export_seconds)}\n"
-                    f"Video duration: {_clock_text(result.duration_seconds)}\n"
-                    f"Profile: {result.width}×{result.height} at {result.frame_rate:.3f} fps"
-                ),
-                kind="success",
-                wide=True,
-            )
             self._operation_started_at = None
+            self.export_completed.emit(str(result.output_video))
             return
 
     def _on_task_failed(self, task_id: str, error: str) -> None:

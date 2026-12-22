@@ -1391,16 +1391,6 @@ class HighlightGenerationPage(QWidget):
                 f"Combined Highlights completed using the {venue} profile: {result.output_video}"
             )
             thumbnail_line = f"\n\nThumbnail: {result.thumbnail}" if result.thumbnail else ""
-            show_themed_message(
-                self,
-                "Combined Highlights complete",
-                f"Venue profile: {venue}\n"
-                f"Clips combined: {result.metadata.get('clip_count', '—')}\n"
-                f"Individual clips: {'generated where missing' if generated_clips else 'already available'}\n\n"
-                f"Saved video:\n{result.output_video}{thumbnail_line}",
-                kind="success",
-                wide=True,
-            )
             self.combined_export_completed.emit(str(result.output_video))
             self._update_actions()
             return
