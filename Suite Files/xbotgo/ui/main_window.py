@@ -205,6 +205,8 @@ class SuiteWindow(QMainWindow):
         scroll.setObjectName("pageScroll")
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         page = QWidget()
         page.setObjectName("pageSurface")
         layout = QVBoxLayout(page)
@@ -290,7 +292,8 @@ class SuiteWindow(QMainWindow):
         side.addSpacing(24)
 
         self.nav_buttons: dict[str, QPushButton] = {}
-        for group_name, items in (("PRODUCTION", PAGES[:5]), ("APPLICATION", PAGES[5:])):
+        sidebar_production_pages = [PAGES[0], PAGES[4]]
+        for group_name, items in (("PRODUCTION", sidebar_production_pages), ("APPLICATION", PAGES[5:])):
             heading = QLabel(group_name)
             heading.setObjectName("sideSection")
             side.addWidget(heading)
@@ -362,24 +365,13 @@ class SuiteWindow(QMainWindow):
         # orchestrates the existing standalone production pages; it does not
         # duplicate their camera, marker or export services.
         dashboard = self._scroll_page("Match Workflow")
-        self._section_title(
-            dashboard,
-            "Match Workflow",
-            "Prepare a match through the guided stages. Production tools are also accessible from the sidebar shortcuts.",
-        )
-
-        workflow_row = QHBoxLayout()
-        workflow_row.setSpacing(14)
+        # The shell header already identifies Match Workflow. Keep the stage
+        # selector directly above the working panel to maximise usable width.
         stage_nav = QFrame()
-        stage_nav.setObjectName("card")
-        stage_nav.setMinimumWidth(230)
-        stage_nav.setMaximumWidth(285)
-        nav_layout = QVBoxLayout(stage_nav)
-        nav_layout.setContentsMargins(14, 14, 14, 14)
+        stage_nav.setObjectName("workflowStageNavigation")
+        nav_layout = QHBoxLayout(stage_nav)
+        nav_layout.setContentsMargins(0, 0, 0, 0)
         nav_layout.setSpacing(8)
-        nav_heading = QLabel("MATCH STAGES")
-        nav_heading.setObjectName("sideSection")
-        nav_layout.addWidget(nav_heading)
 
         stage_panel = QFrame()
         stage_panel.setObjectName("card")
@@ -408,12 +400,21 @@ class SuiteWindow(QMainWindow):
         ]
         self.workflow_stage_pages = []
         for index, (name, description) in enumerate(self.workflow_stage_descriptions):
-            button = QPushButton(f"{index + 1:02d}   {name}")
+            button_names = [
+                "Match Setup", "Camera", "Download && Validate",
+                "Highlights", "Combined Highlights", "Full Match",
+            ]
+            button = QPushButton(f"{index + 1:02d}  {button_names[index]}")
             button.setObjectName("workflowStageButton")
             button.setCheckable(True)
             button.setMinimumHeight(42)
+            button.setMinimumWidth(0)
+            button.setSizePolicy(
+                self.workflow_stage_buttons_size_policy if hasattr(self, "workflow_stage_buttons_size_policy") else __import__("PySide6.QtWidgets", fromlist=["QSizePolicy"]).QSizePolicy.Policy.Expanding,
+                __import__("PySide6.QtWidgets", fromlist=["QSizePolicy"]).QSizePolicy.Policy.Fixed,
+            )
             button.clicked.connect(lambda checked=False, stage=index: self.select_workflow_stage(stage))
-            nav_layout.addWidget(button)
+            nav_layout.addWidget(button, 1)
             self.workflow_stage_buttons[index] = button
 
             page = QWidget()
@@ -481,7 +482,7 @@ class SuiteWindow(QMainWindow):
                 continue_button.clicked.connect(lambda: self.select_workflow_stage(1))
                 page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
             elif index == 1:
-                continue_button = QPushButton("Continue to Download & Validate")
+                continue_button = QPushButton("Continue to Download && Validate")
                 continue_button.setObjectName("primaryButton")
                 continue_button.setMinimumHeight(40)
                 continue_button.clicked.connect(self._continue_from_camera_selection)
@@ -527,11 +528,9 @@ class SuiteWindow(QMainWindow):
             self.workflow_stage_stack.addWidget(page)
             self.workflow_stage_pages.append((name, description))
 
-        nav_layout.addStretch(1)
         panel_layout.addWidget(self.workflow_stage_stack, 1)
-        workflow_row.addWidget(stage_nav)
-        workflow_row.addWidget(stage_panel, 1)
-        dashboard.addLayout(workflow_row, 1)
+        dashboard.addWidget(stage_nav)
+        dashboard.addWidget(stage_panel, 1)
         self._workflow_download_active = False
         self.set_active_venue(
             str(self.config_manager.section("workflow").get("venue", "home")),
@@ -1008,7 +1007,7 @@ class SuiteWindow(QMainWindow):
             QPushButton#navButton {{ background: transparent; color: {colors['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
             QPushButton#navButton:hover {{ background: #1b3150; }}
             QPushButton#navButton:checked {{ background: #365879; color: white; font-weight: 700; }}
-            QPushButton#workflowStageButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; text-align: left; padding: 9px 12px; font-weight: 600; }}
+            QPushButton#workflowStageButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; text-align: center; padding: 9px 7px; font-weight: 600; }}
             QPushButton#workflowStageButton:hover {{ border-color: {colors['accent']}; }}
             QPushButton#workflowStageButton:checked {{ background: {colors['accent_soft']}; border-color: {colors['accent']}; color: {colors['text']}; font-weight: 700; }}
             QPushButton#venueButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 7px 24px; font-weight: 700; }}

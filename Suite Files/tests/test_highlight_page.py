@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout, QHBoxLayout
 from PySide6.QtTest import QTest
 
 from xbotgo.core.models import (
@@ -258,8 +258,17 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIn("checkbox_check.svg", window.styleSheet())
                 self.assertIn("QTabBar::tab", window.styleSheet())
                 self.assertIn("background: #ffffff", window.styleSheet())
-                self.assertIn("Match Workflow", [label.text() for label in window.findChildren(QLabel)])
-                self.assertIn("01 Match Setup", [button.text() for button in window.workflow_stage_buttons.values()])
+                self.assertEqual(window.workflow_stage_nav.layout().count(), 6)
+                self.assertIn("03  Download && Validate", [button.text() for button in window.workflow_stage_buttons.values()])
+                self.assertIsInstance(window.workflow_stage_nav.layout(), QHBoxLayout)
+                self.assertEqual(
+                    window.page_widgets["Match Workflow"].horizontalScrollBarPolicy(),
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+                )
+                self.assertNotIn("Camera Download", window.nav_buttons)
+                self.assertNotIn("Highlight Generation", window.nav_buttons)
+                self.assertNotIn("Full Match Generation", window.nav_buttons)
+                self.assertNotIn("Match Workflow", [label.text() for label in window.findChildren(QLabel) if label.objectName() == "sectionTitle"])
                 window.set_active_venue("away")
                 self.assertEqual(config.section("workflow")["venue"], "away")
                 self.assertEqual(page._active_venue, "away")

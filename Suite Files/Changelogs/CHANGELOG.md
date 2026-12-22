@@ -1,3 +1,15 @@
+## V5.1.3 — Workflow layout and navigation refinement (in development)
+
+- Replace the left-hand vertical stage list with a compact horizontal stage bar above the active production panel, recovering width for Camera Download, Highlights and Full Match controls.
+- Remove duplicate Camera Download, Highlight Generation and Full Match Generation sidebar shortcuts; the workflow stages are the single navigation route to those embedded pages. Keep Match Workflow and Thumbnail Frame Picker in the Production sidebar.
+- Remove the repeated Match Workflow section heading; retain the application header and active stage heading.
+- Disable horizontal scrolling on application pages while retaining vertical scrolling when content exceeds the viewport.
+- Correct the Qt ampersand mnemonic in the Download & Validate stage label and Continue action so the ampersand is visibly rendered.
+- Add regression coverage for the horizontal stage navigation, duplicate shortcut removal, scroll policy and Download & Validate label.
+- Update application version metadata, launcher, README and changelog together.
+
+Validation: Windows CI pending. Real Falcon download and media-export testing remains required.
+
 ## V5.1.2 — Match setup and workflow refinements (in development)
 
 - Add a persistent Club Details setting for the user's team name.
