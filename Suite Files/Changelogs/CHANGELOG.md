@@ -1,10 +1,11 @@
 ## V5.1.2 — Match setup and workflow refinements (in development)
 
 - Add a persistent Club Details setting for the user's team name.
-- Extend Match Setup with opponent name and match destination; generate the match name in Home/Away order and share it with Highlights and Full Match.
+- Order Match Setup as Home/Away, Opponent Name, generated Match Name and Match Folder. Do not show a stale match name before an opponent is entered.
+- Add a Default Match Folder setting in General; generate each match folder as `<base folder>\\<match name>` and pass it to Camera Download.
 - Move the five Match Workflow preferences into a dedicated Settings tab.
-- Add explicit Continue to Next Step actions and remove repeated stage descriptions from the workflow panel.
-- Use the Match Setup destination as the Camera Download destination and populate both production pages with the first successfully downloaded MP4.
+- Return to Match Workflow → Highlight Preparation after a workflow download is acknowledged, and populate both production pages with the downloaded MP4.
+- Correct the Download and Validate action label and update the Qt regression tests for the four Settings tabs and generated match folder.
 - Preserve the existing standalone production pages and Full Match validation/export service.
 - Update application version metadata, launcher, README and workflow documentation together.
 
