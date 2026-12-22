@@ -853,8 +853,7 @@ class SuiteWindow(QMainWindow):
             self.full_match_page.set_active_venue(selected, save=False)
 
     def navigate(self, title: str) -> None:
-        if self._workflow_download_active and title not in {"Camera Download", "Match Workflow"}:
-            if title != "Settings" and self.production_settings is not None:
+        if title != "Settings" and self.production_settings is not None:
             self.production_settings.flush_pending_save()
         workflow_routes = {"Camera Download": 1, "Highlight Generation": 2, "Full Match Generation": 3}
         if title in workflow_routes:
