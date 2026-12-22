@@ -621,6 +621,7 @@ class SuiteWindow(QMainWindow):
             logger=self.logging_manager.get_logger("settings.production"),
         )
         self.production_settings.team_name_edit.editingFinished.connect(self._team_name_changed)
+        self.production_settings.match_base_folder_edit.editingFinished.connect(self._team_name_changed)
         saved_workflow_preferences = self.config_manager.get("match_workflow", {})
         workflow_preferences = normalise_workflow_preferences(
             {"match_workflow": saved_workflow_preferences}
