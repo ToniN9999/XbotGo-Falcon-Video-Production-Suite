@@ -167,6 +167,8 @@ class SuiteWindow(QMainWindow):
             words = button.text().split()
             if len(words) < 2:
                 continue
+            if button.text() == "Download and Validate":
+                continue
             formatted = []
             for word in words:
                 if word.upper() in preserve:
@@ -426,46 +428,6 @@ class SuiteWindow(QMainWindow):
             page_layout.setContentsMargins(0, 8, 0, 0)
             page_layout.setSpacing(12)
             if index == 0:
-                match_row = QHBoxLayout()
-                match_label = QLabel("Match Name")
-                match_label.setObjectName("cardTitle")
-                self.workflow_match_name = QLineEdit(
-                    str(self.config_manager.section("workflow").get("match_name", ""))
-                )
-                self.workflow_match_name.setPlaceholderText("e.g. Waterbeach v Ely")
-                self.workflow_match_name.setClearButtonEnabled(True)
-                self.workflow_match_name.editingFinished.connect(self._save_workflow_match_name)
-                match_row.addWidget(match_label)
-                match_row.addWidget(self.workflow_match_name, 1)
-                page_layout.addLayout(match_row)
-
-                opponent_row = QHBoxLayout()
-                opponent_label = QLabel("Opponent Name")
-                opponent_label.setObjectName("cardTitle")
-                self.workflow_opponent_name = QLineEdit(
-                    str(self.config_manager.section("workflow").get("opponent_name", ""))
-                )
-                self.workflow_opponent_name.setPlaceholderText("Enter the opposing team")
-                self.workflow_opponent_name.editingFinished.connect(self._save_match_setup)
-                opponent_row.addWidget(opponent_label)
-                opponent_row.addWidget(self.workflow_opponent_name, 1)
-                page_layout.addLayout(opponent_row)
-
-                destination_row = QHBoxLayout()
-                destination_label = QLabel("Match Folder")
-                destination_label.setObjectName("cardTitle")
-                self.workflow_destination = QLineEdit(
-                    str(self.config_manager.section("workflow").get("match_destination", ""))
-                )
-                self.workflow_destination.setPlaceholderText("Choose the parent folder for this match")
-                self.workflow_destination.editingFinished.connect(self._save_match_setup)
-                destination_browse = QPushButton("Browse")
-                destination_browse.setObjectName("secondaryButton")
-                destination_browse.clicked.connect(self._browse_match_destination)
-                destination_row.addWidget(destination_label)
-                destination_row.addWidget(self.workflow_destination, 1)
-                destination_row.addWidget(destination_browse)
-                page_layout.addLayout(destination_row)
                 venue_row = QHBoxLayout()
                 self.venue_home_button = QPushButton("Home")
                 self.venue_away_button = QPushButton("Away")
@@ -482,6 +444,43 @@ class SuiteWindow(QMainWindow):
                 self.venue_status_label.setObjectName("muted")
                 venue_row.addWidget(self.venue_status_label)
                 page_layout.addLayout(venue_row)
+
+                opponent_row = QHBoxLayout()
+                opponent_label = QLabel("Opponent Name")
+                opponent_label.setObjectName("cardTitle")
+                self.workflow_opponent_name = QLineEdit(
+                    str(self.config_manager.section("workflow").get("opponent_name", ""))
+                )
+                self.workflow_opponent_name.setPlaceholderText("Enter the opposing team")
+                self.workflow_opponent_name.editingFinished.connect(self._save_match_setup)
+                opponent_row.addWidget(opponent_label)
+                opponent_row.addWidget(self.workflow_opponent_name, 1)
+                page_layout.addLayout(opponent_row)
+
+                match_row = QHBoxLayout()
+                match_label = QLabel("Match Name")
+                match_label.setObjectName("cardTitle")
+                self.workflow_match_name = QLineEdit(
+                    str(self.config_manager.section("workflow").get("match_name", ""))
+                )
+                self.workflow_match_name.setPlaceholderText("Enter your team name in Settings → General")
+                self.workflow_match_name.setReadOnly(True)
+                match_row.addWidget(match_label)
+                match_row.addWidget(self.workflow_match_name, 1)
+                page_layout.addLayout(match_row)
+
+                destination_row = QHBoxLayout()
+                destination_label = QLabel("Match Folder")
+                destination_label.setObjectName("cardTitle")
+                self.workflow_destination = QLineEdit(
+                    str(self.config_manager.section("workflow").get("match_destination", ""))
+                )
+                self.workflow_destination.setPlaceholderText("Set a Default Match Folder in Settings → General")
+                self.workflow_destination.setReadOnly(True)
+                destination_row.addWidget(destination_label)
+                destination_row.addWidget(self.workflow_destination, 1)
+                page_layout.addLayout(destination_row)
+
                 continue_button = QPushButton("Continue to Next Step")
                 continue_button.setObjectName("primaryButton")
                 continue_button.setMinimumHeight(40)
@@ -497,14 +496,6 @@ class SuiteWindow(QMainWindow):
                 else:
                     action_button.clicked.connect(lambda checked=False, target=action[0]: self.navigate(target))
                 page_layout.addWidget(action_button, 0, Qt.AlignmentFlag.AlignLeft)
-                if index < len(self.workflow_stage_descriptions) - 1:
-                    continue_button = QPushButton("Continue to Next Step")
-                    continue_button.setObjectName("secondaryButton")
-                    continue_button.setMinimumHeight(38)
-                    continue_button.clicked.connect(
-                        lambda checked=False, next_stage=index + 1: self.select_workflow_stage(next_stage)
-                    )
-                    page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
             page_layout.addStretch(1)
             self.workflow_stage_stack.addWidget(page)
             self.workflow_stage_pages.append((name, description))
@@ -514,6 +505,7 @@ class SuiteWindow(QMainWindow):
         workflow_row.addWidget(stage_nav)
         workflow_row.addWidget(stage_panel, 1)
         dashboard.addLayout(workflow_row, 1)
+        self._workflow_download_active = False
         self.set_active_venue(
             str(self.config_manager.section("workflow").get("venue", "home")),
             save=False,
@@ -753,15 +745,19 @@ class SuiteWindow(QMainWindow):
             venue = str(self.config_manager.section("workflow").get("venue", "home")).casefold()
             team_name = str(self.config_manager.get("team_name", "") or "").strip()
             opponent = self.workflow_opponent_name.text().strip()
-            if not preserve_manual_name or not self.workflow_match_name.text().strip():
-                if team_name and opponent:
-                    generated = f"{team_name} vs {opponent}" if venue == "home" else f"{opponent} vs {team_name}"
-                    self.workflow_match_name.setText(generated)
-            match_name = self.workflow_match_name.text().strip()
+            generated = ""
+            if team_name and opponent:
+                generated = f"{team_name} vs {opponent}" if venue == "home" else f"{opponent} vs {team_name}"
+            # Clear a previous match name until this match has an opponent.
+            match_name = generated
+            self.workflow_match_name.setText(match_name)
+            base_folder = str(self.config_manager.get("match_base_folder", "") or "").strip()
+            match_folder = str(Path(base_folder).expanduser() / match_name) if base_folder and match_name else ""
+            self.workflow_destination.setText(match_folder)
             self.config_manager.update_section("workflow", {
                 "match_name": match_name,
                 "opponent_name": opponent,
-                "match_destination": self.workflow_destination.text().strip(),
+                "match_destination": match_folder,
             })
             if self.highlight_page is not None:
                 self.highlight_page.set_shared_match_name(match_name)
@@ -778,6 +774,8 @@ class SuiteWindow(QMainWindow):
         if self.camera_page is None:
             show_themed_message(self, "Camera Download unavailable", "The camera service is not ready.", kind="warning")
             return
+        self._workflow_download_active = True
+        self._save_match_setup()
         self.navigate("Camera Download")
         self.camera_page.download_recordings(only_missing=False)
 
@@ -786,7 +784,10 @@ class SuiteWindow(QMainWindow):
             self.highlight_page.set_source_video(source_path)
         if self.full_match_page is not None:
             self.full_match_page.set_source_video(source_path)
-        self.select_workflow_stage(3)
+        if self._workflow_download_active:
+            self._workflow_download_active = False
+            self.select_workflow_stage(3)
+            self.navigate("Match Workflow")
 
     def select_workflow_stage(self, index: int) -> None:
         if not 0 <= index < len(self.workflow_stage_pages):

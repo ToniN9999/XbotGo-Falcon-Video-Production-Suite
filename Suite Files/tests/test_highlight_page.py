@@ -128,7 +128,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIsNotNone(window.workflow_opponent_name)
                 self.assertIsNotNone(window.workflow_destination)
                 self.assertIsNotNone(window.production_settings.team_name_edit)
-                self.assertEqual(page.findChild(QGridLayout, "destinationPreviewGrid").columnCount(), 3)
+                self.assertEqual(page.findChild(QGridLayout, "destinationPreviewGrid").columnCount(), 4)
                 self.assertEqual(page.source_card.width(), page.plan_card.width())
                 self.assertEqual(page.destination_card.width(), page.preview_card.width())
                 self.assertFalse(hasattr(page, "save_settings_button"))
