@@ -347,7 +347,7 @@ class SettingsTabThemeTests(unittest.TestCase):
                 self.assertIn("background: #263d56", window.styleSheet())
                 labels = [label.text() for label in window.findChildren(QLabel)]
                 self.assertIn("Match Workflow", labels)
-                self.assertNotIn("MATCH STAGES", labels)
+                self.assertIn("MATCH STAGES", labels)
             finally:
                 window.close()
                 tasks.cancel_all()

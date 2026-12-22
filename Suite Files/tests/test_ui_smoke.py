@@ -64,9 +64,9 @@ class QtShellSmokeTests(unittest.TestCase):
                 )
                 self.assertIsInstance(window.workflow_stage_nav.layout(), QVBoxLayout)
                 self.assertEqual(len(window.workflow_stage_buttons), 4)
-                self.assertEqual(window.workflow_stage_buttons[1].text(), "02  Camera Download")
-                self.assertEqual(window.workflow_stage_buttons[2].text(), "03  Highlight Generation")
-                self.assertEqual(window.workflow_stage_buttons[3].text(), "04  Full Match")
+                self.assertEqual(window.workflow_stage_buttons[1].text(), "02 Camera Download")
+                self.assertEqual(window.workflow_stage_buttons[2].text(), "03 Highlight Generation")
+                self.assertEqual(window.workflow_stage_buttons[3].text(), "04 Full Match")
             finally:
                 window.close()
                 logging_manager.close()

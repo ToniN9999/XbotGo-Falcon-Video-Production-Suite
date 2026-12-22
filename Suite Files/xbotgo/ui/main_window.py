@@ -815,6 +815,18 @@ class SuiteWindow(QMainWindow):
         if self._workflow_preferences().get("full_match", "manual") == "automatic" and self.full_match_page is not None:
             QTimer.singleShot(0, self.full_match_page.generate_full_match)
 
+    def _on_recording_downloaded(self, source_path: str) -> None:
+        if self.highlight_page is not None:
+            self.highlight_page.set_source_video(source_path)
+        if self.full_match_page is not None:
+            self.full_match_page.set_source_video(source_path)
+        self.select_workflow_stage(2)
+        self.navigate("Match Workflow")
+        if self.highlight_page is not None:
+            self.highlight_page.status_label.setText(
+                "Camera download complete. Load and validate the marker data to prepare highlights."
+            )
+
     def select_workflow_stage(self, index: int) -> None:
         if not 0 <= index < len(self.workflow_stage_pages):
             return
