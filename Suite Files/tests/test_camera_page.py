@@ -80,7 +80,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                 window.show()
                 window.navigate("Camera Download")
                 self.app.processEvents()
-                self.assertEqual(len(window.nav_buttons), 8)
+                self.assertEqual(len(window.nav_buttons), 5)
                 self.assertTrue(page.search_button.isEnabled())
                 self.assertFalse(page.stop_button.isEnabled())
                 self.assertIn("Camera Download", window.page_widgets)

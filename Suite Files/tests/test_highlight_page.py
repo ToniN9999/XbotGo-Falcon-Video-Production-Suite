@@ -259,7 +259,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertIn("QTabBar::tab", window.styleSheet())
                 self.assertIn("background: #ffffff", window.styleSheet())
                 self.assertEqual(window.workflow_stage_nav.layout().count(), 6)
-                self.assertIn("03  Download && Validate", [button.text() for button in window.workflow_stage_buttons.values()])
+                self.assertIn("03 Download && Validate", [button.text() for button in window.workflow_stage_buttons.values()])
                 self.assertIsInstance(window.workflow_stage_nav.layout(), QHBoxLayout)
                 self.assertEqual(
                     window.page_widgets["Match Workflow"].horizontalScrollBarPolicy(),
@@ -347,7 +347,7 @@ class SettingsTabThemeTests(unittest.TestCase):
                 self.assertIn("background: #263d56", window.styleSheet())
                 labels = [label.text() for label in window.findChildren(QLabel)]
                 self.assertIn("Match Workflow", labels)
-                self.assertIn("MATCH STAGES", labels)
+                self.assertNotIn("MATCH STAGES", labels)
             finally:
                 window.close()
                 tasks.cancel_all()

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QHBoxLayout
 
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
@@ -32,7 +32,10 @@ class QtShellSmokeTests(unittest.TestCase):
             root = Path(temporary)
             window, _config, logging_manager = self._create_window(root)
             try:
-                self.assertEqual(len(window.nav_buttons), 8)
+                self.assertEqual(len(window.nav_buttons), 5)
+                self.assertNotIn("Camera Download", window.nav_buttons)
+                self.assertNotIn("Highlight Generation", window.nav_buttons)
+                self.assertNotIn("Full Match Generation", window.nav_buttons)
                 self.assertIn("Match Workflow", window.page_widgets)
                 self.assertIn("Camera Download", window.page_widgets)
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
@@ -50,13 +53,15 @@ class QtShellSmokeTests(unittest.TestCase):
             window, _config, logging_manager = self._create_window(root)
             try:
                 workflow = window.page_widgets["Match Workflow"]
-                stage_labels = [button.text() for button in window.workflow_stage_buttons.values()]
-                self.assertEqual(len(stage_labels), 6)
-                for stage in (
-                    "Match Setup", "Camera Recording", "Download & Validate",
-                    "Highlight Preparation", "Combined Highlights", "Full Match",
-                ):
-                    self.assertTrue(any(stage in label for label in stage_labels))
+                stage_labels = [name for name, _description in window.workflow_stage_pages]
+                self.assertEqual(
+                    stage_labels,
+                    [
+                        "Match Setup", "Camera Recording", "Download & Validate",
+                        "Highlight Preparation", "Combined Highlights", "Full Match",
+                    ],
+                )
+                self.assertIsInstance(window.workflow_stage_nav.layout(), QHBoxLayout)
             finally:
                 window.close()
                 logging_manager.close()
