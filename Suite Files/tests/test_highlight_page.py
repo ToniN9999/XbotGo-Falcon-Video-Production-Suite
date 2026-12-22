@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout, QHBoxLayout
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout, QHBoxLayout, QVBoxLayout
 from PySide6.QtTest import QTest
 
 from xbotgo.core.models import (
