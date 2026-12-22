@@ -14,7 +14,7 @@ from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QMainWindow, QPushButton,
     QPlainTextEdit, QScrollArea, QStackedWidget, QVBoxLayout, QWidget, QLineEdit,
-    QFileDialog,
+    QFileDialog, QSizePolicy,
 )
 
 from lucide_icons import LUCIDE_ICONS, icon_svg
@@ -369,6 +369,7 @@ class SuiteWindow(QMainWindow):
         # selector directly above the working panel to maximise usable width.
         stage_nav = QFrame()
         stage_nav.setObjectName("workflowStageNavigation")
+        self.workflow_stage_nav = stage_nav
         nav_layout = QHBoxLayout(stage_nav)
         nav_layout.setContentsMargins(0, 0, 0, 0)
         nav_layout.setSpacing(8)
@@ -399,19 +400,19 @@ class SuiteWindow(QMainWindow):
             ("Full Match", "Create the complete match using Full Match Intro → Squad Intro → source recording → Outro."),
         ]
         self.workflow_stage_pages = []
+        button_names = [
+            "Match Setup", "Camera", "Download && Validate",
+            "Highlights", "Combined Highlights", "Full Match",
+        ]
         for index, (name, description) in enumerate(self.workflow_stage_descriptions):
-            button_names = [
-                "Match Setup", "Camera", "Download && Validate",
-                "Highlights", "Combined Highlights", "Full Match",
-            ]
             button = QPushButton(f"{index + 1:02d}  {button_names[index]}")
             button.setObjectName("workflowStageButton")
             button.setCheckable(True)
             button.setMinimumHeight(42)
             button.setMinimumWidth(0)
             button.setSizePolicy(
-                self.workflow_stage_buttons_size_policy if hasattr(self, "workflow_stage_buttons_size_policy") else __import__("PySide6.QtWidgets", fromlist=["QSizePolicy"]).QSizePolicy.Policy.Expanding,
-                __import__("PySide6.QtWidgets", fromlist=["QSizePolicy"]).QSizePolicy.Policy.Fixed,
+                QSizePolicy.Policy.Expanding,
+                QSizePolicy.Policy.Fixed,
             )
             button.clicked.connect(lambda checked=False, stage=index: self.select_workflow_stage(stage))
             nav_layout.addWidget(button, 1)
