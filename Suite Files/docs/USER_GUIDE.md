@@ -1,5 +1,14 @@
 # User Guide
 
+This guide describes the V5.1.4 development application. Match Setup is the landing page, while Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain directly accessible as standalone pages from the main sidebar.
+
+## Before using the suite
+
+- Install the application and FFmpeg using [Installation on Windows](INSTALLATION_WINDOWS.md).
+- Connect the XbotGo Falcon and PC to the same trusted local network before camera discovery.
+- Keep the Falcon powered during long downloads.
+- Ensure the destination drive has enough free space for source recordings, clips, temporary files and exports.
+- Download the original Falcon MP4 together with its sidecar data. Marker-based highlight generation depends on the matching marker and tracking files.
 
 ## 1. Match Setup
 
@@ -13,16 +22,6 @@ Match Setup is the starting point for a new production process.
 6. Select **Start Production Process**. The application validates the setup, creates the match folder, opens Camera Download and starts Falcon discovery.
 
 The main application sidebar is the only navigation system. Use it to open each production page directly. There is no separate Match Stages rail.
-
-This guide describes the V5.1.4 development application. Match Setup is the landing page, while Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain directly accessible as standalone pages from the main sidebar.
-
-## Before using the suite
-
-- Install the application and FFmpeg using [Installation on Windows](INSTALLATION_WINDOWS.md).
-- Connect the XbotGo Falcon and PC to the same trusted local network before camera discovery.
-- Keep the Falcon powered during long downloads.
-- Ensure the destination drive has enough free space for source recordings, clips, temporary files and exports.
-- Download the original Falcon MP4 together with its sidecar data. Marker-based highlight generation depends on the matching marker and tracking files.
 
 ## 2. Camera Download
 
@@ -99,6 +98,19 @@ Configure Home and Away assets:
 - Outro.
 
 The Full Match Intro is configured separately under Full Match. Squad Intro and Outro are shared where required by the production profiles.
+
+### Match Workflow
+
+Configure the independent production preferences:
+- Camera recording: automatically select the latest recording reported by the Falcon, or choose from all camera recordings.
+- Highlight creation: generate directly from markers, or review proposed highlights before generation.
+- Highlight review layout: individual or list.
+- Combined Highlights: ask before creating, or create automatically.
+- Full Match: create automatically after Combined Highlights, or leave it as a separate manual action.
+- Stage progression: wait for manual input, or automatically advance after a successful stage completion.
+- Automatic advance delay: 5 or 10 seconds. The default is 10 seconds.
+
+The stage progression timer appears on the Continue button. Selecting the previous stage cancels the timer. Failed or cancelled operations never advance automatically.
 
 ### Highlights
 
