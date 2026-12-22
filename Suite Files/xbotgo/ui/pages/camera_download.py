@@ -61,6 +61,7 @@ class CameraDownloadPage(QWidget):
     """Search a Falcon, review recordings and download MP4s plus sidecars."""
 
     recording_downloaded = Signal(str)
+    recordings_loaded = Signal()
 
     COLUMNS = ("Date", "Time", "Recording", "Size", "Duration", "Match", "Status")
 
@@ -409,6 +410,23 @@ class CameraDownloadPage(QWidget):
             resource_key="falcon-camera-search",
         )
 
+    def select_latest_recording(self) -> bool:
+        """Select the newest camera recording using Falcon-supplied timestamps."""
+        if not self._recordings:
+            return False
+        dated = [recording for recording in self._recordings if recording.recorded_at is not None]
+        if not dated:
+            self.logger.warning("Latest-recording selection unavailable: Falcon returned no recording timestamps.")
+            return False
+        latest = max(dated, key=lambda recording: recording.recorded_at)
+        for row, recording in enumerate(self._recordings):
+            if recording is latest:
+                self.recording_table.clearSelection()
+                self.recording_table.selectRow(row)
+                self.recording_table.scrollToItem(self.recording_table.item(row, 0))
+                return True
+        return False
+
     def download_recordings(self, *, only_missing: bool) -> None:
         if self._active_task_id:
             return
@@ -593,6 +611,7 @@ class CameraDownloadPage(QWidget):
                 self._save_settings()
             self._recordings = list(result.recordings)
             self._populate_recordings()
+            self.recordings_loaded.emit()
             if self._camera is None:
                 self.discovery_status.setText("Falcon not found")
                 self.status_label.setText("No verified Falcon found. Check its power and Wi-Fi connection, or enter its IP address.")
