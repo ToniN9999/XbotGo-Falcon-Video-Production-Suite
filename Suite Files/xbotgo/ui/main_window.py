@@ -509,7 +509,6 @@ class SuiteWindow(QMainWindow):
         workflow_row.addWidget(stage_nav)
         workflow_row.addWidget(stage_panel, 1)
         dashboard.addLayout(workflow_row, 1)
-        self._workflow_download_active = False
         self.set_active_venue(
             str(self.config_manager.section("workflow").get("venue", "home")),
             save=False,
@@ -696,7 +695,7 @@ class SuiteWindow(QMainWindow):
         ))
         about.addWidget(Card(
             "Stable production fallback",
-            "V5.0.0 is the stable production baseline on main while V5.1.2 workflow development continues.",
+            "V5.0.0 is the stable production baseline on main while V5.1.4 workflow development continues.",
             "shield-check" if "shield-check" in LUCIDE_ICONS else "info",
         ))
         about.addStretch(1)
@@ -816,50 +815,6 @@ class SuiteWindow(QMainWindow):
         if self._workflow_preferences().get("full_match", "manual") == "automatic" and self.full_match_page is not None:
             QTimer.singleShot(0, self.full_match_page.generate_full_match)
 
-    def _continue_from_camera_selection(self) -> None:
-        """Require a selected camera recording before advancing to download."""
-        if self.camera_page is None or self.camera_page._camera is None:
-            show_themed_message(self, "Search for the Falcon first", "Search for the Falcon and load its camera recording list before continuing.", kind="warning")
-            return
-        if not self.camera_page._selected_recordings():
-            show_themed_message(self, "Select a recording", "Select the match recording you want to download.", kind="warning")
-            return
-        self.select_workflow_stage(2)
-
-    def _start_workflow_download(self) -> None:
-        """Download the recording selected in the preceding workflow stage."""
-        if self.camera_page is None:
-            show_themed_message(self, "Camera Download unavailable", "The camera service is not ready.", kind="warning")
-            return
-        self._save_match_setup()
-        if self.camera_page._camera is None or not self.camera_page._selected_recordings():
-            show_themed_message(self, "Select a camera recording", "Return to Camera Recording, search the Falcon and select a recording first.", kind="warning")
-            return
-        self._workflow_download_active = True
-        self.camera_page.download_recordings(only_missing=False)
-
-    def _run_workflow_combined_highlights(self) -> None:
-        if self.highlight_page is None:
-            show_themed_message(self, "Highlights unavailable", "The Highlight Generation service is not ready.", kind="warning")
-            return
-        if not self.highlight_page.source_edit.text().strip():
-            show_themed_message(self, "Download a recording first", "Complete Download & Validate before creating Combined Highlights.", kind="warning")
-            return
-        self.highlight_page.create_combined_highlights()
-
-    def _on_recording_downloaded(self, source_path: str) -> None:
-        if self.highlight_page is not None:
-            self.highlight_page.set_source_video(source_path)
-        if self.full_match_page is not None:
-            self.full_match_page.set_source_video(source_path)
-        self._workflow_download_active = False
-        self.select_workflow_stage(2)
-        self.navigate("Match Workflow")
-        if self.highlight_page is not None:
-            self.highlight_page.status_label.setText(
-                "Camera download complete. Load and validate the marker data to prepare highlights."
-            )
-
     def select_workflow_stage(self, index: int) -> None:
         if not 0 <= index < len(self.workflow_stage_pages):
             return
@@ -899,8 +854,7 @@ class SuiteWindow(QMainWindow):
 
     def navigate(self, title: str) -> None:
         if self._workflow_download_active and title not in {"Camera Download", "Match Workflow"}:
-            self._workflow_download_active = False
-        if title != "Settings" and self.production_settings is not None:
+            if title != "Settings" and self.production_settings is not None:
             self.production_settings.flush_pending_save()
         workflow_routes = {"Camera Download": 1, "Highlight Generation": 2, "Full Match Generation": 3}
         if title in workflow_routes:
@@ -976,7 +930,7 @@ class SuiteWindow(QMainWindow):
             QPushButton#navButton {{ background: transparent; color: {colors['sidebar_text']}; border: 0; border-radius: 8px; text-align: left; padding: 12px 10px; font-weight: 550; }}
             QPushButton#navButton:hover {{ background: #1b3150; }}
             QPushButton#navButton:checked {{ background: #365879; color: white; font-weight: 700; }}
-            QPushButton#workflowStageButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; text-align: center; padding: 9px 7px; font-weight: 600; }}
+            QPushButton#workflowStageButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; text-align: left; padding: 9px 10px; font-weight: 600; }}
             QPushButton#workflowStageButton:hover {{ border-color: {colors['accent']}; }}
             QPushButton#workflowStageButton:checked {{ background: {colors['accent_soft']}; border-color: {colors['accent']}; color: {colors['text']}; font-weight: 700; }}
             QPushButton#venueButton {{ background: {colors['surface_alt']}; color: {colors['text']}; border: 1px solid {colors['border']}; border-radius: 8px; padding: 7px 24px; font-weight: 700; }}
