@@ -5,11 +5,12 @@ Production actions will be connected to existing services in later steps.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
+    QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QPushButton,
     QVBoxLayout, QWidget,
 )
+from xbotgo.ui.dialogs import apply_dialog_theme
 
 WORKFLOW_DEFAULTS = {
     "camera_selection": "choose",
@@ -17,6 +18,8 @@ WORKFLOW_DEFAULTS = {
     "highlight_review_layout": "list",
     "combined_highlights": "ask",
     "full_match": "manual",
+    "auto_advance": "off",
+    "auto_advance_delay_seconds": "10",
 }
 
 WORKFLOW_CHOICES = {
@@ -40,6 +43,14 @@ WORKFLOW_CHOICES = {
         "automatic": "Automatically create Full Match after Highlights",
         "manual": "Leave Full Match as a separate manual action",
     },
+    "auto_advance": {
+        "off": "Wait for me to continue",
+        "on": "Automatically advance to the next stage",
+    },
+    "auto_advance_delay_seconds": {
+        "5": "5 seconds",
+        "10": "10 seconds",
+    },
 }
 
 STAGES = [
@@ -61,6 +72,95 @@ def normalise_workflow_preferences(existing):
         values[key] = value if value in choices else WORKFLOW_DEFAULTS[key]
     config["match_workflow"] = values
     return config
+
+
+class StageCompletionDialog(QDialog):
+    """Two-action stage completion prompt with an optional auto-advance countdown."""
+
+    PREVIOUS = 2
+    NEXT = 1
+
+    def __init__(
+        self,
+        parent,
+        title: str,
+        message: str,
+        previous_label: str,
+        next_label: str,
+        *,
+        auto_advance: bool = False,
+        delay_seconds: int = 10,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setModal(True)
+        self._auto_advance = bool(auto_advance)
+        self._remaining = max(1, int(delay_seconds))
+        colors = apply_dialog_theme(self, parent)
+        self.setMinimumWidth(620)
+        self.setMaximumWidth(820)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 22, 24, 20)
+        layout.setSpacing(16)
+
+        heading = QLabel(title)
+        heading.setObjectName("sectionTitle")
+        detail = QLabel(message)
+        detail.setWordWrap(True)
+        detail.setTextInteractionFlags(detail.textInteractionFlags() | detail.textInteractionFlags().TextSelectableByMouse)
+        layout.addWidget(heading)
+        layout.addWidget(detail)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        self.previous_button = QPushButton(previous_label)
+        self.previous_button.setObjectName("secondaryButton")
+        self.previous_button.setMinimumHeight(38)
+        self.next_button = QPushButton(next_label)
+        self.next_button.setObjectName("primaryButton")
+        self.next_button.setMinimumHeight(38)
+        self.previous_button.clicked.connect(self._choose_previous)
+        self.next_button.clicked.connect(self._choose_next)
+        buttons.addWidget(self.previous_button)
+        buttons.addWidget(self.next_button)
+        layout.addLayout(buttons)
+
+        self.countdown_label = QLabel()
+        self.countdown_label.setObjectName("muted")
+        self.countdown_label.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.countdown_label.setVisible(self._auto_advance)
+        layout.addWidget(self.countdown_label)
+
+        self._timer = QTimer(self)
+        self._timer.setInterval(1000)
+        self._timer.timeout.connect(self._tick)
+        if self._auto_advance:
+            self._update_countdown()
+            self._timer.start()
+
+    def _update_countdown(self) -> None:
+        self.next_button.setText(f"Continue ({self._remaining})")
+        self.countdown_label.setText(f"Automatically continuing in {self._remaining} seconds…")
+
+    def _tick(self) -> None:
+        self._remaining -= 1
+        if self._remaining <= 0:
+            self._choose_next()
+            return
+        self._update_countdown()
+
+    def _choose_previous(self) -> None:
+        self._timer.stop()
+        self.done(self.PREVIOUS)
+
+    def _choose_next(self) -> None:
+        self._timer.stop()
+        self.done(self.NEXT)
+
+    def reject(self) -> None:
+        self._timer.stop()
+        super().reject()
 
 
 class MatchWorkflowSettingsCard(QFrame):
@@ -92,6 +192,8 @@ class MatchWorkflowSettingsCard(QFrame):
             ("highlight_review_layout", "Highlight review layout"),
             ("combined_highlights", "Combined Highlights"),
             ("full_match", "Full Match"),
+            ("auto_advance", "Stage progression"),
+            ("auto_advance_delay_seconds", "Automatic advance delay"),
         ]
         for key, label_text in labels:
             row = QHBoxLayout()
