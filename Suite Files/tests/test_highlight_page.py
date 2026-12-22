@@ -263,7 +263,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
             [button.text() for button in window.workflow_stage_buttons.values()],
             ["01 Match Setup", "02 Camera Download", "03 Highlight Generation", "04 Full Match"],
         )
-                self.assertIsInstance(window.workflow_stage_nav.layout(), QHBoxLayout)
+                self.assertIsInstance(window.workflow_stage_nav.layout(), QVBoxLayout)
                 self.assertEqual(
                     window.page_widgets["Match Workflow"].horizontalScrollBarPolicy(),
                     Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
