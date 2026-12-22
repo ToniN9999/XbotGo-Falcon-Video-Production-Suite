@@ -35,10 +35,10 @@ from match_workflow import (
 
 PAGES = [
     ("Match Setup", "Set up the match details and start the production process.", "workflow"),
-    ("Camera Download", "Import match footage", "download"),
-    ("Highlight Generation", "Create and combine match highlights", "scissors"),
-    ("Full Match Generation", "Render complete footage", "file-video"),
-    ("Thumbnail Frame Picker", "Choose thumbnail frames", "scan-search"),
+    ("Camera Download", "Connect to your Falcon, choose the recording and download its MP4 and sidecar files.", "download"),
+    ("Highlight Generation", "Load and validate markers, generate individual clips and create Combined Highlights.", "scissors"),
+    ("Full Match Generation", "Generate the complete match video with your selected Home/Away graphics and export settings.", "file-video"),
+    ("Thumbnail Frame Picker", "Select a representative frame from the match recording and export a JPG thumbnail.", "scan-search"),
     ("Settings", "Application preferences", "settings"),
     ("Logs", "Diagnostics and activity", "scroll-text"),
     ("About", "Product information and support", "info"),

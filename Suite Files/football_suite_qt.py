@@ -13,7 +13,7 @@ from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor, QPalette
 from PySide6.QtSvg import QSvgRenderer
 from lucide_icons import LUCIDE_ICONS, icon_svg
 from xbotgo import __version__
-from match_workflow import MatchWorkflowPage, MatchWorkflowSettingsCard, normalise_workflow_preferences
+from match_workflow import MatchWorkflowSettingsCard, normalise_workflow_preferences
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout,
@@ -34,11 +34,11 @@ APP_NAME = "XbotGO Football Match Production Suite"
 APP_VERSION = __version__
 
 PAGES = [
-    ("Match Workflow", "Production dashboard", "workflow"),
-    ("Camera Download", "Import match footage", "download"),
-    ("Highlight Generation", "Create individual clips", "scissors"),
-    ("Full Match Generation", "Render complete footage", "file-video"),
-    ("Thumbnail Frame Picker", "Choose thumbnail frames", "scan-search"),
+    ("Match Setup", "Set up the match details and start the production process.", "workflow"),
+    ("Camera Download", "Connect to your Falcon, choose the recording and download its MP4 and sidecar files.", "download"),
+    ("Highlight Generation", "Load and validate markers, generate individual clips and create Combined Highlights.", "scissors"),
+    ("Full Match Generation", "Generate the complete match video with your selected Home/Away graphics and export settings.", "file-video"),
+    ("Thumbnail Frame Picker", "Select a representative frame from the match recording and export a JPG thumbnail.", "scan-search"),
     ("Settings", "Application preferences", "settings"),
     ("Logs", "Diagnostics and activity", "scroll-text"),
     ("About", "Product information and support", "info"),
@@ -145,7 +145,7 @@ class SuiteWindow(QMainWindow):
         self._build_shell()
         self._build_pages()
         self._apply_theme()
-        self.navigate("Match Workflow")
+        self.navigate("Match Setup")
 
     def _build_shell(self):
         root = QWidget()
@@ -236,11 +236,10 @@ class SuiteWindow(QMainWindow):
         self.header_subtitle = QLabel()
         self.header_subtitle.setObjectName("muted")
         header = QHBoxLayout()
-        title_stack = QVBoxLayout()
-        title_stack.setSpacing(4)
-        title_stack.addWidget(self.header_title)
-        title_stack.addWidget(self.header_subtitle)
-        header.addLayout(title_stack, 1)
+        self.header_subtitle.setWordWrap(True)
+        self.header_subtitle.setMaximumWidth(720)
+        header.addWidget(self.header_title, 0, Qt.AlignmentFlag.AlignVCenter)
+        header.addWidget(self.header_subtitle, 1, Qt.AlignmentFlag.AlignVCenter)
         self.workspace_button = QPushButton("Open existing workspace")
         self.workspace_button.setObjectName("secondaryButton")
         self.workspace_button.setIcon(self._navigation_icon("external-link"))
@@ -273,6 +272,8 @@ class SuiteWindow(QMainWindow):
         scroll.setObjectName("pageScroll")
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         page = QWidget()
         page.setObjectName("pageSurface")
         layout = QVBoxLayout(page)
@@ -307,13 +308,16 @@ class SuiteWindow(QMainWindow):
             heading_row.addWidget(glyph)
         heading = QLabel(title)
         heading.setObjectName("sectionTitle")
-        heading_row.addWidget(heading, 1)
-        layout.addLayout(heading_row)
+        heading_row.addWidget(heading, 0, Qt.AlignmentFlag.AlignVCenter)
         if subtitle:
             detail = QLabel(subtitle)
             detail.setObjectName("muted")
             detail.setWordWrap(True)
-            layout.addWidget(detail)
+            detail.setMaximumWidth(760)
+            heading_row.addWidget(detail, 1, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            heading_row.addStretch(1)
+        layout.addLayout(heading_row)
 
     def _action_card(self, layout, title, description, symbol, button_text="Open existing workspace"):
         card = Card(title, description, symbol)
@@ -326,14 +330,29 @@ class SuiteWindow(QMainWindow):
         layout.addWidget(card)
 
     def _build_pages(self):
-        # Guided Match Workflow foundation
-        layout = self._scroll_page("Match Workflow")
+        # Match Setup is the landing page; the main application sidebar is
+        # the only navigation system. This legacy shell links into the existing
+        # production workspace while the native V5 window handles production.
+        layout = self._scroll_page("Match Setup")
         self._section_title(
-            layout, "Guided match production",
-            "Work through the match stages in order. Existing standalone production pages remain available."
+            layout,
+            "Match production process",
+            "Set up the match, download the Falcon recording, create highlights, then render the full match.",
         )
-        self.match_workflow_page = MatchWorkflowPage()
-        layout.addWidget(self.match_workflow_page)
+        process = QHBoxLayout()
+        for number, title, description, icon_name in (
+            ("1", "Match Setup", "Choose Home or Away and enter the opponent.", "workflow"),
+            ("2", "Camera Download", "Find and download the recording and sidecar files.", "download"),
+            ("3", "Highlight Generation", "Review clips and create Combined Highlights.", "scissors"),
+            ("4", "Full Match", "Render the complete match video.", "file-video"),
+        ):
+            card = Card(f"{number}. {title}", description, icon_name)
+            process.addWidget(card, 1)
+        layout.addLayout(process)
+        start = QPushButton("Start Production Process")
+        start.setObjectName("primaryButton")
+        start.clicked.connect(self.open_legacy_workspace)
+        layout.addWidget(start, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
 
         # Individual pages
