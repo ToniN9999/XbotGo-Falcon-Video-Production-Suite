@@ -771,14 +771,18 @@ class SuiteWindow(QMainWindow):
             show_themed_message(self, "Match setup not saved", str(exc), kind="warning")
 
     def _start_workflow_download(self) -> None:
-        """Run the selected Camera Download recording from workflow stage 03."""
+        """Open Camera Download for the selected workflow match and start only when a recording is selected."""
         if self.camera_page is None:
             show_themed_message(self, "Camera Download unavailable", "The camera service is not ready.", kind="warning")
             return
-        self._workflow_download_active = True
         self._save_match_setup()
+        self._workflow_download_active = True
         self.navigate("Camera Download")
-        self.camera_page.download_recordings(only_missing=False)
+        # Stage 02 may already have left a recording selected. If not, let the
+        # user search/select first instead of showing a misleading "Search first"
+        # or "Select at least one recording" warning.
+        if self.camera_page._camera and self.camera_page._selected_recordings():
+            self.camera_page.download_recordings(only_missing=False)
 
     def _on_recording_downloaded(self, source_path: str) -> None:
         if self.highlight_page is not None:
