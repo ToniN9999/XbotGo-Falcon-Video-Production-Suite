@@ -12,7 +12,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap, QPainter, QTe
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtCore import QByteArray
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QMainWindow, QPushButton,
+    QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QListView, QMainWindow, QPushButton,
     QPlainTextEdit, QScrollArea, QStackedWidget, QVBoxLayout, QWidget, QLineEdit,
     QFileDialog, QSizePolicy,
 )
@@ -27,10 +27,14 @@ from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage
 from xbotgo.ui.pages.full_match_generation import FullMatchGenerationPage
 from xbotgo.ui.pages.thumbnail_frame_picker import ThumbnailFramePickerPage
 from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
-from match_workflow import MatchWorkflowSettingsCard, normalise_workflow_preferences
+from match_workflow import (
+    MatchWorkflowSettingsCard,
+    StageCompletionDialog,
+    normalise_workflow_preferences,
+)
 
 PAGES = [
-    ("Match Workflow", "Production dashboard", "workflow"),
+    ("Match Setup", "Set up the match details and start the production process.", "workflow"),
     ("Camera Download", "Import match footage", "download"),
     ("Highlight Generation", "Create and combine match highlights", "scissors"),
     ("Full Match Generation", "Render complete footage", "file-video"),
@@ -328,15 +332,14 @@ class SuiteWindow(QMainWindow):
         content_layout.setContentsMargins(30, 24, 30, 22)
         content_layout.setSpacing(18)
         header = QHBoxLayout()
-        title_stack = QVBoxLayout()
-        title_stack.setSpacing(4)
         self.header_title = QLabel()
         self.header_title.setObjectName("pageTitle")
         self.header_subtitle = QLabel()
         self.header_subtitle.setObjectName("muted")
-        title_stack.addWidget(self.header_title)
-        title_stack.addWidget(self.header_subtitle)
-        header.addLayout(title_stack, 1)
+        self.header_subtitle.setWordWrap(True)
+        self.header_subtitle.setMaximumWidth(720)
+        header.addWidget(self.header_title, 0, Qt.AlignmentFlag.AlignVCenter)
+        header.addWidget(self.header_subtitle, 1, Qt.AlignmentFlag.AlignVCenter)
         self.build_label = QLabel(f"V{__version__} DEVELOPMENT")
         self.build_label.setObjectName("buildLabel")
         header.addWidget(self.build_label, 0, Qt.AlignmentFlag.AlignTop)
@@ -361,184 +364,134 @@ class SuiteWindow(QMainWindow):
         layout.addWidget(card)
 
     def _build_pages(self) -> None:
-        # V5 guided workflow is the real application landing page.  It
-        # orchestrates the existing standalone production pages; it does not
-        # duplicate their camera, marker or export services.
-        dashboard = self._scroll_page("Match Workflow")
-        # Keep the workflow stages in a dedicated left-hand rail. The actual
-        # production page occupies the wider panel to the right.
-        stage_nav = QFrame()
-        stage_nav.setObjectName("card")
-        stage_nav.setMinimumWidth(220)
-        stage_nav.setMaximumWidth(250)
-        self.workflow_stage_nav = stage_nav
-        nav_layout = QVBoxLayout(stage_nav)
-        nav_layout.setContentsMargins(14, 16, 14, 16)
-        nav_layout.setSpacing(8)
-        stage_heading = QLabel("MATCH STAGES")
-        stage_heading.setObjectName("muted")
-        nav_layout.addWidget(stage_heading)
+        # Match Setup is the single workflow landing page. Production pages
+        # remain independently accessible from the main application sidebar.
+        setup_layout = self._scroll_page("Match Setup")
+        process_card = QFrame()
+        process_card.setObjectName("card")
+        process_layout = QHBoxLayout(process_card)
+        process_layout.setContentsMargins(14, 12, 14, 12)
+        process_layout.setSpacing(10)
 
-        stage_panel = QFrame()
-        stage_panel.setObjectName("card")
-        panel_layout = QVBoxLayout(stage_panel)
-        panel_layout.setContentsMargins(20, 18, 20, 18)
-        panel_layout.setSpacing(12)
-        self.workflow_stage_title = QLabel("Match Setup")
-        self.workflow_stage_title.setObjectName("sectionTitle")
-        panel_layout.addWidget(self.workflow_stage_title)
-        self.workflow_stage_description = QLabel()
-        self.workflow_stage_description.setObjectName("muted")
-        self.workflow_stage_description.setWordWrap(True)
-        panel_layout.addWidget(self.workflow_stage_description)
+        process_steps = [
+            ("1", "Match Setup", "Choose Home or Away and enter the opponent.", "workflow"),
+            ("2", "Camera Download", "Find and download the Falcon recording.", "download"),
+            ("3", "Highlight Generation", "Review clips and create Combined Highlights.", "scissors"),
+            ("4", "Full Match", "Render the complete match video.", "file-video"),
+        ]
+        self.process_step_cards = []
+        for number, title, description, icon_name in process_steps:
+            step = QFrame()
+            step.setObjectName("surfaceAlt")
+            step_layout = QVBoxLayout(step)
+            step_layout.setContentsMargins(11, 10, 11, 10)
+            step_layout.setSpacing(5)
 
-        self.workflow_stage_stack = QStackedWidget()
-        self.workflow_stage_stack.setObjectName("workflowStageStack")
-        self.workflow_stage_buttons = {}
-        self.workflow_stage_layouts = {}
-        self.workflow_stage_descriptions = [
-            ("Match Setup", "Enter the match details and choose the Home or Away production profile."),
-            ("Camera Download", "Find the Falcon recording, download the MP4 and sidecar files, and validate the recording."),
-            ("Highlight Generation", "Load and validate markers, generate individual clips, then create Combined Highlights when ready."),
-            ("Full Match", "Create the complete match using Full Match Intro → Squad Intro → source recording → Outro."),
-        ]
-        self.workflow_stage_pages = []
-        button_names = [
-            "Match Setup", "Camera Download", "Highlight Generation", "Full Match",
-        ]
-        for index, (name, description) in enumerate(self.workflow_stage_descriptions):
-            button = QPushButton(f"{index + 1:02d}  {button_names[index]}")
-            button.setObjectName("workflowStageButton")
-            button.setCheckable(True)
-            button.setMinimumHeight(42)
-            button.setMinimumWidth(0)
-            button.setSizePolicy(
-                QSizePolicy.Policy.Expanding,
-                QSizePolicy.Policy.Fixed,
+            top = QHBoxLayout()
+            icon_label = QLabel()
+            icon_label.setFixedSize(25, 25)
+            icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            icon_label.setPixmap(
+                _svg_pixmap(icon_svg(icon_name, color=self.colors["accent"]), 22)
             )
-            button.clicked.connect(lambda checked=False, stage=index: self.select_workflow_stage(stage))
-            nav_layout.addWidget(button)
-            self.workflow_stage_buttons[index] = button
+            number_label = QLabel(number)
+            number_label.setObjectName("muted")
+            number_label.setStyleSheet("font-weight: 700;")
+            top.addWidget(icon_label)
+            top.addWidget(number_label)
+            top.addStretch(1)
+            step_layout.addLayout(top)
 
-            page = QWidget()
-            page_layout = QVBoxLayout(page)
-            page_layout.setContentsMargins(0, 8, 0, 0)
-            page_layout.setSpacing(12)
-            self.workflow_stage_layouts[index] = page_layout
-            if index == 0:
-                venue_row = QHBoxLayout()
-                self.venue_home_button = QPushButton("Home")
-                self.venue_away_button = QPushButton("Away")
-                for venue_button in (self.venue_home_button, self.venue_away_button):
-                    venue_button.setCheckable(True)
-                    venue_button.setObjectName("venueButton")
-                    venue_button.setFixedHeight(40)
-                self.venue_home_button.clicked.connect(lambda: self.set_active_venue("home"))
-                self.venue_away_button.clicked.connect(lambda: self.set_active_venue("away"))
-                venue_row.addWidget(self.venue_home_button)
-                venue_row.addWidget(self.venue_away_button)
-                venue_row.addStretch(1)
-                self.venue_status_label = QLabel()
-                self.venue_status_label.setObjectName("muted")
-                venue_row.addWidget(self.venue_status_label)
-                page_layout.addLayout(venue_row)
+            step_title = QLabel(title)
+            step_title.setObjectName("cardTitle")
+            step_layout.addWidget(step_title)
+            step_description = QLabel(description)
+            step_description.setObjectName("muted")
+            step_description.setWordWrap(True)
+            step_layout.addWidget(step_description)
+            process_layout.addWidget(step, 1)
+            self.process_step_cards.append(step)
+        setup_layout.addWidget(process_card)
 
-                opponent_row = QHBoxLayout()
-                opponent_label = QLabel("Opponent Name")
-                opponent_label.setObjectName("cardTitle")
-                self.workflow_opponent_name = QLineEdit(
-                    str(self.config_manager.section("workflow").get("opponent_name", ""))
-                )
-                self.workflow_opponent_name.setPlaceholderText("Enter the opposing team")
-                self.workflow_opponent_name.editingFinished.connect(self._save_match_setup)
-                opponent_row.addWidget(opponent_label)
-                opponent_row.addWidget(self.workflow_opponent_name, 1)
-                page_layout.addLayout(opponent_row)
+        setup_card = QFrame()
+        setup_card.setObjectName("card")
+        setup_grid = QGridLayout(setup_card)
+        setup_grid.setContentsMargins(20, 16, 20, 16)
+        setup_grid.setHorizontalSpacing(16)
+        setup_grid.setVerticalSpacing(12)
+        setup_grid.setColumnStretch(1, 1)
 
-                match_row = QHBoxLayout()
-                match_label = QLabel("Match Name")
-                match_label.setObjectName("cardTitle")
-                self.workflow_match_name = QLineEdit(
-                    str(self.config_manager.section("workflow").get("match_name", ""))
-                )
-                self.workflow_match_name.setPlaceholderText("Enter your team name in Settings → General")
-                self.workflow_match_name.setReadOnly(True)
-                match_row.addWidget(match_label)
-                match_row.addWidget(self.workflow_match_name, 1)
-                page_layout.addLayout(match_row)
+        venue_label = QLabel("Match venue")
+        venue_label.setObjectName("cardTitle")
+        venue_row = QHBoxLayout()
+        self.venue_home_button = QPushButton("Home")
+        self.venue_away_button = QPushButton("Away")
+        for venue_button in (self.venue_home_button, self.venue_away_button):
+            venue_button.setCheckable(True)
+            venue_button.setObjectName("venueButton")
+            venue_button.setFixedHeight(40)
+        self.venue_home_button.clicked.connect(lambda: self.set_active_venue("home"))
+        self.venue_away_button.clicked.connect(lambda: self.set_active_venue("away"))
+        venue_row.addWidget(self.venue_home_button)
+        venue_row.addWidget(self.venue_away_button)
+        venue_row.addStretch(1)
+        self.venue_status_label = QLabel()
+        self.venue_status_label.setObjectName("muted")
+        venue_row.addWidget(self.venue_status_label)
+        setup_grid.addWidget(venue_label, 0, 0)
+        setup_grid.addLayout(venue_row, 0, 1)
 
-                destination_row = QHBoxLayout()
-                destination_label = QLabel("Match Folder")
-                destination_label.setObjectName("cardTitle")
-                self.workflow_destination = QLineEdit(
-                    str(self.config_manager.section("workflow").get("match_destination", ""))
-                )
-                self.workflow_destination.setPlaceholderText("Set a Default Match Folder in Settings → General")
-                self.workflow_destination.setReadOnly(True)
-                destination_row.addWidget(destination_label)
-                destination_row.addWidget(self.workflow_destination, 1)
-                page_layout.addLayout(destination_row)
-
-                continue_button = QPushButton("Continue to Camera Download")
-                continue_button.setObjectName("primaryButton")
-                continue_button.setMinimumHeight(40)
-                continue_button.clicked.connect(lambda: self.select_workflow_stage(1))
-                page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
-            elif index == 2:
-                continue_button = QPushButton("Continue to Full Match")
-                continue_button.setObjectName("primaryButton")
-                continue_button.setMinimumHeight(40)
-                continue_button.clicked.connect(lambda: self.select_workflow_stage(3))
-                page_layout.addWidget(continue_button, 0, Qt.AlignmentFlag.AlignLeft)
-            elif index == 3:
-                note = QLabel(
-                    "The existing Full Match page validates the source recording and selected "
-                    "Home/Away graphics profile before exporting."
-                )
-                note.setObjectName("muted")
-                note.setWordWrap(True)
-                page_layout.addWidget(note)
-            page_layout.addStretch(1)
-            self.workflow_stage_stack.addWidget(page)
-            self.workflow_stage_pages.append((name, description))
-
-        nav_layout.addStretch(1)
-        panel_layout.addWidget(self.workflow_stage_stack, 1)
-        workflow_row = QHBoxLayout()
-        workflow_row.setContentsMargins(0, 0, 0, 0)
-        workflow_row.setSpacing(16)
-        workflow_row.addWidget(stage_nav)
-        workflow_row.addWidget(stage_panel, 1)
-        dashboard.addLayout(workflow_row, 1)
-        self.set_active_venue(
-            str(self.config_manager.section("workflow").get("venue", "home")),
-            save=False,
+        opponent_label = QLabel("Opponent Name")
+        opponent_label.setObjectName("cardTitle")
+        self.workflow_opponent_name = QLineEdit(
+            str(self.config_manager.section("workflow").get("opponent_name", ""))
         )
-        self._save_match_setup()
-        if hasattr(self.production_settings, "team_name_edit"):
-            self.production_settings.team_name_edit.editingFinished.connect(self._team_name_changed)
-        self.select_workflow_stage(0)
-        dashboard.addStretch(1)
+        self.workflow_opponent_name.setPlaceholderText("Enter the opposing team")
+        self.workflow_opponent_name.editingFinished.connect(self._save_match_setup)
+        setup_grid.addWidget(opponent_label, 1, 0)
+        setup_grid.addWidget(self.workflow_opponent_name, 1, 1)
+
+        match_label = QLabel("Match Name")
+        match_label.setObjectName("cardTitle")
+        self.workflow_match_name = QLineEdit()
+        self.workflow_match_name.setPlaceholderText(
+            "Generated from Your Team Name and Opponent Name"
+        )
+        self.workflow_match_name.setReadOnly(True)
+        setup_grid.addWidget(match_label, 2, 0)
+        setup_grid.addWidget(self.workflow_match_name, 2, 1)
+
+        destination_label = QLabel("Match Folder")
+        destination_label.setObjectName("cardTitle")
+        self.workflow_destination = QLineEdit()
+        self.workflow_destination.setPlaceholderText(
+            "Set a Default Match Folder in Settings → General"
+        )
+        self.workflow_destination.setReadOnly(True)
+        setup_grid.addWidget(destination_label, 3, 0)
+        setup_grid.addWidget(self.workflow_destination, 3, 1)
+
+        self.start_production_button = QPushButton("Start Production Process")
+        self.start_production_button.setObjectName("primaryButton")
+        self.start_production_button.setMinimumHeight(42)
+        self.start_production_button.setIcon(self._navigation_icon("workflow"))
+        self.start_production_button.clicked.connect(self.start_production_process)
+        setup_grid.addWidget(
+            self.start_production_button, 4, 1, 1, 1, Qt.AlignmentFlag.AlignLeft
+        )
+        setup_layout.addWidget(setup_card)
+        setup_layout.addStretch(1)
 
         for title, (milestone, detail) in MILESTONES.items():
             layout = self._scroll_page(title)
-            if title == "Camera Download":
-                # Camera Download is sized to fit the desktop workspace; the
-                # recordings table owns the only vertical scrollbar.
-                self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-                self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            elif title == "Highlight Generation":
-                # Eight planned clips fit the desktop workspace; additional
-                # clips scroll inside the planned-clips table.
-                self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-                self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            subtitle = {
-                "Camera Download": "Import match footage",
-                "Highlight Generation": "Create individual and combined highlights",
-                "Full Match Generation": "Render complete footage",
-                "Thumbnail Frame Picker": "Choose thumbnail frames",
-            }[title]
-            self._section_title(layout, subtitle, detail)
+            if title in {"Camera Download", "Highlight Generation", "Full Match Generation"}:
+                self.page_widgets[title].setVerticalScrollBarPolicy(
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+                )
+                self.page_widgets[title].setHorizontalScrollBarPolicy(
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+                )
+
             if title == "Camera Download" and self.camera_service is not None and self.task_manager is not None:
                 camera_page = CameraDownloadPage(
                     self.config_manager,
@@ -552,8 +505,7 @@ class SuiteWindow(QMainWindow):
                 camera_page.set_match_destination(
                     str(self.config_manager.section("workflow").get("match_destination", "") or "")
                 )
-                self.workflow_stage_layouts[1].insertWidget(0, camera_page)
-                self.workflow_camera_page = camera_page
+                layout.addWidget(camera_page, 1)
             elif (
                 title == "Highlight Generation"
                 and self.marker_service is not None
@@ -578,15 +530,12 @@ class SuiteWindow(QMainWindow):
                 highlight_page.set_active_venue(
                     str(self.config_manager.section("workflow").get("venue", "home"))
                 )
-                self.workflow_stage_layouts[2].insertWidget(0, highlight_page)
-                self.workflow_highlight_page = highlight_page
+                layout.addWidget(highlight_page, 1)
             elif (
                 title == "Full Match Generation"
                 and self.full_match_service is not None
                 and self.task_manager is not None
             ):
-                self.page_widgets[title].setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-                self.page_widgets[title].setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
                 full_match_page = FullMatchGenerationPage(
                     self.config_manager,
                     self.full_match_service,
@@ -599,6 +548,7 @@ class SuiteWindow(QMainWindow):
                     save=False,
                 )
                 full_match_page.venue_changed.connect(self.set_active_venue)
+                full_match_page.export_completed.connect(self._on_full_match_completed)
                 if self.highlight_page is not None:
                     self.highlight_page.match_name_changed.connect(
                         full_match_page.set_shared_match_name
@@ -606,8 +556,7 @@ class SuiteWindow(QMainWindow):
                     full_match_page.match_name_changed.connect(
                         self.highlight_page.set_shared_match_name
                     )
-                self.workflow_stage_layouts[3].insertWidget(0, full_match_page)
-                self.workflow_full_match_page = full_match_page
+                layout.addWidget(full_match_page, 1)
             elif title == "Thumbnail Frame Picker" and self.thumbnail_service is not None and self.task_manager is not None:
                 thumbnail_page = ThumbnailFramePickerPage(
                     self.thumbnail_service,
@@ -616,13 +565,19 @@ class SuiteWindow(QMainWindow):
                     logger=self.logging_manager.get_logger("thumbnail"),
                 )
                 self.thumbnail_page = thumbnail_page
-                layout.addWidget(thumbnail_page)
+                layout.addWidget(thumbnail_page, 1)
             else:
                 message = (
                     "This page is present in the V5 navigation, but its production controls will be added "
                     f"and tested in {milestone}. No legacy application is launched from this page."
                 )
-                self._add_feature_card(layout, title, message, next(item[2] for item in PAGES if item[0] == title), milestone)
+                self._add_feature_card(
+                    layout,
+                    title,
+                    message,
+                    next(item[2] for item in PAGES if item[0] == title),
+                    milestone,
+                )
             layout.addStretch(1)
 
         settings_page = QWidget()
@@ -649,7 +604,11 @@ class SuiteWindow(QMainWindow):
             self.production_settings.settings_saved.connect(
                 self.full_match_page.invalidate_preflight
             )
-        theme_card = Card("Application Colour", "Choose the interface theme. This preference is stored in the suite configuration.", "theme")
+        theme_card = Card(
+            "Application Colour",
+            "Choose the interface theme. This preference is stored in the suite configuration.",
+            "theme",
+        )
         combo = QComboBox()
         combo.setObjectName("themeCombo")
         combo.setView(QListView(combo))
@@ -663,6 +622,12 @@ class SuiteWindow(QMainWindow):
         self.stack.addWidget(settings_page)
         self.page_widgets["Settings"] = settings_page
         self.page_surfaces["Settings"] = (settings_page, settings_page, settings_page)
+
+        self.set_active_venue(
+            str(self.config_manager.section("workflow").get("venue", "home")),
+            save=False,
+        )
+        self._save_match_setup()
 
         logs = self._scroll_page("Logs")
         self._section_title(logs, "Application logs", "Local diagnostics for this V5 application.")
@@ -683,7 +648,11 @@ class SuiteWindow(QMainWindow):
         logs.addStretch(1)
 
         about = self._scroll_page("About")
-        self._section_title(about, APP_NAME, "A native Qt match-production application for XbotGo Falcon workflows.")
+        self._section_title(
+            about,
+            APP_NAME,
+            "A native Qt match-production application for XbotGo Falcon workflows.",
+        )
         about.addWidget(Card(
             "Application version",
             f"V{__version__} · Camera Download, Highlight Generation, Full Match and Thumbnail Frame Picker.",
@@ -697,11 +666,64 @@ class SuiteWindow(QMainWindow):
         about.addWidget(Card(
             "Stable production fallback",
             "V5.0.0 is the stable production baseline on main while V5.1.4 workflow development continues.",
-            "shield-check" if "shield-check" in LUCIDE_ICONS else "info",
+            "info",
         ))
         about.addStretch(1)
 
-    def _read_log_tail(self) -> str:
+    def start_production_process(self) -> None:
+        """Validate Match Setup, create its destination and start Falcon discovery."""
+        self.production_settings.flush_pending_save()
+        self._save_match_setup()
+        team_name = str(self.config_manager.get("team_name", "") or "").strip()
+        opponent = self.workflow_opponent_name.text().strip()
+        match_name = self.workflow_match_name.text().strip()
+        destination_text = self.workflow_destination.text().strip()
+
+        if not team_name:
+            show_themed_message(
+                self,
+                "Team name required",
+                "Enter Your Team Name in Settings → General before starting production.",
+                kind="warning",
+            )
+            return
+        if not opponent or not match_name:
+            show_themed_message(
+                self,
+                "Opponent name required",
+                "Enter the opponent name to generate the match name.",
+                kind="warning",
+            )
+            self.workflow_opponent_name.setFocus()
+            return
+        if not destination_text:
+            show_themed_message(
+                self,
+                "Default Match Folder required",
+                "Choose a Default Match Folder in Settings → General before starting production.",
+                kind="warning",
+            )
+            return
+
+        destination = Path(destination_text).expanduser()
+        try:
+            destination.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            show_themed_message(
+                self,
+                "Could not create Match Folder",
+                f"The match folder could not be created:\n{destination}\n\n{exc}",
+                kind="error",
+            )
+            return
+
+        if self.camera_page is not None:
+            self.camera_page.set_match_destination(str(destination))
+        self.navigate("Camera Download")
+        if self.camera_page is not None:
+            self.camera_page.search_recordings()
+
+        def _read_log_tail(self) -> str:
         try:
             lines = self.logging_manager.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
@@ -812,31 +834,93 @@ class SuiteWindow(QMainWindow):
             QTimer.singleShot(0, self.highlight_page.create_combined_highlights)
 
     def _on_workflow_combined_completed(self, output_path: str) -> None:
-        self.select_workflow_stage(3)
-        if self._workflow_preferences().get("full_match", "manual") == "automatic" and self.full_match_page is not None:
-            QTimer.singleShot(0, self.full_match_page.generate_full_match)
+        automatic_full_match = self._workflow_preferences().get("full_match", "manual") == "automatic"
+
+        def continue_to_full_match() -> None:
+            self.navigate("Full Match Generation")
+            if automatic_full_match and self.full_match_page is not None:
+                QTimer.singleShot(0, self.full_match_page.generate_full_match)
+
+        thumbnail = Path(output_path).with_suffix(".jpg")
+        message = (
+            "Combined Highlights has been generated successfully.\n\n"
+            f"Video: {output_path}\n"
+            f"Thumbnail: {thumbnail}"
+        )
+        self._show_stage_completion(
+            "Combined Highlights Complete",
+            message,
+            previous_label="Back to Camera Download",
+            next_label="Generate Full Match" if automatic_full_match else "Continue to Full Match",
+            previous_action=lambda: self.navigate("Camera Download"),
+            next_action=continue_to_full_match,
+        )
 
     def _on_recording_downloaded(self, source_path: str) -> None:
         if self.highlight_page is not None:
             self.highlight_page.set_source_video(source_path)
         if self.full_match_page is not None:
             self.full_match_page.set_source_video(source_path)
-        self.select_workflow_stage(2)
-        self.navigate("Match Workflow")
         if self.highlight_page is not None:
             self.highlight_page.status_label.setText(
                 "Camera download complete. Load and validate the marker data to prepare highlights."
             )
+        self._show_stage_completion(
+            "Camera Download Complete",
+            f"The Falcon recording and required sidecar files are ready.\n\nSaved recording:\n{source_path}",
+            previous_label="Back to Match Setup",
+            next_label="Continue to Highlight Generation",
+            previous_action=lambda: self.navigate("Match Setup"),
+            next_action=lambda: self.navigate("Highlight Generation"),
+        )
 
-    def select_workflow_stage(self, index: int) -> None:
-        if not 0 <= index < len(self.workflow_stage_pages):
-            return
-        name, description = self.workflow_stage_pages[index]
-        self.workflow_stage_stack.setCurrentIndex(index)
-        self.workflow_stage_title.setText(name)
-        self.workflow_stage_description.setText(description)
-        for stage_index, button in self.workflow_stage_buttons.items():
-            button.setChecked(stage_index == index)
+    def _show_stage_completion(
+        self,
+        title: str,
+        message: str,
+        *,
+        previous_label: str,
+        next_label: str,
+        previous_action,
+        next_action,
+    ) -> None:
+        preferences = self._workflow_preferences()
+        auto_advance = preferences.get("auto_advance", "off") == "on"
+        try:
+            delay = int(preferences.get("auto_advance_delay_seconds", "10"))
+        except (TypeError, ValueError):
+            delay = 10
+        if delay not in (5, 10):
+            delay = 10
+        dialog = StageCompletionDialog(
+            self,
+            title,
+            message,
+            previous_label,
+            next_label,
+            auto_advance=auto_advance,
+            delay_seconds=delay,
+        )
+        result = dialog.exec()
+        if result == StageCompletionDialog.PREVIOUS:
+            previous_action()
+        elif result == StageCompletionDialog.NEXT:
+            next_action()
+
+    def _on_full_match_completed(self, output_path: str) -> None:
+        thumbnail = Path(output_path).with_suffix(".jpg")
+        self._show_stage_completion(
+            "Full Match Complete",
+            (
+                "The Full Match video and thumbnail have been generated and verified.\n\n"
+                f"Video: {output_path}\n"
+                f"Thumbnail: {thumbnail}"
+            ),
+            previous_label="Back to Highlight Generation",
+            next_label="Finish and Return to Match Setup",
+            previous_action=lambda: self.navigate("Highlight Generation"),
+            next_action=lambda: self.navigate("Match Setup"),
+        )
 
     def set_active_venue(self, venue: str, *, save: bool = True) -> None:
         selected = str(venue).strip().casefold()
@@ -866,28 +950,21 @@ class SuiteWindow(QMainWindow):
             self.full_match_page.set_active_venue(selected, save=False)
 
     def navigate(self, title: str) -> None:
+        if title == "Match Workflow":
+            title = "Match Setup"
         if title != "Settings" and self.production_settings is not None:
             self.production_settings.flush_pending_save()
-        workflow_routes = {"Camera Download": 1, "Highlight Generation": 2, "Full Match Generation": 3}
-        if title in workflow_routes:
-            self.select_workflow_stage(workflow_routes[title])
-            title_for_stack = "Match Workflow"
-        else:
-            title_for_stack = title
-        page = self.page_widgets[title_for_stack]
-        self.stack.setCurrentWidget(page)
+        if title not in self.page_widgets:
+            raise KeyError(f"Unknown application page: {title}")
+        self.stack.setCurrentWidget(self.page_widgets[title])
         if title == "Logs":
             self.refresh_logs()
             self.log_refresh_timer.start()
         else:
             self.log_refresh_timer.stop()
-        if title_for_stack == "Match Workflow" and title != "Match Workflow":
-            self.header_title.setText("Match Workflow")
-            self.header_subtitle.setText("Continue the match through the guided production stages.")
-        else:
-            description = next(item[1] for item in PAGES if item[0] == title)
-            self.header_title.setText(title)
-            self.header_subtitle.setText(description)
+        description = next(item[1] for item in PAGES if item[0] == title)
+        self.header_title.setText(title)
+        self.header_subtitle.setText(description)
         for name, button in self.nav_buttons.items():
             button.setChecked(name == title)
         self.status_label.setText(f"{title} selected")
