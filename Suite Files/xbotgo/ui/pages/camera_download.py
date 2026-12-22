@@ -656,9 +656,14 @@ class CameraDownloadPage(QWidget):
             # Only hand a recording to Match Workflow after its MP4 and every
             # required sidecar are present. A partially successful batch must
             # not bypass the validation stage.
+            batch_names = {
+                item.filename for item in result.items
+                if getattr(item, "status", "") != "failed"
+            }
             fully_downloaded = [
                 recording for recording in self._recordings
-                if recording.is_downloaded
+                if recording.filename in batch_names
+                and recording.is_downloaded
                 and recording.local_path is not None
                 and recording.local_path.is_file()
             ]
