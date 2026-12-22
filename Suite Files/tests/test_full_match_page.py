@@ -38,8 +38,10 @@ class FullMatchGenerationPageTests(unittest.TestCase):
                 self.assertIn("Full Match Generation", window.page_widgets)
                 window.navigate("Full Match Generation")
                 self.app.processEvents()
-                self.assertEqual(window.header_title.text(), "Full Match Generation")
-                self.assertIs(window.stack.currentWidget(), window.page_widgets["Full Match Generation"])
+                self.assertEqual(window.header_title.text(), "Match Workflow")
+                self.assertIs(window.stack.currentWidget(), window.page_widgets["Match Workflow"])
+                self.assertEqual(window.workflow_stage_stack.currentIndex(), 5)
+                self.assertIsNotNone(window.workflow_stage_stack.widget(5).findChild(FullMatchGenerationPage))
             finally:
                 window.close()
                 tasks.cancel_all()

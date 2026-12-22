@@ -6,10 +6,16 @@
 - Move the five Match Workflow preferences into a dedicated Settings tab.
 - Return to Match Workflow → Highlight Preparation after a workflow download is acknowledged, and populate both production pages with the downloaded MP4.
 - Correct the Download and Validate action label and update the Qt regression tests for the four Settings tabs and generated match folder.
-- Preserve the existing standalone production pages and Full Match validation/export service.
+- Embed Camera Download, Highlight Generation and Full Match inside their matching workflow stages. Sidebar shortcuts now route to the corresponding embedded stage rather than opening disconnected pages.
+- Separate camera recording selection from downloading: stage 02 searches/selects, stage 03 downloads, and a successful download returns to stage 04 with the MP4 populated in Highlights and Full Match.
+- Implement metadata-based latest-recording selection from the Falcon recording list.
+- Connect direct-vs-review highlight creation, list-vs-individual review presentation, automatic-vs-ask Combined Highlights and automatic-vs-manual Full Match preferences to workflow behaviour.
+- Add stage-specific Continue actions and automatically move to Full Match after Combined Highlights when configured.
+- Keep the existing production services and export engines as the single implementation; the sidebar remains a shortcut into the same stage UI.
+- Correct the Qt regression tests for the embedded navigation and three-column output preview.
 - Update application version metadata, launcher, README and workflow documentation together.
 
-Validation: implementation and Windows CI are in progress. Hands-on camera, marker and export testing remains required.
+Validation: Windows CI is in progress. Hands-on camera, marker, Combined Highlights and Full Match export testing remains required.
 
 ## V5.1.1 — Guided workflow integration and match-day refinements (in development)
 

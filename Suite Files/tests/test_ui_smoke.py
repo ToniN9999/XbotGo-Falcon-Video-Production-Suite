@@ -37,7 +37,9 @@ class QtShellSmokeTests(unittest.TestCase):
                 self.assertIn("Camera Download", window.page_widgets)
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 window.navigate("Camera Download")
-                self.assertEqual(window.header_title.text(), "Camera Download")
+                self.assertEqual(window.header_title.text(), "Match Workflow")
+                self.assertEqual(window.workflow_stage_stack.currentIndex(), 1)
+                self.assertIs(window.stack.currentWidget(), window.page_widgets["Match Workflow"])
             finally:
                 window.close()
                 logging_manager.close()

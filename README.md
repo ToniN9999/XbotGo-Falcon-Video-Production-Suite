@@ -35,7 +35,7 @@ For a new Windows installation, follow the [Windows installation guide](Suite%20
 - **Thumbnail Frame Picker:** select a frame from an MP4 and save a full-resolution JPG beside the source.
 - **Settings and Logs:** configure production preferences and inspect application/background-task diagnostics.
 
-The standalone production pages remain independently usable. V5.1.2 development refines the guided Match Workflow, centralises match setup and connects downloaded recordings to the production pages; it does not replace the standalone tools or duplicate their processing engines.
+The guided Match Workflow embeds the existing Camera Download, Highlight Generation and Full Match interfaces in their matching stages. Sidebar shortcuts take users directly to those same stages. The workflow reuses the existing production services and export engines rather than duplicating them.
 
 ## V5.1.2 Match Workflow
 
@@ -47,7 +47,7 @@ The agreed design baseline is a guided, staged workflow with a vertical stage li
 - Combined Highlights: ask before creating, or create automatically.
 - Full Match: create automatically after the Highlights stage, or leave it as a separate manual action.
 
-Combined Highlights remains a user-controlled action. Exact controls and stage details will be refined after hands-on testing. These are development plans, not features claimed to be available in V5.0.0.
+The five preferences now control camera selection, direct-vs-review clip creation, individual-vs-list review, automatic-vs-ask Combined Highlights, and automatic-vs-manual Full Match. The workflow remains under development until Windows CI and hands-on end-to-end testing pass.
 
 ## Documentation
 
