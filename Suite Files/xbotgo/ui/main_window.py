@@ -244,13 +244,16 @@ class SuiteWindow(QMainWindow):
         )
         heading = QLabel(heading_text)
         heading.setObjectName("sectionTitle")
-        row.addWidget(heading, 1)
-        layout.addLayout(row)
+        row.addWidget(heading, 0, Qt.AlignmentFlag.AlignVCenter)
         if subtitle:
             detail = QLabel(subtitle)
             detail.setObjectName("muted")
             detail.setWordWrap(True)
-            layout.addWidget(detail)
+            detail.setMaximumWidth(760)
+            row.addWidget(detail, 1, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            row.addStretch(1)
+        layout.addLayout(row)
 
     def _build_shell(self) -> None:
         root = QWidget()
