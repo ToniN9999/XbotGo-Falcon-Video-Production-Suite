@@ -43,12 +43,10 @@ WORKFLOW_CHOICES = {
 }
 
 STAGES = [
-    ("setup", "Match setup", "Enter the match name and select the Home or Away profile."),
-    ("camera", "Camera recording", "Connect to the Falcon and select a recording stored on the camera."),
-    ("download", "Download & validate", "Download the MP4 and its sidecar data, then validate the recording and marker data."),
-    ("highlights", "Highlight preparation", "Prepare clips from markers, using the configured review mode if enabled."),
-    ("combined", "Combined Highlights", "Create the combined highlight video when requested."),
-    ("full", "Full Match", "Create the full match manually or automatically according to your settings."),
+    ("setup", "Match Setup", "Enter the match details and select the Home or Away profile."),
+    ("camera", "Camera Download", "Find, download and validate the Falcon recording and its sidecar data."),
+    ("highlights", "Highlight Generation", "Load markers, generate individual clips and create Combined Highlights."),
+    ("full", "Full Match", "Create the complete match using the selected Home/Away graphics profile."),
 ]
 
 

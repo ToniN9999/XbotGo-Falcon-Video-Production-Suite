@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtWidgets import QApplication, QHBoxLayout
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QVBoxLayout
 
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
@@ -42,12 +42,13 @@ class QtShellSmokeTests(unittest.TestCase):
                 window.navigate("Camera Download")
                 self.assertEqual(window.header_title.text(), "Match Workflow")
                 self.assertEqual(window.workflow_stage_stack.currentIndex(), 1)
+                self.assertEqual(len(window.workflow_stage_pages), 4)
                 self.assertIs(window.stack.currentWidget(), window.page_widgets["Match Workflow"])
             finally:
                 window.close()
                 logging_manager.close()
 
-    def test_match_workflow_exposes_six_guided_stages(self) -> None:
+    def test_match_workflow_exposes_four_consolidated_stages_in_left_rail(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             window, _config, logging_manager = self._create_window(root)
@@ -57,11 +58,15 @@ class QtShellSmokeTests(unittest.TestCase):
                 self.assertEqual(
                     stage_labels,
                     [
-                        "Match Setup", "Camera Recording", "Download & Validate",
-                        "Highlight Preparation", "Combined Highlights", "Full Match",
+                        "Match Setup", "Camera Download",
+                        "Highlight Generation", "Full Match",
                     ],
                 )
-                self.assertIsInstance(window.workflow_stage_nav.layout(), QHBoxLayout)
+                self.assertIsInstance(window.workflow_stage_nav.layout(), QVBoxLayout)
+                self.assertEqual(len(window.workflow_stage_buttons), 4)
+                self.assertEqual(window.workflow_stage_buttons[1].text(), "02  Camera Download")
+                self.assertEqual(window.workflow_stage_buttons[2].text(), "03  Highlight Generation")
+                self.assertEqual(window.workflow_stage_buttons[3].text(), "04  Full Match")
             finally:
                 window.close()
                 logging_manager.close()

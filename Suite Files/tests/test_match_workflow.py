@@ -51,7 +51,7 @@ class MatchWorkflowUiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_stage_navigation_contains_all_agreed_stages(self):
+    def test_stage_navigation_contains_four_consolidated_stages(self):
         page = MatchWorkflowPage()
         self.assertEqual(len(page.stage_buttons), len(STAGES))
         for key, _title, _description in STAGES:
