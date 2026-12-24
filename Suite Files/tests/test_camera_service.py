@@ -98,7 +98,6 @@ class CameraServiceTests(unittest.TestCase):
                 destination=Path(temporary) / "Raw Files",
                 days_back=14,
                 preferred_ip="192.168.1.238",
-                rescan=True,
                 cancel=CancellationToken(),
                 report=report,
             )
@@ -115,7 +114,7 @@ class CameraServiceTests(unittest.TestCase):
             self.assertEqual(engine.config_path, str(service.config_path))
             self.assertEqual(engine.searched_ip, "192.168.1.238")
 
-    def test_historical_scan_is_cached_until_rescan_is_requested(self):
+    def test_each_search_refreshes_recording_metadata_for_the_requested_date_range(self):
         with tempfile.TemporaryDirectory() as temporary:
             service, engine = self._service(temporary)
             destination = Path(temporary) / "Raw Files"
@@ -124,19 +123,9 @@ class CameraServiceTests(unittest.TestCase):
                 service.search_recordings(
                     destination=destination,
                     days_back=2,
-                    rescan=False,
                     cancel=CancellationToken(),
                     report=FakeReport(),
                 )
-            self.assertEqual(engine.scan_day_calls, 1)
-
-            service.search_recordings(
-                destination=destination,
-                days_back=2,
-                rescan=True,
-                cancel=CancellationToken(),
-                report=FakeReport(),
-            )
             self.assertEqual(engine.scan_day_calls, 2)
 
     def test_download_transfers_video_and_all_sidecar_files(self):

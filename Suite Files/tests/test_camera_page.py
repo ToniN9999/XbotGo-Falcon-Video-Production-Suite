@@ -381,6 +381,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertEqual(len(window.nav_buttons), 8)
                 self.assertTrue(page.search_button.isEnabled())
                 self.assertFalse(page.stop_button.isEnabled())
+                self.assertFalse(hasattr(page, "rescan_check"))
                 self.assertIn("Camera Download", window.page_widgets)
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 self.assertEqual(page.resume_button.text(), "Resume Selected")

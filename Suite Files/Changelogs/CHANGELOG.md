@@ -10,7 +10,11 @@
 - Keep the Planned Highlight Clips table within its existing width: show ten clip rows plus a two-line header, wrap long headings, use compact optimised column widths and disable horizontal scrolling so the Video Preview does not lose width.
 - Add Mini Player Window settings under Settings → Highlights: Windowed 720×420, 960×540 and 1280×720; Full Screen on the primary display; and Full Screen on a second monitor. Detect display availability at runtime and disable the second-monitor option when no additional display is connected. Fall back to a windowed player if the second display is unavailable when opening the mini player.
 - Change the Full Match completion dialog's previous action to **Back to Full Match**, returning to Full Match Generation rather than Highlight Generation.
-- Add regression tests for auto marker loading after download, clip preview/acceptance gating, display-mode settings and the Full Match completion action.
+- Remove the obsolete **Rescan all recordings** control and its session-only metadata cache. Each Search recordings action now refreshes the requested date range; Days to search remains the look-back control.
+- Play a system alert when a successful stage-completion dialog or a warning/error message appears.
+- Correct Highlight Generation sizing: keep the table/card allocation unchanged, let the Clip column use the available table width, centre all non-filename columns, and widen Marker No. to display two IDs such as **12, 32**.
+- Wrap the clip-review summary and put the Output path on a separate line, preventing its long path from forcing the page wider than the window or pushing the Destination card off-screen.
+- Add regression tests for automatic marker loading after download, clip preview/acceptance gating, display-mode settings, table sizing/alignment, fresh camera searches, alert sounds and the Full Match completion action.
 - Increment application version, launcher, VERSION.txt, README, changelog and user/developer docs together.
 
 Validation: Windows CI run [#720](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51579697820) passed all 164 unit and Qt smoke tests. Hands-on Falcon and export acceptance testing remains required.

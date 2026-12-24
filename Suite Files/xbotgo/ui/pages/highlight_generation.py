@@ -457,7 +457,7 @@ class HighlightGenerationPage(QWidget):
             "Choose the Falcon MP4. Marker and track files are checked when you load markers."
         )
         source_description.setObjectName("muted")
-        source_description.setWordWrap(False)
+        source_description.setWordWrap(True)
         source_layout.addWidget(source_description)
 
         source_row = QHBoxLayout()
@@ -535,6 +535,11 @@ class HighlightGenerationPage(QWidget):
             self.destination_values[key] = value
         destination_layout.addLayout(destination_grid)
 
+        # Keep paired cards shrinkable so Destination remains visible at
+        # narrower application window sizes.
+        for card in (source_card, destination_card):
+            card.setMinimumWidth(0)
+            card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.source_card = source_card
         self.destination_card = destination_card
         source_destination_row = QHBoxLayout()
@@ -632,12 +637,12 @@ class HighlightGenerationPage(QWidget):
         # retains its space. Compact fixed columns leave the filename column
         # to absorb the remaining width.
         header.setMinimumSectionSize(48)
-        header.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+        header.setDefaultAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         header.setTextElideMode(Qt.TextElideMode.ElideNone)
         for column in (0, 2, 3, 4, 5, 6):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.plan_table.setColumnWidth(0, 68)
+        self.plan_table.setColumnWidth(0, 84)  # Fits two marker IDs, e.g. "12, 32".
         self.plan_table.setColumnWidth(2, 66)
         self.plan_table.setColumnWidth(3, 66)
         self.plan_table.setColumnWidth(4, 82)
@@ -701,6 +706,7 @@ class HighlightGenerationPage(QWidget):
         plan_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.plan_summary = QLabel("Load markers and preview the planned clips.")
         self.plan_summary.setObjectName("muted")
+        self.plan_summary.setWordWrap(True)
         plan_layout.addWidget(self.plan_summary)
 
         preview_card = QFrame()
@@ -1334,8 +1340,11 @@ class HighlightGenerationPage(QWidget):
             )
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                if column in (0, 2, 3, 4, 5, 6):
-                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                if column == 1:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+                    item.setToolTip(value)
+                else:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
                 self.plan_table.setItem(row, column, item)
             self._update_review_row(row)
         if plan.jobs:
@@ -1362,7 +1371,7 @@ class HighlightGenerationPage(QWidget):
         else:
             text = "Pending"
         item = QTableWidgetItem(text)
-        item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+        item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         self.plan_table.setItem(row, 6, item)
 
     def _update_review_summary(self) -> None:
@@ -1374,7 +1383,7 @@ class HighlightGenerationPage(QWidget):
         self.plan_summary.setText(
             f"{len(self._plan.jobs)} planned clip(s) from {self._plan.source_marker_count} marker(s); "
             f"{self._plan.merged_marker_count} marker(s) merged. "
-            f"{accepted} of {total} accepted. Preview each clip before accepting it. "
+            f"{accepted} of {total} accepted. Preview each clip before accepting it.\n"
             f"Output: {self._plan.output_directory}"
         )
 

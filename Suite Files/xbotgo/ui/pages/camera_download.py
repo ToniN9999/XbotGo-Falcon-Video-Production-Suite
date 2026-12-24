@@ -10,7 +10,6 @@ from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QCheckBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -96,7 +95,6 @@ class CameraDownloadPage(QWidget):
         self.destination_edit.editingFinished.connect(lambda: self._save_settings())
         self.days_spin.valueChanged.connect(lambda _value: self._save_settings())
         self.ip_edit.editingFinished.connect(lambda: self._save_settings())
-        self.rescan_check.toggled.connect(lambda _checked: self._save_settings())
         self.recording_table.itemSelectionChanged.connect(self._update_action_states)
 
     def _build_ui(self) -> None:
@@ -146,9 +144,6 @@ class CameraDownloadPage(QWidget):
         self.ip_edit.setPlaceholderText("Blank = find automatically")
         self.ip_edit.setMaximumWidth(210)
         options_row.addWidget(self.ip_edit)
-        self.rescan_check = QCheckBox("Rescan all recordings")
-        options_row.addSpacing(12)
-        options_row.addWidget(self.rescan_check)
         options_row.addStretch(1)
         self.settings_status_label = QLabel("Settings loaded")
         self.settings_status_label.setObjectName("muted")
@@ -331,7 +326,6 @@ class CameraDownloadPage(QWidget):
         self.destination_edit.setText(str(match_destination or settings.get("dest") or root_destination or ""))
         self.days_spin.setValue(max(1, min(730, int(settings.get("days", 7) or 7))))
         self.ip_edit.setText(str(settings.get("ip", "") or ""))
-        self.rescan_check.setChecked(bool(settings.get("rescan", False)))
         self.settings_status_label.setText("Settings loaded")
         self.settings_status_label.setToolTip(f"Configuration file: {self.config_manager.path}")
         self._update_action_states()
@@ -352,7 +346,6 @@ class CameraDownloadPage(QWidget):
             "dest": str(Path(destination).expanduser()) if destination else "",
             "days": self.days_spin.value(),
             "ip": self.ip_edit.text().strip(),
-            "rescan": self.rescan_check.isChecked(),
         }
         try:
             self.config_manager.update_section("download_gui", values)
@@ -404,7 +397,6 @@ class CameraDownloadPage(QWidget):
                 destination=self._raw_files_destination(),
                 days_back=self.days_spin.value(),
                 preferred_ip=self.ip_edit.text().strip(),
-                rescan=self.rescan_check.isChecked(),
                 cancel=cancel,
                 report=report,
             ),
@@ -646,7 +638,7 @@ class CameraDownloadPage(QWidget):
                 self.discovery_status.setText(f"Falcon connected at {self._camera.ip_address}")
                 self.status_label.setText(
                     f"FALCON CONNECTED — no recordings found in the last {self.days_spin.value()} day(s). "
-                    "Increase Days to search or enable Rescan all recordings."
+                    "Increase Days to search, then search again."
                 )
                 self.status_label.setStyleSheet("font-weight: 700;")
                 self.recordings_loaded.emit()
@@ -656,7 +648,7 @@ class CameraDownloadPage(QWidget):
                     (
                         f"The Falcon was verified at {self._camera.ip_address}, but it returned no recordings "
                         f"from the last {self.days_spin.value()} day(s).\n\n"
-                        "Increase Days to search or enable Rescan all recordings, then search again."
+                        "Increase Days to search, then search again."
                     ),
                     kind="warning",
                 )

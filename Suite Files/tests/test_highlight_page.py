@@ -26,6 +26,8 @@ from xbotgo.services.marker_service import MarkerService
 from xbotgo.ui.main_window import SuiteWindow
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.ui.pages.highlight_generation import HighlightGenerationPage, MarkerEditorDialog
+from xbotgo.ui.dialogs import ThemedMessageDialog
+from match_workflow import StageCompletionDialog
 from xbotgo.ui.pages.production_settings import ProductionSettingsWidget
 from test_camera_service import FakeFalconEngine
 from xbotgo.workers.task_manager import TaskManager
@@ -107,6 +109,12 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.generate_button.height(), camera_button_height)
                 self.assertEqual(page.combined_button.height(), camera_button_height)
                 self.assertEqual(page.plan_table.height(), 352)
+                self.assertEqual(page.plan_table.columnWidth(0), 84)
+                self.assertTrue(page.plan_summary.wordWrap())
+                self.assertEqual(
+                    page.plan_table.horizontalHeader().sectionResizeMode(1),
+                    page.plan_table.horizontalHeader().ResizeMode.Stretch,
+                )
                 self.assertEqual(page.plan_empty_state.height(), page.plan_table.height())
                 self.assertEqual(page.plan_table.horizontalHeader().height(), 48)
                 self.assertIn("\n", page.plan_table.horizontalHeaderItem(0).text())
@@ -418,7 +426,7 @@ class ClipAcceptanceUiTests(unittest.TestCase):
                             start_seconds=5.0,
                             end_seconds=18.0,
                             output_path=root / "Highlights Clips" / "match_highlight_001.mp4",
-                            marker_ids=("1",),
+                            marker_ids=("12", "32"),
                         ),
                         ClipJob(
                             start_seconds=25.0,
@@ -433,6 +441,15 @@ class ClipAcceptanceUiTests(unittest.TestCase):
                 page.all_clips_accepted.connect(lambda: completed.append(True))
 
                 self.assertEqual(page.plan_table.columnCount(), 7)
+                self.assertEqual(page.plan_table.item(0, 0).text(), "12, 32")
+                self.assertEqual(
+                    page.plan_table.item(0, 0).textAlignment(),
+                    int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter),
+                )
+                self.assertEqual(
+                    page.plan_table.item(0, 1).textAlignment(),
+                    int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                )
                 self.assertEqual(page.plan_table.item(0, 6).text(), "Pending")
                 self.assertEqual(page.play_button.text(), "Play Clip 1")
                 self.assertFalse(page.accept_button.isEnabled())
@@ -622,3 +639,25 @@ class MarkerEditorRestoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DialogAlertSoundTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_success_warning_and_error_message_dialogs_play_system_alert(self):
+        with patch("xbotgo.ui.dialogs.QApplication.beep") as beep:
+            for kind in ("success", "warning", "error"):
+                dialog = ThemedMessageDialog(None, "Alert test", "Test message", kind=kind)
+                dialog.close()
+        self.assertEqual(beep.call_count, 3)
+
+    def test_stage_completion_dialog_plays_system_alert(self):
+        with patch("match_workflow.play_dialog_alert") as alert:
+            dialog = StageCompletionDialog(
+                None, "Stage Complete", "The operation completed.",
+                "Previous", "Continue",
+            )
+            dialog.close()
+        alert.assert_called_once_with("success")

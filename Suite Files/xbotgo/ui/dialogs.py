@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QByteArray
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -131,6 +132,14 @@ def apply_dialog_theme(dialog: QWidget, parent: QWidget | None = None) -> dict[s
     dialog.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
     return colors
 
+def play_dialog_alert(kind: str = "success") -> None:
+    """Play the system alert for completion and attention-required dialogs."""
+    if str(kind).casefold() not in {"success", "warning", "error"}:
+        return
+    if QApplication.instance() is not None:
+        QApplication.beep()
+
+
 
 def _icon_pixmap(name: str, color: str, size: int = 30) -> QPixmap:
     svg = icon_svg(name, color=color)
@@ -158,6 +167,7 @@ class ThemedMessageDialog(QDialog):
         wide: bool = False,
     ) -> None:
         super().__init__(parent)
+        play_dialog_alert(kind)
         self.setWindowTitle(title)
         self.setModal(True)
         colors = apply_dialog_theme(self, parent)

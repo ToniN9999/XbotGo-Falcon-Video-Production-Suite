@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QPushButton,
     QVBoxLayout, QWidget,
 )
-from xbotgo.ui.dialogs import apply_dialog_theme
+from xbotgo.ui.dialogs import apply_dialog_theme, play_dialog_alert
 
 WORKFLOW_DEFAULTS = {
     "camera_selection": "choose",
@@ -92,6 +92,7 @@ class StageCompletionDialog(QDialog):
         delay_seconds: int = 10,
     ):
         super().__init__(parent)
+        play_dialog_alert("success")
         self.setWindowTitle(title)
         self.setModal(True)
         self._auto_advance = bool(auto_advance)

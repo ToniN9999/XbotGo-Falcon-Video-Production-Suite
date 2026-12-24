@@ -27,8 +27,8 @@ The main application sidebar is the only navigation system. Use it to open each 
 
 1. Open Camera Download.
 2. Choose the destination folder for the match recording files. The usual layout is a match folder containing a Raw Files subfolder.
-3. Set Days to search. Use Preferred Falcon IP only if you know the camera's current address; leave it blank for automatic discovery.
-4. Select Search recordings. The application discovers and validates the Falcon, then lists available recordings. If no verified Falcon is found, the page displays a bold warning and a message with power/network checks. If the Falcon is found but no recordings are returned, the message explains how to increase Days to search or enable Rescan all recordings. After a verified download, the completion dialog counts down for 10 seconds and then opens Highlight Generation and automatically loads the recording's marker/track files and planned clip list.
+3. Set Days to search. Each search refreshes Falcon recording metadata across the requested date range. Use Preferred Falcon IP only if you know the camera's current address; leave it blank for automatic discovery.
+4. Select Search recordings. The application discovers and validates the Falcon, then lists available recordings. If no verified Falcon is found, the page displays a bold warning and a message with power/network checks. If the Falcon is found but no recordings are returned, the message explains how to increase Days to search. After a verified download, the completion dialog counts down for 10 seconds and then opens Highlight Generation and automatically loads the recording's marker/track files and planned clip list.
 5. Review the recording table. It shows date, time, recording name, size, duration, match and download status where the camera provides those details.
 6. Select one or more recordings and choose Download selected, or choose Download missing to download recordings not already present at the destination.
 7. Use Resume selected when a previous transfer is resumable. Use Stop to cancel an active search or transfer.
