@@ -28,6 +28,11 @@ class TaskManagerTests(unittest.TestCase):
         QTimer.singleShot(5000, loop.quit)
         loop.exec()
         manager.task_changed.disconnect(on_change)
+        # The terminal snapshot can be delivered just before QRunnable.run()
+        # returns. Wait for the pool worker as well so its signal object is not
+        # torn down while the test module advances to the next Qt test.
+        self.assertTrue(manager.wait_for_done(3000), "Task worker did not exit after its terminal signal.")
+        self.app.processEvents()
 
     def test_task_reports_progress_and_returns_result(self) -> None:
         manager = TaskManager()
