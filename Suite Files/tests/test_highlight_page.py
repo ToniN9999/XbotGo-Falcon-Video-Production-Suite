@@ -545,11 +545,13 @@ class CombinedPreflightUiTests(unittest.TestCase):
             try:
                 page._active_task_id = "preflight-task"
                 page._active_operation = "combined-preflight"
+                page._accepted_clip_keys.add(str(plan.jobs[0].output_path.resolve()))
                 page._pending_combined_context = (
                     source.resolve(),
                     "away",
                     {"before_seconds": 10, "after_seconds": 3},
                     "Final",
+                    (plan.jobs[0].output_path.resolve(),),
                 )
 
                 with patch.object(page, "_start_task") as start_export:

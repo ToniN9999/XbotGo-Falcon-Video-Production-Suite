@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from PySide6.QtCore import Qt, QRect
 from PySide6.QtGui import QPalette
