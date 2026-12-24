@@ -547,6 +547,7 @@ class SuiteWindow(QMainWindow):
                 )
                 highlight_page.clip_plan_ready.connect(self._on_workflow_clip_plan_ready)
                 highlight_page.clips_generated.connect(self._on_workflow_clips_generated)
+                highlight_page.all_clips_accepted.connect(self._on_workflow_all_clips_accepted)
                 highlight_page.combined_export_completed.connect(self._on_workflow_combined_completed)
                 highlight_page.set_active_venue(
                     str(self.config_manager.section("workflow").get("venue", "home"))
@@ -938,9 +939,29 @@ class SuiteWindow(QMainWindow):
             QTimer.singleShot(0, self.highlight_page.generate_clips)
 
     def _on_workflow_clips_generated(self) -> None:
-        if self._workflow_preferences().get("combined_highlights", "ask") == "automatic":
-            # Combined Highlights is part of the existing Highlights page.
-            QTimer.singleShot(0, self.highlight_page.create_combined_highlights)
+        if self.highlight_page is not None:
+            self.highlight_page.status_label.setText(
+                "Individual clips are ready. Preview and accept every planned clip to continue to Combined Highlights."
+            )
+
+    def _on_workflow_all_clips_accepted(self) -> None:
+        if self.highlight_page is None:
+            return
+        automatic_combined = (
+            self._workflow_preferences().get("combined_highlights", "ask") == "automatic"
+        )
+        self._show_stage_completion(
+            "All Highlights Accepted",
+            (
+                "Every planned highlight clip has been previewed and accepted.\n\n"
+                "Create Combined Highlights now, or continue reviewing the clips."
+            ),
+            previous_label="Continue Reviewing",
+            next_label="Create Combined Highlights",
+            previous_action=lambda: None,
+            next_action=self.highlight_page.create_combined_highlights,
+            force_auto_advance=automatic_combined,
+        )
 
     def _on_workflow_combined_completed(self, output_path: str) -> None:
         automatic_full_match = self._workflow_preferences().get("full_match", "manual") == "automatic"
@@ -982,8 +1003,14 @@ class SuiteWindow(QMainWindow):
             previous_label="Back to Match Setup",
             next_label="Continue to Highlight Generation",
             previous_action=lambda: self.navigate("Match Setup"),
-            next_action=lambda: self.navigate("Highlight Generation"),
+            next_action=self._continue_to_highlight_generation,
+            force_auto_advance=True,
         )
+
+    def _continue_to_highlight_generation(self) -> None:
+        self.navigate("Highlight Generation")
+        if self.highlight_page is not None:
+            QTimer.singleShot(0, self.highlight_page.load_markers)
 
     def _show_stage_completion(
         self,
@@ -1031,9 +1058,9 @@ class SuiteWindow(QMainWindow):
                 f"Video: {output_path}\n"
                 f"Thumbnail: {thumbnail}"
             ),
-            previous_label="Back to Highlight Generation",
+            previous_label="Back to Full Match",
             next_label="Finish and Return to Match Setup",
-            previous_action=lambda: self.navigate("Highlight Generation"),
+            previous_action=lambda: self.navigate("Full Match Generation"),
             next_action=lambda: self.navigate("Match Setup"),
         )
 
