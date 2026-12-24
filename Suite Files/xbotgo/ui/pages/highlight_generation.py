@@ -627,11 +627,40 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.setColumnWidth(5, 100)
         self.plan_table.verticalHeader().setDefaultSectionSize(30)
         header.setFixedHeight(36)
-        # Show eight planned clips at once; further clips scroll inside the table.
-        self.plan_table.setFixedHeight(36 + (8 * 30) + 4)
+        # Show eleven planned clips at once; additional clips scroll inside
+        # the table. The table and preview share the same expanding card row.
+        self.plan_table.setFixedHeight(36 + (11 * 30) + 4)
         self.plan_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.plan_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.plan_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         plan_layout.addWidget(self.plan_table, 1)
+
+        self.plan_empty_state = QFrame()
+        self.plan_empty_state.setObjectName("surfaceAlt")
+        empty_layout = QVBoxLayout(self.plan_empty_state)
+        empty_layout.setContentsMargins(18, 18, 18, 18)
+        empty_layout.addStretch(1)
+        self.plan_empty_title = QLabel("No planned clips yet")
+        self.plan_empty_title.setObjectName("cardTitle")
+        self.plan_empty_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.plan_empty_detail = QLabel(
+            "Load and validate the Falcon markers, then select Preview Clip Plan. "
+            "Your planned highlights will appear here."
+        )
+        self.plan_empty_detail.setObjectName("muted")
+        self.plan_empty_detail.setWordWrap(True)
+        self.plan_empty_detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty_layout.addWidget(self.plan_empty_title)
+        empty_layout.addWidget(self.plan_empty_detail)
+        empty_layout.addStretch(1)
+        plan_layout.addWidget(self.plan_empty_state, 1)
+
+        self.individual_clip_info = QLabel()
+        self.individual_clip_info.setObjectName("cardTitle")
+        self.individual_clip_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.individual_clip_info.setWordWrap(True)
+        plan_layout.addWidget(self.individual_clip_info, 1)
+
         self.individual_review_row = QHBoxLayout()
         self.previous_review_button = QPushButton("Previous Clip")
         self.next_review_button = QPushButton("Next Clip")
@@ -647,6 +676,10 @@ class HighlightGenerationPage(QWidget):
         self.individual_review_row_widget.hide()
         plan_layout.addWidget(self.individual_review_row_widget)
         self._review_layout = "list"
+        self.individual_clip_info.hide()
+        self.plan_table.hide()
+        self.plan_empty_state.show()
+        plan_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.plan_summary = QLabel("Load markers and preview the planned clips.")
         self.plan_summary.setObjectName("muted")
         plan_layout.addWidget(self.plan_summary)
@@ -655,8 +688,9 @@ class HighlightGenerationPage(QWidget):
         preview_card.setObjectName("card")
         self.preview_card = preview_card
         preview_layout = QVBoxLayout(preview_card)
-        preview_layout.setContentsMargins(14, 12, 14, 12)
+        preview_layout.setContentsMargins(12, 12, 12, 12)
         preview_layout.setSpacing(8)
+        preview_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         preview_heading = QHBoxLayout()
         preview_title = QLabel("Video Preview")
         preview_title.setObjectName("cardTitle")
@@ -1029,9 +1063,7 @@ class HighlightGenerationPage(QWidget):
         """Apply the saved list or individual highlight-review presentation."""
         selected = str(layout or "list").casefold()
         self._review_layout = selected if selected in {"individual", "list"} else "list"
-        self.plan_table.setVisible(self._review_layout == "list")
-        self.individual_review_row_widget.setVisible(self._review_layout == "individual")
-        self._update_individual_review_label()
+        self._sync_plan_review_widgets()
 
     def _update_individual_review_label(self) -> None:
         if self._plan is None or not self._plan.jobs:
@@ -1044,6 +1076,11 @@ class HighlightGenerationPage(QWidget):
         job = self._plan.jobs[index]
         self.individual_review_label.setText(
             f"Clip {index + 1} of {len(self._plan.jobs)} · {job.output_path.name}"
+        )
+        self.individual_clip_info.setText(
+            f"Clip {index + 1} of {len(self._plan.jobs)}\n\n"
+            f"{job.output_path.name}\n"
+            f"{_clock_text(job.start_seconds)} – {_clock_text(job.end_seconds)}"
         )
         self.previous_review_button.setEnabled(index > 0)
         self.next_review_button.setEnabled(index < len(self._plan.jobs) - 1)
@@ -1204,8 +1241,10 @@ class HighlightGenerationPage(QWidget):
 
     def _populate_plan(self, plan: ClipPlan | None) -> None:
         self.plan_table.setRowCount(0)
-        if plan is None:
-            self.plan_summary.setText("Load markers and preview the planned clips.")
+        self._plan = plan
+        if plan is None or not plan.jobs:
+            self.plan_summary.setText("No planned clips are available.")
+            self._sync_plan_review_widgets()
             return
         for index, job in enumerate(plan.jobs, start=1):
             row = self.plan_table.rowCount()
@@ -1232,7 +1271,17 @@ class HighlightGenerationPage(QWidget):
         )
         if plan.jobs:
             self.plan_table.selectRow(0)
+        self._sync_plan_review_widgets()
         self._update_individual_review_label()
+
+    def _sync_plan_review_widgets(self) -> None:
+        has_clips = self._plan is not None and bool(self._plan.jobs)
+        self.plan_empty_state.setVisible(not has_clips)
+        self.plan_table.setVisible(has_clips and self._review_layout == "list")
+        self.individual_clip_info.setVisible(has_clips and self._review_layout == "individual")
+        self.individual_review_row_widget.setVisible(has_clips and self._review_layout == "individual")
+        if has_clips and self._review_layout == "individual":
+            self._update_individual_review_label()
 
     def _on_task_changed(self, snapshot: TaskSnapshot) -> None:
         if snapshot.task_id != self._active_task_id:

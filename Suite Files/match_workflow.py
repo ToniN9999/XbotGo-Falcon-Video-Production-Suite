@@ -24,7 +24,7 @@ WORKFLOW_DEFAULTS = {
 
 WORKFLOW_CHOICES = {
     "camera_selection": {
-        "latest": "Automatically select latest recording on Falcon",
+        "latest": "Automatically download the latest Falcon recording (10-second confirmation)",
         "choose": "Let me choose from all camera recordings",
     },
     "highlight_creation": {
@@ -180,7 +180,8 @@ class MatchWorkflowSettingsCard(QFrame):
         title.setObjectName("cardTitle")
         description = QLabel(
             "Choose how the guided workflow handles camera selection and production. "
-            "Each preference is independent."
+            "When latest-recording mode is enabled, the newest Falcon recording is selected "
+            "and offered for automatic download with a 10-second confirmation."
         )
         description.setObjectName("muted")
         description.setWordWrap(True)

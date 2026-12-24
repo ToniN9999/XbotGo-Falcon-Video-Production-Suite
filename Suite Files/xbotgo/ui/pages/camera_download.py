@@ -260,9 +260,9 @@ class CameraDownloadPage(QWidget):
         # Recording and Match share the remaining width. The table viewport
         # reserves its own scrollbar gutter when scrolling is required.
         header.setStretchLastSection(False)
-        # Six visible rows use the remaining space; extra recordings scroll
-        # inside the table without introducing page-level scrolling.
-        self.recording_table.setFixedHeight(36 + (6 * 34) + 4)
+        # Nine visible rows use the recovered vertical space; additional
+        # recordings scroll inside the table without page-level scrolling.
+        self.recording_table.setFixedHeight(36 + (9 * 34) + 4)
         table_layout.addWidget(self.recording_table)
         root.addWidget(table_card)
 
@@ -611,16 +611,48 @@ class CameraDownloadPage(QWidget):
                 self._save_settings()
             self._recordings = list(result.recordings)
             self._populate_recordings()
-            self.recordings_loaded.emit()
             if self._camera is None:
                 self.discovery_status.setText("Falcon not found")
-                self.status_label.setText("No verified Falcon found. Check its power and Wi-Fi connection, or enter its IP address.")
+                self.status_label.setText(
+                    "FALCON NOT FOUND — check that the camera is powered on and connected to the same Wi-Fi network."
+                )
+                self.status_label.setStyleSheet("font-weight: 700;")
+                self.recordings_loaded.emit()
+                show_themed_message(
+                    self,
+                    "Falcon not found",
+                    (
+                        "No verified XbotGo Falcon was found on the connected local networks.\n\n"
+                        "Check camera power and Wi-Fi, confirm the PC is on the same network, "
+                        "or enter the Falcon's IP address and search again."
+                    ),
+                    kind="warning",
+                )
             elif not self._recordings:
                 self.discovery_status.setText(f"Falcon connected at {self._camera.ip_address}")
-                self.status_label.setText(f"No recordings found in the last {self.days_spin.value()} day(s).")
+                self.status_label.setText(
+                    f"FALCON CONNECTED — no recordings found in the last {self.days_spin.value()} day(s). "
+                    "Increase Days to search or enable Rescan all recordings."
+                )
+                self.status_label.setStyleSheet("font-weight: 700;")
+                self.recordings_loaded.emit()
+                show_themed_message(
+                    self,
+                    "Falcon connected, but no recordings were found",
+                    (
+                        f"The Falcon was verified at {self._camera.ip_address}, but it returned no recordings "
+                        f"from the last {self.days_spin.value()} day(s).\n\n"
+                        "Increase Days to search or enable Rescan all recordings, then search again."
+                    ),
+                    kind="warning",
+                )
             else:
                 self.discovery_status.setText(f"Falcon verified at {self._camera.ip_address}")
-                self.status_label.setText(f"Found {len(self._recordings)} recording(s). Select recordings or download all missing files.")
+                self.status_label.setText(
+                    f"Found {len(self._recordings)} recording(s). Review the list and download the required files."
+                )
+                self.status_label.setStyleSheet("font-weight: 700;")
+                self.recordings_loaded.emit()
             return
 
         if isinstance(result, DownloadBatchResult):

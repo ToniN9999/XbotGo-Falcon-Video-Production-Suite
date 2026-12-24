@@ -114,7 +114,7 @@ class ThumbnailFramePickerPage(QWidget):
         self.preview_label = QLabel("Load an MP4 to preview a frame.")
         self.preview_label.setObjectName("thumbnailPreview")
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_label.setMinimumSize(480, 270)
+        self.preview_label.setMinimumSize(480, 380)
         self.preview_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.preview_label.setWordWrap(True)
         preview_layout.addWidget(self.preview_label, 1)

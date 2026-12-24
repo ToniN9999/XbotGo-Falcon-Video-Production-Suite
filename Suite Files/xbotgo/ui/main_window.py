@@ -144,6 +144,7 @@ class SuiteWindow(QMainWindow):
         self.thumbnail_page = None
         self.camera_page = None
         self.production_settings = None
+        self._production_process_active = False
         self.app_directory = Path(app_directory).resolve()
         self.branding_directory = self.app_directory / "assets" / "branding"
         self.theme_name = config.get("ui_theme", "Light")
@@ -377,10 +378,26 @@ class SuiteWindow(QMainWindow):
         process_layout.setSpacing(10)
 
         process_steps = [
-            ("1", "Match Setup", "Choose Home or Away and enter the opponent.", "workflow"),
-            ("2", "Camera Download", "Find and download the Falcon recording.", "download"),
-            ("3", "Highlight Generation", "Review clips and create Combined Highlights.", "scissors"),
-            ("4", "Full Match", "Render the complete match video.", "file-video"),
+            (
+                "1", "Match Setup",
+                "Choose Home or Away, enter the opposition and confirm the generated match name and destination folder.",
+                "workflow",
+            ),
+            (
+                "2", "Camera Download",
+                "Connect to the Falcon, find the latest recording or choose one manually, then download its MP4 and marker sidecars.",
+                "download",
+            ),
+            (
+                "3", "Highlight Generation",
+                "Validate marker and tracking files, review the proposed clips, generate individual highlights and combine them.",
+                "scissors",
+            ),
+            (
+                "4", "Full Match",
+                "Use the selected Home/Away graphics to render the full recording, then check the final video and thumbnail.",
+                "file-video",
+            ),
         ]
         self.process_step_cards = []
         for number, title, description, icon_name in process_steps:
@@ -735,6 +752,7 @@ class SuiteWindow(QMainWindow):
             )
             return
 
+        self._production_process_active = True
         self.camera_page.set_match_destination(str(destination))
         self.navigate("Camera Download")
         self.camera_page.search_recordings()
@@ -831,11 +849,78 @@ class SuiteWindow(QMainWindow):
         return values if isinstance(values, dict) else {}
 
     def _on_workflow_recordings_loaded(self) -> None:
-        if self._workflow_preferences().get("camera_selection", "choose") != "latest":
+        if self.camera_page is None:
+            self._production_process_active = False
             return
-        if self.camera_page is not None and not self.camera_page.select_latest_recording():
-            self.logging_manager.get_logger("workflow").warning(
-                "The Falcon did not provide usable recording timestamps; select a recording manually."
+
+        if self.camera_page._camera is None or not self.camera_page._recordings:
+            self._production_process_active = False
+            return
+
+        if self._workflow_preferences().get("camera_selection", "choose") != "latest":
+            self._production_process_active = False
+            return
+
+        if not self.camera_page.select_latest_recording():
+            self._production_process_active = False
+            message = (
+                "The Falcon returned recordings but did not provide usable recording timestamps. "
+                "Choose a recording manually in Camera Download."
+            )
+            self.camera_page.status_label.setText(message)
+            self.camera_page.status_label.setStyleSheet("font-weight: 700;")
+            self.logging_manager.get_logger("workflow").warning(message)
+            show_themed_message(
+                self,
+                "Latest recording could not be identified",
+                message,
+                kind="warning",
+            )
+            return
+
+        # Manual searches only select the latest item. Automatic downloading is
+        # reserved for a production process started from Match Setup.
+        if not self._production_process_active:
+            return
+
+        selected = self.camera_page._selected_recordings()
+        if not selected:
+            self._production_process_active = False
+            return
+
+        recording = selected[0]
+        if recording.is_downloaded and recording.local_path is not None and recording.local_path.is_file():
+            self._production_process_active = False
+            self.camera_page.status_label.setText(
+                f"Latest recording is already downloaded and verified: {recording.filename}"
+            )
+            self.camera_page.recording_downloaded.emit(str(recording.local_path))
+            return
+
+        dialog = StageCompletionDialog(
+            self,
+            "Latest Falcon Recording Found",
+            (
+                f"The latest recording on the Falcon is:\n\n{recording.filename}\n\n"
+                "The download will start automatically in 10 seconds. "
+                "Select Download Now to start immediately, or stop the automatic action "
+                "to remain on Camera Download and choose a recording manually."
+            ),
+            "Stop and Choose Manually",
+            "Download Now",
+            auto_advance=True,
+            delay_seconds=10,
+        )
+        result = dialog.exec()
+        if result == StageCompletionDialog.NEXT:
+            self.camera_page.status_label.setText(
+                f"Automatically downloading the latest Falcon recording: {recording.filename}"
+            )
+            self.camera_page.download_recordings(only_missing=False)
+        else:
+            self._production_process_active = False
+            self.camera_page.status_label.setText(
+                "Automatic download stopped. Choose a recording and use Download Selected, or search again."
             )
 
     def _on_workflow_clip_plan_ready(self) -> None:
@@ -882,6 +967,7 @@ class SuiteWindow(QMainWindow):
             self.highlight_page.status_label.setText(
                 "Camera download complete. Load and validate the marker data to prepare highlights."
             )
+        self._production_process_active = False
         self._show_stage_completion(
             "Camera Download Complete",
             f"The Falcon recording and required sidecar files are ready.\n\nSaved recording:\n{source_path}",
@@ -973,6 +1059,8 @@ class SuiteWindow(QMainWindow):
     def navigate(self, title: str) -> None:
         if title == "Match Workflow":
             title = "Match Setup"
+        if title != "Camera Download" and self._production_process_active:
+            self._production_process_active = False
         if title != "Settings" and self.production_settings is not None:
             self.production_settings.flush_pending_save()
         if title not in self.page_widgets:
