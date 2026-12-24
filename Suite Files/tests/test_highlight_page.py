@@ -109,9 +109,9 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.plan_table.height(), 352)
                 self.assertEqual(page.plan_empty_state.height(), page.plan_table.height())
                 self.assertEqual(page.plan_table.horizontalHeader().height(), 48)
-                self.assertIn("\\n", page.plan_table.horizontalHeaderItem(0).text())
-                self.assertIn("\\n", page.plan_table.horizontalHeaderItem(4).text())
-                self.assertIn("\\n", page.plan_table.horizontalHeaderItem(5).text())
+                self.assertIn("\n", page.plan_table.horizontalHeaderItem(0).text())
+                self.assertIn("\n", page.plan_table.horizontalHeaderItem(4).text())
+                self.assertIn("\n", page.plan_table.horizontalHeaderItem(5).text())
                 self.assertEqual(
                     page.plan_table.horizontalScrollBarPolicy(),
                     Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
