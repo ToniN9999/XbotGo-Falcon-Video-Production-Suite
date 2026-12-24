@@ -47,7 +47,7 @@ The Highlight Generation empty state and Video Preview have larger default worki
 
 V5.1.5 camera discovery and latest-recording automation are retained. The Camera Download table shows nine recordings; the planned-clips table shows eleven rows; no-camera and no-recordings states remain explicit. Page-level scrolling remains disabled while data tables scroll internally.
 
-V5.1.6 Windows CI validation is pending. Real Falcon download, sidecar marker loading, clip review, Combined Highlights and Full Match exports still require hands-on acceptance testing.
+V5.1.6 Windows CI run [#720](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51579697820) passed all 164 unit and Qt smoke tests. Real Falcon download, sidecar marker loading, clip review, Combined Highlights and Full Match exports still require hands-on acceptance testing.
 
 ## Documentation
 

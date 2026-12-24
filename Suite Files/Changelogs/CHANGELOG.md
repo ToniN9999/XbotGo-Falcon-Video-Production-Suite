@@ -12,7 +12,7 @@
 - Add regression tests for auto marker loading after download, clip preview/acceptance gating, display-mode settings and the Full Match completion action.
 - Increment application version, launcher, VERSION.txt, README, changelog and user/developer docs together.
 
-Validation: Windows CI pending for V5.1.6. Hands-on Falcon and export acceptance testing remains required.
+Validation: Windows CI run [#720](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51579697820) passed all 164 unit and Qt smoke tests. Hands-on Falcon and export acceptance testing remains required.
 
 ## V5.1.5 — Match-day usability and camera automation (in development)
 

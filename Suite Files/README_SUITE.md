@@ -40,4 +40,4 @@ Do not commit user configuration, personal media, exports, logs or downloaded FF
 
 ## Testing
 
-The Windows CI workflow compiles the application and runs unit and offscreen Qt smoke tests using Python 3.12. V5.1.4 baseline CI run #701 passed all 158 tests. V5.1.5 Windows CI run #710 passed all 161 unit and Qt smoke tests. V5.1.6 must pass its own Windows CI run before handover. Real Falcon discovery/download and media-export acceptance remains outstanding. Synthetic-media automated tests do not replace testing with actual Falcon footage and media exports on the target PC.
+The Windows CI workflow compiles the application and runs unit and offscreen Qt smoke tests using Python 3.12. V5.1.4 baseline CI run #701 passed all 158 tests. V5.1.5 Windows CI run #710 passed all 161 unit and Qt smoke tests. V5.1.6 Windows CI run #720 passed all 164 unit and Qt smoke tests on Windows Server 2025. Real Falcon discovery/download and media-export acceptance remains outstanding. Synthetic-media automated tests do not replace testing with actual Falcon footage and media exports on the target PC.
