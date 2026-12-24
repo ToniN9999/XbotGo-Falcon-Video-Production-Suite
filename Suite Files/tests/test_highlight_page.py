@@ -110,7 +110,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(page.plan_table.isHidden())
                 self.assertFalse(page.plan_empty_state.isHidden())
                 self.assertTrue(page.individual_review_row_widget.isHidden())
-                self.assertEqual(page.plan_empty_title.text(), "No planned clips yet")
+                self.assertEqual(page.plan_empty_title.text(), "No Planned Clips Yet")
                 self.assertEqual(
                     [page.plan_table.horizontalHeaderItem(i).text() for i in range(6)],
                     ["Marker No.", "Clip", "Start", "End", "Markers merged", "Status"],
