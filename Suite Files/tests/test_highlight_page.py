@@ -112,8 +112,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(page.individual_review_row_widget.isHidden())
                 self.assertEqual(page.plan_empty_title.text(), "No Planned Clips Yet")
                 self.assertEqual(
-                    [page.plan_table.horizontalHeaderItem(i).text() for i in range(6)],
-                    ["Marker No.", "Clip", "Start", "End", "Markers merged", "Status"],
+                    [page.plan_table.horizontalHeaderItem(i).text() for i in range(7)],
+                    ["Marker No.", "Clip", "Start", "End", "Markers merged", "File Status", "Review"],
                 )
                 self.assertEqual(page.match_name_edit.text(), "Waterbeach vs Ely")
                 self.assertEqual(page.destination_values["video"].text(), "Highlights - Waterbeach vs Ely.mp4")
@@ -191,6 +191,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(hasattr(page, "venue_home_button"))
                 self.assertTrue(hasattr(page, "venue_away_button"))
                 self.assertEqual(page.play_button.text(), "Play Selected Clip")
+                self.assertEqual(settings.mini_player_window_mode.currentData(), "720x420")
+                self.assertIn("second monitor", settings.mini_player_display_hint.text().lower())
                 self.assertFalse(page.combined_button.isEnabled())
                 settings = window.production_settings
                 settings_saved = []
@@ -259,6 +261,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                     "away-general-outro.mp4",
                 )
                 self.assertEqual(settings.status_label.text(), "Settings saved")
+                self.assertEqual(config.section("preview")["mini_player_window_mode"], "720x420")
                 self.assertIsNotNone(settings.findChild(QLabel, "outputFolderLabel"))
                 self.assertIn("QCheckBox::indicator", window.styleSheet())
                 self.assertIn("checkbox_check.svg", window.styleSheet())
@@ -371,6 +374,90 @@ class SettingsTabThemeTests(unittest.TestCase):
                 tasks.cancel_all()
                 tasks.wait_for_done(1000)
                 logging_manager.close()
+
+
+class ClipAcceptanceUiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_first_clip_has_a_clear_play_action_and_all_clips_require_acceptance(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            source = root / "match.mp4"
+            source.write_bytes(b"source recording")
+            tasks = TaskManager()
+            page = HighlightGenerationPage(
+                config,
+                marker_service=object(),
+                clip_service=object(),
+                task_manager=tasks,
+                combined_highlights_service=object(),
+            )
+            try:
+                page.set_source_video(str(source))
+                plan = ClipPlan(
+                    source_video=source.resolve(),
+                    output_directory=root / "Highlights Clips",
+                    duration_seconds=60.0,
+                    source_marker_count=1,
+                    merged_marker_count=0,
+                    jobs=(
+                        ClipJob(
+                            start_seconds=5.0,
+                            end_seconds=18.0,
+                            output_path=root / "Highlights Clips" / "match_highlight_001.mp4",
+                            marker_ids=("1",),
+                        ),
+                        ClipJob(
+                            start_seconds=25.0,
+                            end_seconds=38.0,
+                            output_path=root / "Highlights Clips" / "match_highlight_002.mp4",
+                            marker_ids=("2",),
+                        ),
+                    ),
+                )
+                page._populate_plan(plan)
+                completed = []
+                page.all_clips_accepted.connect(lambda: completed.append(True))
+
+                self.assertEqual(page.plan_table.columnCount(), 7)
+                self.assertEqual(page.plan_table.item(0, 6).text(), "Pending")
+                self.assertEqual(page.play_button.text(), "Play Clip 1")
+                self.assertFalse(page.accept_button.isEnabled())
+                self.assertFalse(page.combined_button.isEnabled())
+
+                with patch.object(page.preview_panel, "play_clip") as play:
+                    page.play_selected_preview()
+                play.assert_called_once()
+                self.assertEqual(page.plan_table.item(0, 6).text(), "Previewed")
+                self.assertTrue(page.accept_button.isEnabled())
+
+                page.accept_selected_clip()
+                self.assertEqual(page.plan_table.item(0, 6).text(), "Accepted")
+                self.assertEqual(completed, [])
+                self.assertFalse(page.combined_button.isEnabled())
+
+                page.plan_table.selectRow(1)
+                self.assertEqual(page.play_button.text(), "Play Clip 2")
+                with patch.object(page.preview_panel, "play_clip") as play:
+                    page.play_selected_preview()
+                play.assert_called_once()
+                page.accept_selected_clip()
+
+                self.assertEqual(page.plan_table.item(1, 6).text(), "Accepted")
+                self.assertEqual(completed, [True])
+                self.assertTrue(page.combined_button.isEnabled())
+
+                page.accept_selected_clip()
+                self.assertEqual(page.plan_table.item(1, 6).text(), "Previewed")
+                self.assertFalse(page.combined_button.isEnabled())
+            finally:
+                page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
 
 
 class CombinedPreflightUiTests(unittest.TestCase):
