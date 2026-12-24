@@ -257,6 +257,101 @@ class CameraDownloadPageTests(unittest.TestCase):
                 tasks.wait_for_done(1000)
                 logger.close()
 
+    def test_download_completion_auto_advances_and_loads_markers(self) -> None:
+        class FakeCompletionDialog:
+            PREVIOUS = 2
+            NEXT = 1
+            latest = None
+
+            def __init__(self, *args, **kwargs):
+                self.args = args
+                self.kwargs = kwargs
+                FakeCompletionDialog.latest = self
+
+            def exec(self):
+                return self.NEXT
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            tasks = TaskManager()
+            window = SuiteWindow(
+                config,
+                logger,
+                root,
+                marker_service=object(),
+                clip_service=object(),
+                task_manager=tasks,
+            )
+            source = root / "Raw Files" / "match.mp4"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"source recording")
+            try:
+                with patch("xbotgo.ui.main_window.StageCompletionDialog", FakeCompletionDialog):
+                    with patch.object(window.highlight_page, "load_markers") as load_markers:
+                        window._on_recording_downloaded(str(source))
+                        self.app.processEvents()
+
+                dialog = FakeCompletionDialog.latest
+                self.assertIsNotNone(dialog)
+                self.assertEqual(dialog.args[1], "Camera Download Complete")
+                self.assertEqual(dialog.args[3], "Back to Match Setup")
+                self.assertEqual(dialog.args[4], "Continue to Highlight Generation")
+                self.assertTrue(dialog.kwargs["auto_advance"])
+                self.assertEqual(dialog.kwargs["delay_seconds"], 10)
+                self.assertEqual(window.header_title.text(), "Highlight Generation")
+                self.assertEqual(window.highlight_page.source_edit.text(), str(source))
+                load_markers.assert_called_once_with()
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logger.close()
+
+    def test_full_match_completion_back_action_returns_to_full_match_page(self) -> None:
+        class FakeCompletionDialog:
+            PREVIOUS = 2
+            NEXT = 1
+            latest = None
+
+            def __init__(self, *args, **kwargs):
+                self.args = args
+                FakeCompletionDialog.latest = self
+
+            def exec(self):
+                return self.PREVIOUS
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            tasks = TaskManager()
+            window = SuiteWindow(
+                config,
+                logger,
+                root,
+                full_match_service=object(),
+                task_manager=tasks,
+            )
+            try:
+                output = root / "Full Match.mp4"
+                with patch("xbotgo.ui.main_window.StageCompletionDialog", FakeCompletionDialog):
+                    window._on_full_match_completed(str(output))
+                dialog = FakeCompletionDialog.latest
+                self.assertEqual(dialog.args[3], "Back to Full Match")
+                self.assertEqual(dialog.args[4], "Finish and Return to Match Setup")
+                self.assertEqual(window.header_title.text(), "Full Match Generation")
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logger.close()
+
     def test_camera_page_is_native_and_has_expected_controls(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
