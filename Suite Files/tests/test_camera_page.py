@@ -174,6 +174,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                         recorded_at=datetime(2026, 12, 18, 10, 11, 12, tzinfo=timezone.utc),
                     ),
                 ]
+                page.set_match_destination(str(root / "Match Folder"))
                 page._active_task_id = "camera-search-test"
                 page._active_operation = "camera-search"
                 window._production_process_active = True
