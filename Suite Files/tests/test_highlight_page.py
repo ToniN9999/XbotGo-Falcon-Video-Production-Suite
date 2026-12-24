@@ -305,7 +305,10 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 ]
                 self.assertTrue(browse_buttons)
                 self.assertTrue(all(not button.icon().isNull() for button in browse_buttons))
-                self.assertGreaterEqual(page.plan_table.columnWidth(1), 100)
+                self.assertEqual(
+                    page.plan_table.horizontalHeader().sectionResizeMode(1),
+                    page.plan_table.horizontalHeader().ResizeMode.Stretch,
+                )
                 self.assertGreaterEqual(page.plan_table.columnWidth(2), 100)
                 self.assertGreaterEqual(page.plan_table.columnWidth(5), 95)
                 self.assertEqual(
