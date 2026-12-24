@@ -56,7 +56,8 @@ class MiniPlayerDialog(QDialog):
         self.video_widget.setMinimumHeight(220)
         root.addWidget(self.video_widget, 1)
 
-        controls = QHBoxLayout()
+        action_row = QHBoxLayout()
+        action_row.setSpacing(6)
         self.previous_clip_button = QPushButton("Previous")
         self.previous_clip_button.setObjectName("secondaryButton")
         self.previous_clip_button.setToolTip("Play the previous planned highlight.")
@@ -68,36 +69,67 @@ class MiniPlayerDialog(QDialog):
         self.play_pause_button = QPushButton("Pause")
         self.play_pause_button.setObjectName("secondaryButton")
         self.play_pause_button.clicked.connect(owner.toggle_play_pause)
+        self.accept_clip_button = QPushButton("Accept")
+        self.accept_clip_button.setObjectName("primaryButton")
+        self.accept_clip_button.setToolTip("Accept this clip and load the next unreviewed clip.")
+        self.accept_clip_button.clicked.connect(owner.accept_current_clip)
+        self.reject_clip_button = QPushButton("Reject")
+        self.reject_clip_button.setObjectName("secondaryButton")
+        self.reject_clip_button.setToolTip("Reject this clip and load the next unreviewed clip.")
+        self.reject_clip_button.clicked.connect(owner.reject_current_clip)
+        self._review_buttons = (
+            self.previous_clip_button,
+            self.play_pause_button,
+            self.next_clip_button,
+            self.accept_clip_button,
+            self.reject_clip_button,
+        )
+        for button in self._review_buttons:
+            button.setFixedSize(88, 36)
+        action_row.addWidget(self.previous_clip_button)
+        action_row.addWidget(self.play_pause_button)
+        action_row.addWidget(self.next_clip_button)
+        action_row.addWidget(self.accept_clip_button)
+        action_row.addWidget(self.reject_clip_button)
+        action_row.addStretch(1)
+        root.addLayout(action_row)
+
+        timeline_row = QHBoxLayout()
         self.position_slider = QSlider(Qt.Orientation.Horizontal)
         self.position_slider.setRange(0, 0)
+        self.position_slider.setMinimumWidth(120)
         self.position_slider.sliderMoved.connect(owner._seek_main_position)
         self.time_label = QLabel("00:00 / 00:00")
         self.time_label.setObjectName("muted")
+        self.time_label.setFixedWidth(104)
         self.mute_button = QPushButton("Mute")
         self.mute_button.setObjectName("secondaryButton")
         self.mute_button.setCheckable(True)
+        self.mute_button.setFixedSize(88, 36)
         self.mute_button.toggled.connect(owner._set_muted)
         self.volume_slider = QSlider(Qt.Orientation.Horizontal)
         self.volume_slider.setRange(0, 100)
-        self.volume_slider.setFixedWidth(110)
+        self.volume_slider.setFixedWidth(100)
         self.volume_slider.valueChanged.connect(owner._set_volume)
         self.volume_slider.setValue(round(owner.audio_output.volume() * 100))
         self.mute_button.setChecked(owner.audio_output.isMuted())
         self._sync_mute_label()
-        controls.addWidget(self.previous_clip_button)
-        controls.addWidget(self.play_pause_button)
-        controls.addWidget(self.next_clip_button)
-        controls.addWidget(self.position_slider, 1)
-        controls.addWidget(self.time_label)
-        controls.addWidget(self.mute_button)
-        controls.addWidget(self.volume_slider)
-        root.addLayout(controls)
+        timeline_row.addWidget(self.position_slider, 1)
+        timeline_row.addWidget(self.time_label)
+        timeline_row.addWidget(self.mute_button)
+        timeline_row.addWidget(self.volume_slider)
+        root.addLayout(timeline_row)
+        self._sync_review_buttons()
 
         self.position_slider.setRange(0, max(0, owner._end_ms))
         self.sync(owner.player.position(), owner.player.duration(), owner.is_playing())
 
     def _sync_mute_label(self) -> None:
         self.mute_button.setText("Unmute" if self.mute_button.isChecked() else "Mute")
+
+    def _sync_review_buttons(self) -> None:
+        self.accept_clip_button.setEnabled(self.owner._accept_clip_callback is not None)
+        self.reject_clip_button.setEnabled(self.owner._reject_clip_callback is not None)
 
     def sync(self, position_ms: int, duration_ms: int, playing: bool) -> None:
         self.play_pause_button.setText("Pause" if playing else "Play")
@@ -135,6 +167,8 @@ class VideoPreviewPanel(QWidget):
         self._mini_dialog: MiniPlayerDialog | None = None
         self._previous_clip_callback = None
         self._next_clip_callback = None
+        self._accept_clip_callback = None
+        self._reject_clip_callback = None
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -332,6 +366,21 @@ class VideoPreviewPanel(QWidget):
         if self._next_clip_callback is not None:
             self._next_clip_callback()
 
+    def set_clip_review_callbacks(self, accept_callback, reject_callback) -> None:
+        """Connect Accept and Reject actions in the pop-out to highlight review."""
+        self._accept_clip_callback = accept_callback
+        self._reject_clip_callback = reject_callback
+        if self._mini_dialog is not None:
+            self._mini_dialog._sync_review_buttons()
+
+    def accept_current_clip(self) -> None:
+        if self._accept_clip_callback is not None:
+            self._accept_clip_callback()
+
+    def reject_current_clip(self) -> None:
+        if self._reject_clip_callback is not None:
+            self._reject_clip_callback()
+
     def open_mini_player(self) -> None:
         if not MULTIMEDIA_AVAILABLE or self.player is None or self.video_widget is None:
             return
@@ -342,39 +391,62 @@ class VideoPreviewPanel(QWidget):
             dialog.next_clip_button.setEnabled(self._next_clip_callback is not None)
             dialog.finished.connect(self._restore_mini_video)
         self.player.setVideoOutput(self._mini_dialog.video_widget)
-        self._show_mini_player_window(self._mini_dialog)
+        if not self._mini_dialog.isVisible():
+            self._show_mini_player_window(self._mini_dialog)
         self._mini_dialog.raise_()
         self._mini_dialog.activateWindow()
         self._sync_mini_player()
+
+    def _available_screens(self):
+        return QGuiApplication.screens()
 
     def _show_mini_player_window(self, dialog: MiniPlayerDialog) -> None:
         config_manager = getattr(self.window(), "config_manager", None)
         preview = config_manager.section("preview") if config_manager is not None else {}
         mode = str(preview.get("mini_player_window_mode", self._mini_window_mode) or "720x420")
+        mode = {
+            "fullscreen": "display_1_fullscreen",
+            "second_screen": "display_2_fullscreen",
+        }.get(mode, mode)
         self._mini_window_mode = mode
-        screens = QGuiApplication.screens()
-        owner_screen = self.window().screen() or QGuiApplication.primaryScreen()
-
-        if mode == "fullscreen":
-            dialog.showFullScreen()
-            return
-
-        if mode == "second_screen":
-            second_screen = next((screen for screen in screens if screen is not owner_screen), None)
-            if second_screen is not None:
+        screens = self._available_screens()
+        owner_screen = (
+            self.window().screen()
+            or (screens[0] if screens else None)
+            or QGuiApplication.primaryScreen()
+        )
+        if mode.startswith("display_"):
+            parts = mode.split("_")
+            try:
+                screen_index = int(parts[1]) - 1
+                presentation = parts[2]
+                target_screen = screens[screen_index]
+            except (IndexError, ValueError):
+                target_screen = None
+                presentation = ""
+            if target_screen is not None and presentation in {"maximized", "fullscreen"}:
+                dialog.hide()
                 dialog.create()
                 handle = dialog.windowHandle()
                 if handle is not None:
-                    handle.setScreen(second_screen)
-                dialog.setGeometry(second_screen.geometry())
-                dialog.showFullScreen()
-                self.status_label.setText("Mini player opened full screen on the second display.")
+                    handle.setScreen(target_screen)
+                if presentation == "maximized":
+                    dialog.setGeometry(target_screen.availableGeometry())
+                    dialog.showMaximized()
+                    self.status_label.setText(
+                        f"Mini player maximised on Display {screen_index + 1}; the taskbar remains visible."
+                    )
+                else:
+                    dialog.setGeometry(target_screen.geometry())
+                    dialog.showFullScreen()
+                    self.status_label.setText(
+                        f"Mini player full screen on Display {screen_index + 1}."
+                    )
                 return
             self.status_label.setText(
-                "A second display was not detected. The mini player is opening as a window on this display."
+                f"{mode.replace('_', ' ').title()} is unavailable. Opening the mini player windowed instead."
             )
             mode = "720x420"
-
         sizes = {
             "720x420": (720, 420),
             "960x540": (960, 540),

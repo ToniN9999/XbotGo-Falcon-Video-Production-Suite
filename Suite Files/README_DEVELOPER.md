@@ -1,6 +1,6 @@
 # Developer and Architecture Notes
 
-**Current baseline: V5.0.0 native Qt application. Active development: `v5.1.1-development`.**
+**Current stable baseline: V5.0.0 native Qt application. Active development: V5.1.7 on `v5-development`.**
 
 This document describes the current V5 codebase. Older V2–V4 implementation notes are retained in the changelog and historical documentation; they are not current setup instructions.
 
@@ -57,7 +57,7 @@ These preferences are independent; changing one must not silently change another
 
 - Work on `v5-development`; do not develop directly on `main`.
 - `main` is the stable release line.
-- Group related changes into a single release change set, but never add a post-release fix under an already-issued version.
+- Group related changes into a single release change set, but never add a post-handover correction under an already-issued version. Increment the patch revision for each new handed-over change set, even when the change is a small correction.
 - Update application version metadata, `Suite Files/VERSION.txt`, launcher, changelog and README together for each release.
 - Preserve export engines, encoding settings and output behaviour unless a change is explicitly agreed.
 - Run the relevant unit, compile and Qt smoke tests before handover. Record any Windows/Falcon/export checks that have not been performed; do not imply they passed.

@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QDialog, QFrame, QLabel, QPushButton, QGridLayout, QHBoxLayout
 from PySide6.QtTest import QTest
 
@@ -211,7 +212,17 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertFalse(page.combined_button.isEnabled())
                 settings = window.production_settings
                 self.assertEqual(settings.mini_player_window_mode.currentData(), "720x420")
-                self.assertIn("second monitor", settings.mini_player_display_hint.text().lower())
+                self.assertIn("display 1", settings.mini_player_display_hint.text().lower())
+                mode_values = {
+                    settings.mini_player_window_mode.itemData(index)
+                    for index in range(settings.mini_player_window_mode.count())
+                }
+                self.assertIn("display_1_maximized", mode_values)
+                self.assertIn("display_1_fullscreen", mode_values)
+                self.assertEqual(
+                    "display_2_fullscreen" in mode_values,
+                    len(QGuiApplication.screens()) > 1,
+                )
                 settings_saved = []
                 settings.settings_saved.connect(lambda: settings_saved.append(True))
                 self.assertEqual(settings.tabs.count(), 4)
@@ -438,7 +449,7 @@ class ClipAcceptanceUiTests(unittest.TestCase):
                 )
                 page._populate_plan(plan)
                 completed = []
-                page.all_clips_accepted.connect(lambda: completed.append(True))
+                page.all_clips_reviewed.connect(lambda: completed.append(True))
 
                 self.assertEqual(page.plan_table.columnCount(), 7)
                 self.assertEqual(page.plan_table.item(0, 0).text(), "12, 32")
@@ -448,7 +459,7 @@ class ClipAcceptanceUiTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     page.plan_table.item(0, 1).textAlignment(),
-                    int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                    int(Qt.AlignmentFlag.AlignCenter),
                 )
                 self.assertEqual(page.plan_table.item(0, 6).text(), "Pending")
                 self.assertEqual(page.play_button.text(), "Play Clip 1")
@@ -637,27 +648,62 @@ class MarkerEditorRestoreTests(unittest.TestCase):
                 logger.close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-class DialogAlertSoundTests(unittest.TestCase):
+class MiniPlayerClipDecisionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_success_warning_and_error_message_dialogs_play_system_alert(self):
-        with patch("xbotgo.ui.dialogs.QApplication.beep") as beep:
-            for kind in ("success", "warning", "error"):
-                dialog = ThemedMessageDialog(None, "Alert test", "Test message", kind=kind)
-                dialog.close()
-        self.assertEqual(beep.call_count, 3)
-
-    def test_stage_completion_dialog_plays_system_alert(self):
-        with patch("match_workflow.play_dialog_alert") as alert:
-            dialog = StageCompletionDialog(
-                None, "Stage Complete", "The operation completed.",
-                "Previous", "Continue",
+    def test_reject_and_accept_from_mini_player_advance_to_next_unreviewed_clip(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "config.json")
+            config.load()
+            source = root / "match.mp4"
+            source.write_bytes(b"source")
+            tasks = TaskManager()
+            page = HighlightGenerationPage(
+                config, marker_service=object(), clip_service=object(),
+                task_manager=tasks, combined_highlights_service=object(),
             )
-            dialog.close()
-        alert.assert_called_once_with("success")
+            try:
+                page.set_source_video(str(source))
+                plan = ClipPlan(
+                    source_video=source.resolve(),
+                    output_directory=root / "clips",
+                    duration_seconds=60.0,
+                    source_marker_count=3,
+                    merged_marker_count=0,
+                    jobs=(
+                        ClipJob(5.0, 10.0, root / "clips" / "clip_1.mp4", ("1",)),
+                        ClipJob(15.0, 20.0, root / "clips" / "clip_2.mp4", ("2",)),
+                        ClipJob(25.0, 30.0, root / "clips" / "clip_3.mp4", ("3",)),
+                    ),
+                )
+                page._populate_plan(plan)
+                completed = []
+                page.all_clips_reviewed.connect(lambda: completed.append(True))
+                with patch.object(page.preview_panel, "play_clip") as play:
+                    page.play_selected_preview()
+                    page.reject_selected_clip_from_mini_player()
+                    self.assertEqual(page.plan_table.item(0, 6).text(), "Rejected")
+                    self.assertEqual(page._selected_plan_index(), 1)
+                    self.assertEqual(play.call_count, 2)
+
+                    page.accept_selected_clip_from_mini_player()
+                    self.assertEqual(page.plan_table.item(1, 6).text(), "Accepted")
+                    self.assertEqual(page._selected_plan_index(), 2)
+
+                    page.reject_selected_clip_from_mini_player()
+                    self.assertEqual(page.plan_table.item(2, 6).text(), "Rejected")
+                self.assertEqual(completed, [True])
+                self.assertEqual(len(page._accepted_clip_keys), 1)
+                self.assertEqual(len(page._rejected_clip_keys), 2)
+                self.assertTrue(page.combined_button.isEnabled())
+            finally:
+                page.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+
+
+if __name__ == "__main__":
+    unittest.main()

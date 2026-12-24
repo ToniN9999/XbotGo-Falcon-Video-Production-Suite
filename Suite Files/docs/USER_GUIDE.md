@@ -1,6 +1,6 @@
 # User Guide
 
-This guide describes the V5.1.6 development application. Match Setup is the landing page, while Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain directly accessible as standalone pages from the main sidebar.
+This guide describes the V5.1.7 development application. Match Setup is the landing page, while Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain directly accessible as standalone pages from the main sidebar.
 
 ## Before using the suite
 
@@ -42,11 +42,12 @@ Keep the MP4 and its Falcon sidecars together. Do not rename or remove the .mark
 2. Select the original Falcon MP4 from the match's Raw Files folder.
 3. Load/validate the marker and tracking data using the page's available marker-loading action.
 4. Inspect the Planned Clips list. Check the proposed start/end times and confirm that the events you want are present.
-5. Use the video preview to inspect the source and planned clip.
-6. If marker editing is required, use the marker editor. Edits are stored as a separate per-recording overlay; the original Falcon .mark file is not modified.
-7. Select the Home or Away profile for the match.
-8. Select Generate Clips to create individual clips. Review task progress and Logs if a clip fails.
-9. Use the configured output folder to inspect generated clips.
+5. Use the video preview or Mini Player to inspect each clip. The Mini Player has **Accept** and **Reject** buttons; either decision loads the next clip awaiting review. The Review column records the decision.
+6. Accept clips you want included in Combined Highlights and reject clips you do not want. Every planned clip must be previewed and given a decision before the combined export is enabled.
+7. If marker editing is required, use the marker editor. Edits are stored as a separate per-recording overlay; the original Falcon .mark file is not modified.
+8. Select the Home or Away profile for the match.
+9. Select Generate Clips to create individual clips. Review task progress and Logs if a clip fails.
+10. Use the configured output folder to inspect generated clips.
 
 Clip windows are controlled by Settings → Highlights, including seconds before/after each marker, merge gap, track tolerance and whether track validation is required. Settings changes are saved automatically.
 
@@ -55,12 +56,13 @@ Clip windows are controlled by Settings → Highlights, including seconds before
 Combined Highlights creates a single video from the individual highlight clips.
 
 1. Confirm that the required individual clips have been generated and are valid.
-2. Confirm the Home/Away profile.
-3. Check Settings → General for the relevant Highlight Intro, Squad Intro and Outro assets.
-4. Check Settings → Highlights for transition, transition duration, background music, music volume/fade, original clip audio, bitrate and thumbnail capture time.
-5. Start the Combined Highlights export from the Highlight Generation page.
-6. Monitor progress. Use Stop if you need to cancel.
-7. When complete, inspect the MP4 and JPG thumbnail in the match output folder.
+2. Confirm that every planned clip has been reviewed. Only accepted clips are used; rejected clips are left out of the combined video.
+3. Confirm the Home/Away profile.
+4. Check Settings → General for the relevant Highlight Intro, Squad Intro and Outro assets.
+5. Check Settings → Highlights for transition, transition duration, background music, music volume/fade, original clip audio, bitrate and thumbnail capture time.
+6. Start the Combined Highlights export from the Highlight Generation page.
+7. Monitor progress. Use Stop if you need to cancel.
+8. When complete, inspect the MP4 and JPG thumbnail in the match output folder.
 
 If the exporter reports missing or invalid clips, return to the clip list and generate or correct the missing clips before exporting.
 
@@ -103,7 +105,7 @@ The Full Match Intro is configured separately under Full Match. Squad Intro and 
 
 Configure the independent production preferences:
 - Camera recording: choose from all camera recordings, or automatically download the latest recording reported by the Falcon. In latest mode, when Match Setup starts the production process, the latest camera-timestamped recording is selected and shown in a confirmation dialog. The Download Now button counts down from 10 seconds; pressing Stop and Choose Manually cancels the automatic download and leaves the Camera Download page open.
-- Combined Highlights will not start until every planned clip has been previewed and accepted. The completion prompt appears after the last clip is accepted; automatic-combine mode uses the configured stage progression countdown.
+- Combined Highlights will not start until every planned clip has been previewed and accepted or rejected. Only accepted clips are included; rejected clips are excluded. At least one clip must be accepted. After the last decision, the completion prompt offers to create Combined Highlights; automatic-combine mode uses the configured stage progression countdown.
 - Highlight creation: generate directly from markers, or review proposed highlights before generation.
 - Highlight review layout: individual or list.
 - Combined Highlights: ask before creating, or create automatically.
@@ -116,7 +118,7 @@ The stage progression timer appears on the Continue button. Selecting the previo
 ### Highlights
 
 Configure:
-- Mini Player Window mode: windowed 720×420, 960×540 or 1280×720; full screen on the primary display; or full screen on a second monitor. The second-monitor option is enabled only when an additional display is detected.
+- Mini Player Window mode: windowed 720×420, 960×540 or 1280×720; **Display 1**, **Display 2** and any other detected display each offer Maximised (taskbar visible) and Full screen (taskbar hidden). Options are generated from the attached displays.
 - Seconds before and after a marker.
 - Merge gap.
 - Track matching tolerance and whether track validation is required.

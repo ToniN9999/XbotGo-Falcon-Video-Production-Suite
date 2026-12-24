@@ -547,7 +547,7 @@ class SuiteWindow(QMainWindow):
                 )
                 highlight_page.clip_plan_ready.connect(self._on_workflow_clip_plan_ready)
                 highlight_page.clips_generated.connect(self._on_workflow_clips_generated)
-                highlight_page.all_clips_accepted.connect(self._on_workflow_all_clips_accepted)
+                highlight_page.all_clips_reviewed.connect(self._on_workflow_all_clips_reviewed)
                 highlight_page.combined_export_completed.connect(self._on_workflow_combined_completed)
                 highlight_page.set_active_venue(
                     str(self.config_manager.section("workflow").get("venue", "home"))
@@ -941,20 +941,23 @@ class SuiteWindow(QMainWindow):
     def _on_workflow_clips_generated(self) -> None:
         if self.highlight_page is not None:
             self.highlight_page.status_label.setText(
-                "Individual clips are ready. Preview and accept every planned clip to continue to Combined Highlights."
+                "Individual clips are ready. Preview and accept or reject every planned clip; accepted clips will form Combined Highlights."
             )
 
-    def _on_workflow_all_clips_accepted(self) -> None:
+    def _on_workflow_all_clips_reviewed(self) -> None:
         if self.highlight_page is None:
             return
+        accepted = len(self.highlight_page._accepted_clip_keys)
+        rejected = len(self.highlight_page._rejected_clip_keys)
         automatic_combined = (
             self._workflow_preferences().get("combined_highlights", "ask") == "automatic"
         )
         self._show_stage_completion(
-            "All Highlights Accepted",
+            "All Highlights Reviewed",
             (
-                "Every planned highlight clip has been previewed and accepted.\n\n"
-                "Create Combined Highlights now, or continue reviewing the clips."
+                "Every planned highlight clip has been reviewed.\n\n"
+                f"Accepted: {accepted}\nRejected: {rejected}\n\n"
+                "Only accepted clips will be included in Combined Highlights."
             ),
             previous_label="Continue Reviewing",
             next_label="Create Combined Highlights",

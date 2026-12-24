@@ -1,6 +1,6 @@
-# XbotGO Football Match Production Suite — V5.0.0 stable / V5.1.6 development
+# XbotGO Football Match Production Suite — V5.0.0 stable / V5.1.7 development
 
-V5.0.0 remains the stable native Qt release baseline. V5.1.4 established the simplified Match Setup workflow and V5.1.5 refined camera discovery and match-day layout. V5.1.6 adds automatic marker loading after the download hand-off, explicit per-clip preview and acceptance, a combined-export gate, configurable mini-player window/display modes and a corrected Full Match completion return path. V5.1.6 remains in development and is not part of the stable main branch.
+V5.0.0 remains the stable native Qt release baseline. V5.1.4 established the simplified Match Setup workflow, V5.1.5 refined camera discovery and match-day layout, and V5.1.6 added automatic marker loading and the initial per-clip review flow. V5.1.7 adds built-in Mini Player Accept/Reject controls, accepted-only Combined Highlights, numbered display selection, Maximised/taskbar-visible modes and consistent Mini Player button sizing. V5.1.7 remains in development and is not part of the stable main branch.
 
 ## Application features
 
@@ -12,7 +12,7 @@ V5.0.0 remains the stable native Qt release baseline. V5.1.4 established the sim
 - Settings: General club details and graphics, Match Workflow preferences (including automatic stage progression), Highlights and Full Match export settings.
 - Logs: inspect application and background-task messages.
 
-The five production pages are directly accessible from the main sidebar. Completion dialogs provide previous-stage and next-stage actions; optional automatic advancement uses a configurable 5- or 10-second countdown. The Match Stages rail has been removed. Camera Download shows nine recordings and refreshes the selected date range on every search; the obsolete Rescan all recordings option is removed. Highlight Generation shows ten planned clips plus a two-line header, with centred non-filename columns and a flexible Clip filename column that stays within the existing table allocation. The review summary wraps and puts Output on a new line to avoid page overflow; the Review column shows Pending, Previewed and Accepted without reducing Video Preview width. Successful stage-completion dialogs and warning/error messages play the system alert sound. Combined Highlights is enabled only after all clips are accepted. Latest-recording mode offers a timed automatic-download confirmation; successful downloads then advance to marker loading. The Mini Player Window settings provide three window sizes and primary/second-display full-screen modes.
+The five production pages are directly accessible from the main sidebar. Completion dialogs provide previous-stage and next-stage actions; optional automatic advancement uses a configurable 5- or 10-second countdown. Camera Download shows nine recordings and refreshes the selected date range on every search. Highlight Generation shows ten planned clips plus a two-line header, with every data cell centred and the Clip filename column using the remaining table width. The review summary wraps and puts Output on a new line to avoid page overflow. The Review column shows Pending, Previewed, Accepted and Rejected. The Mini Player provides Accept/Reject controls that advance to the next unreviewed clip; rejected clips are omitted from Combined Highlights. Its display settings list each detected display by number and provide Maximised (taskbar visible) and Full screen (taskbar hidden) modes.
 
 ## Installation
 

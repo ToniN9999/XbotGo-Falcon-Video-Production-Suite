@@ -258,6 +258,7 @@ class CombinedHighlightsService:
         *,
         prepared: CombinedWorkflowPlan | None = None,
         match_name: str | None = None,
+        include_clip_paths: tuple[str | Path, ...] | None = None,
     ) -> CombinedWorkflowResult:
         """Ensure the selected recording has every planned clip, then combine it."""
         video = Path(source_video).expanduser().resolve()
@@ -277,6 +278,15 @@ class CombinedHighlightsService:
         plan = prepared.plan
 
         expected = {job.output_path.resolve() for job in plan.jobs}
+        export_expected = (
+            expected
+            if include_clip_paths is None
+            else {Path(path).expanduser().resolve() for path in include_clip_paths}
+        )
+        if export_expected - expected:
+            raise ValidationError("The selected Combined Highlights clips do not belong to the prepared marker plan.")
+        if not export_expected:
+            raise ValidationError("Accept at least one planned clip before creating Combined Highlights.")
         available = set(self.available_clips(video))
         missing = expected - available
         generated = bool(missing)
@@ -293,25 +303,25 @@ class CombinedHighlightsService:
             cancel.raise_if_cancelled()
             available = set(self.available_clips(video))
 
-        verified = tuple(sorted(expected & available, key=lambda item: item.name.casefold()))
-        if len(verified) != len(expected):
-            missing_names = sorted(path.name for path in expected - set(verified))
+        verified = tuple(sorted(export_expected & available, key=lambda item: item.name.casefold()))
+        if len(verified) != len(export_expected):
+            missing_names = sorted(path.name for path in export_expected - set(verified))
             raise ValidationError(
-                "Individual clip generation did not produce every planned clip. Missing: "
+                "Individual clip generation did not produce every accepted clip. Missing: "
                 + ", ".join(missing_names[:8])
             )
 
         if generated:
             report.progress(
                 1.0, "Individual clips ready",
-                f"All {len(verified)} planned individual clips are available. Starting Combined Export.",
+                f"All {len(verified)} accepted individual clips are available. Starting Combined Export.",
                 overall_fraction=0.72,
             )
             export_report = _ProgressPhase(report, offset=0.72, scale=0.28, final_stage=True)
         else:
             report.progress(
                 1.0, "Individual clips verified",
-                f"All {len(verified)} planned individual clips already exist. Starting Combined Export.",
+                f"All {len(verified)} accepted individual clips already exist. Starting Combined Export.",
                 overall_fraction=0.0,
             )
             export_report = _ProgressPhase(report, offset=0.0, scale=1.0, final_stage=True)

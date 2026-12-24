@@ -1,3 +1,16 @@
+## V5.1.7 — Mini Player review, display selection and layout (in development)
+
+- Centre all Planned Highlight Clips data cells horizontally, including Clip filenames.
+- Add Accept and Reject buttons to the Mini Player. Both decisions mark the current clip and automatically load the next unreviewed clip.
+- Show Accepted and Rejected separately in the Review column. Require a decision for every planned clip before Combined Highlights can be created; include accepted clips only, and omit rejected clips from the combined export.
+- Keep the Mini Player on its selected display when Next, Previous, Accept or Reject loads another clip.
+- Replace primary/secondary display labels with explicit Display 1, Display 2 and subsequent detected display numbers. Add Maximised (taskbar visible) and Full screen (taskbar hidden) modes for each display, retaining the three windowed sizes.
+- Standardise Mini Player action-button dimensions.
+- Update application version, VERSION.txt, launcher, changelog, README and user/developer documentation to V5.1.7.
+- Add regression coverage for table alignment, clip decision/advance behaviour, accepted-only Combined Highlights, display placement, taskbar-aware maximising and Mini Player button sizing.
+
+Validation: Windows CI pending. Extended-display placement and real Falcon/media-export acceptance testing remain outstanding.
+
 ## V5.1.6 — Marker review and production hand-offs (in development)
 
 - After a fully verified Camera Download, always show the completion dialog with the configured countdown (10 seconds by default). Continuing or timing out navigates to Highlight Generation and automatically loads the downloaded MP4's Falcon .mark/.track sidecars and builds the planned clip list.
@@ -17,7 +30,7 @@
 - Add regression tests for automatic marker loading after download, clip preview/acceptance gating, display-mode settings, table sizing/alignment, fresh camera searches, alert sounds and the Full Match completion action.
 - Increment application version, launcher, VERSION.txt, README, changelog and user/developer docs together.
 
-Validation: Windows CI run [#720](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51579697820) passed all 164 unit and Qt smoke tests. Hands-on Falcon and export acceptance testing remains required.
+Validation: Windows CI run [#734](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51619606550) passed all 166 unit and Qt smoke tests. Hands-on Falcon and export acceptance testing remains required.
 
 ## V5.1.5 — Match-day usability and camera automation (in development)
 

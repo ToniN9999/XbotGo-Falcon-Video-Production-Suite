@@ -1,6 +1,6 @@
 # XbotGO Football Match Production Suite
 
-**V5.0.0 stable baseline; V5.1.6 in development.**
+**V5.0.0 stable baseline; V5.1.7 in development.**
 
 A Windows desktop application for XbotGo Falcon football recordings: camera discovery and download, marker-based highlight preparation, individual clip generation, Combined Highlights export, Full Match production and thumbnail frame extraction.
 
@@ -37,17 +37,25 @@ For a new Windows installation, follow the [Windows installation guide](Suite%20
 
 The production process starts on **Match Setup**. The full left-hand application sidebar provides direct access to Match Setup, Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker, plus Settings, Logs and About. Match Setup contains a four-step visual guide, Home/Away selection, opponent and generated match details, the match folder and a **Start Production Process** button. There is no second stage-navigation rail.
 
+## V5.1.7 Mini Player Review and Display Controls
+
+V5.1.7 increments the revision because V5.1.6 had already been handed over for testing. The planned-clips table now centres every cell, including Clip filenames. The Mini Player Pop Out includes **Accept** and **Reject** actions; either decision advances to the next unreviewed clip. Accepted clips are included in Combined Highlights and rejected clips are excluded. Every planned clip must be reviewed, and at least one must be accepted.
+
+Mini Player display settings now list **Display 1**, **Display 2** and any other attached display by number. Each display offers **Maximised (taskbar visible)** and **Full screen (taskbar hidden)** modes, as well as the three windowed sizes. Next, Previous, Accept and Reject keep the pop-out on its selected display. All Mini Player action buttons use the same dimensions.
+
+V5.1.7 Windows CI validation is pending. Real extended-display and Falcon/media-export acceptance testing remains outstanding.
+
 ## V5.1.6 Match Review and Production Flow
 
 V5.1.6 refines the production hand-offs and introduces explicit per-clip review. After a successful camera download, the completion dialog now advances after its 10-second countdown and automatically loads the downloaded recording's Falcon markers and planned clips. The user arrives on Highlight Generation with the clip plan ready.
 
-The planned-clips table now includes a Review column with Pending, Previewed and Accepted states. The first planned clip is labelled **Play Clip 1** so the initial preview action is obvious. A clip must be previewed before it can be accepted. Combined Highlights remains disabled until every planned clip has been accepted; completing the review opens a dialog to create Combined Highlights. The existing automatic-combine preference controls whether that prompt counts down automatically.
+The planned-clips table includes a Review column with Pending, Previewed and Accepted states in V5.1.6. V5.1.7 adds Rejected as a fourth state. Every clip must be previewed and then accepted or rejected; only accepted clips are included in Combined Highlights. The first planned clip is labelled **Play Clip 1** so the initial preview action is obvious.
 
-The Highlight Generation empty state uses exactly the same height as the populated planned-clips table, preventing a layout jump when markers load. The table displays ten clips plus a two-line header, keeps its existing allocation beside Video Preview, centres all non-filename columns and gives the Clip filename column the remaining table width. The review summary wraps, with Output on its own line, so long paths do not force the page or Destination card off-screen. The Mini Player Pop Out settings now include three window sizes, full screen on the primary display and full screen on a second monitor. The second-monitor choice is disabled unless Windows reports another display. Full Match completion now offers **Back to Full Match**, keeping the user on the page where the export can be checked. Successful stage-completion dialogs and warning/error messages play the Windows system alert sound. Camera searches refresh the selected date range on every search; the obsolete Rescan all recordings option has been removed.
+The Highlight Generation empty state uses exactly the same height as the populated planned-clips table. The table displays ten clips plus a two-line header, stays within its existing allocation beside Video Preview and now centres all data cells. The review summary wraps, with Output on its own line, so long paths do not force the page or Destination card off-screen. V5.1.7 Mini Player settings list each detected display by number, with separate Maximised (taskbar visible) and Full screen (taskbar hidden) choices, plus three window sizes. Full Match completion now offers **Back to Full Match**, keeping the user on the page where the export can be checked. Successful stage-completion dialogs and warning/error messages play the Windows system alert sound. Camera searches refresh the selected date range on every search; the obsolete Rescan all recordings option has been removed.
 
 V5.1.5 camera discovery and latest-recording automation are retained. The Camera Download table shows nine recordings; the planned-clips table shows eleven rows; no-camera and no-recordings states remain explicit. Page-level scrolling remains disabled while data tables scroll internally.
 
-V5.1.6 Windows CI run [#720](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51579697820) passed all 164 unit and Qt smoke tests. Real Falcon download, sidecar marker loading, clip review, Combined Highlights and Full Match exports still require hands-on acceptance testing.
+V5.1.6 Windows CI run [#734](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51619606550) passed all 166 unit and Qt smoke tests. Real Falcon download, sidecar marker loading, clip review, Combined Highlights and Full Match exports still require hands-on acceptance testing.
 
 ## Documentation
 

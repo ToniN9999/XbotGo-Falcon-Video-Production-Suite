@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QRect
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -65,6 +65,22 @@ class MiniPlayerTests(unittest.TestCase):
         finally:
             panel.close()
 
+    def test_visible_mini_player_is_not_repositioned_when_reopened_for_next_clip(self):
+        host = QWidget()
+        panel = VideoPreviewPanel(host)
+        try:
+            with patch.object(panel, "_show_mini_player_window", wraps=panel._show_mini_player_window) as placement:
+                panel.open_mini_player()
+                self.app.processEvents()
+                self.assertTrue(panel._mini_dialog.isVisible())
+                panel.open_mini_player()
+                self.app.processEvents()
+                self.assertEqual(placement.call_count, 1)
+        finally:
+            panel.stop()
+            panel.close()
+            host.close()
+
     def test_mini_player_exposes_source_controls_and_controls_shared_audio(self):
         host = QWidget()
         host.colors = {"window": "#123456"}
@@ -84,11 +100,31 @@ class MiniPlayerTests(unittest.TestCase):
             self.assertEqual(dialog.play_pause_button.text(), "Play")
             self.assertEqual(dialog.previous_clip_button.text(), "Previous")
             self.assertEqual(dialog.next_clip_button.text(), "Next")
+            self.assertEqual(dialog.accept_clip_button.text(), "Accept")
+            self.assertEqual(dialog.reject_clip_button.text(), "Reject")
+            button_sizes = [
+                (button.width(), button.height())
+                for button in (
+                    dialog.previous_clip_button, dialog.play_pause_button,
+                    dialog.next_clip_button, dialog.accept_clip_button,
+                    dialog.reject_clip_button, dialog.mute_button,
+                )
+            ]
+            self.assertEqual(len(set(button_sizes)), 1)
             self.assertFalse(dialog.previous_clip_button.isEnabled())
             self.assertFalse(dialog.next_clip_button.isEnabled())
             self.assertEqual(dialog.position_slider.orientation(), Qt.Orientation.Horizontal)
             self.assertEqual(dialog.time_label.text(), "00:00 / 00:00")
             self.assertEqual(dialog.mute_button.text(), "Mute")
+
+            review_actions = []
+            panel.set_clip_review_callbacks(
+                lambda: review_actions.append("accepted"),
+                lambda: review_actions.append("rejected"),
+            )
+            dialog.accept_clip_button.click()
+            dialog.reject_clip_button.click()
+            self.assertEqual(review_actions, ["accepted", "rejected"])
 
             dialog.volume_slider.setValue(35)
             self.assertAlmostEqual(panel.audio_output.volume(), 0.35, places=2)
@@ -106,6 +142,96 @@ class MiniPlayerTests(unittest.TestCase):
             panel.stop()
             panel.close()
             host.close()
+
+
+class MiniPlayerDisplayPlacementTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    class FakeScreen:
+        def __init__(self, full_geometry: QRect, work_geometry: QRect):
+            self._full = full_geometry
+            self._work = work_geometry
+
+        def geometry(self):
+            return self._full
+
+        def availableGeometry(self):
+            return self._work
+
+    class FakeWindowHandle:
+        def __init__(self):
+            self.screen = None
+
+        def setScreen(self, screen):
+            self.screen = screen
+
+    class FakeDialog:
+        def __init__(self):
+            self.handle = MiniPlayerDisplayPlacementTests.FakeWindowHandle()
+            self.geometry = None
+            self.fullscreen = False
+            self.maximized = False
+
+        def hide(self):
+            pass
+
+        def create(self):
+            pass
+
+        def windowHandle(self):
+            return self.handle
+
+        def setGeometry(self, geometry):
+            self.geometry = geometry
+
+        def showFullScreen(self):
+            self.fullscreen = True
+
+        def showMaximized(self):
+            self.maximized = True
+
+        def resize(self, *_args):
+            pass
+
+        def move(self, *_args):
+            pass
+
+        def show(self):
+            pass
+
+    def test_display_two_maximised_uses_available_work_area_and_keeps_taskbar(self):
+        panel = VideoPreviewPanel()
+        screen_one = self.FakeScreen(QRect(0, 0, 1920, 1080), QRect(0, 0, 1920, 1040))
+        screen_two = self.FakeScreen(QRect(1920, 0, 1920, 1080), QRect(1920, 0, 1920, 1040))
+        panel._available_screens = lambda: [screen_one, screen_two]
+        panel._mini_window_mode = "display_2_maximized"
+        dialog = self.FakeDialog()
+        try:
+            panel._show_mini_player_window(dialog)
+            self.assertIs(dialog.handle.screen, screen_two)
+            self.assertEqual(dialog.geometry, screen_two.availableGeometry())
+            self.assertTrue(dialog.maximized)
+            self.assertFalse(dialog.fullscreen)
+        finally:
+            panel.close()
+
+    def test_display_two_fullscreen_uses_full_screen_geometry(self):
+        panel = VideoPreviewPanel()
+        screen_one = self.FakeScreen(QRect(0, 0, 1920, 1080), QRect(0, 0, 1920, 1040))
+        screen_two = self.FakeScreen(QRect(1920, 0, 1920, 1080), QRect(1920, 0, 1920, 1040))
+        panel._available_screens = lambda: [screen_one, screen_two]
+        panel._mini_window_mode = "display_2_fullscreen"
+        dialog = self.FakeDialog()
+        try:
+            panel._show_mini_player_window(dialog)
+            self.assertIs(dialog.handle.screen, screen_two)
+            self.assertEqual(dialog.geometry, screen_two.geometry())
+            self.assertTrue(dialog.fullscreen)
+            self.assertFalse(dialog.maximized)
+        finally:
+            panel.close()
 
 
 if __name__ == "__main__":

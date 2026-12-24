@@ -469,5 +469,30 @@ class CombinedHighlightsServiceTests(unittest.TestCase):
                 service.resolved_settings("neutral")
 
 
+
+    def test_create_workflow_exports_only_the_selected_accepted_clip_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _match_root, source, clips_dir, clips, _unrelated = self._make_fixture(root)
+            config = self._write_config(root, clips_dir)
+            engine = FakeCombinedEngine()
+            service = CombinedHighlightsService(config, FakeMediaTools(root), engine=engine)
+            marker_service, clip_service, _review = self._workflow_fakes(source, clips, clips_dir)
+            prepared = service.prepare_workflow(
+                source, marker_service, clip_service, {"before_seconds": 10, "after_seconds": 3},
+                FakeCancel(), FakeReport(),
+            )
+            result = service.create_workflow(
+                source, "home", marker_service, clip_service,
+                {"before_seconds": 10, "after_seconds": 3},
+                FakeCancel(), FakeReport(),
+                prepared=prepared,
+                include_clip_paths=(clips[1],),
+            )
+            self.assertFalse(result.generated_clips)
+            self.assertEqual(result.export.metadata["clip_count"], 1)
+            self.assertEqual(engine.clip_paths, (clips[1].resolve(),))
+            self.assertEqual(result.export.output_video, service.output_path(source))
+
 if __name__ == "__main__":
     unittest.main()

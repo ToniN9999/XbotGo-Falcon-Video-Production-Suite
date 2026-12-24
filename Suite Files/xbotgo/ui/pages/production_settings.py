@@ -141,7 +141,7 @@ class ProductionSettingsWidget(QWidget):
 
         player_card, player_layout = self._card(
             "Mini Player Window",
-            "Choose the size and display used when Mini Player Pop Out is enabled. Full-screen on a second monitor is available only when Windows detects another display.",
+            "Choose a numbered connected display and use Maximised to keep the taskbar visible or Full screen to cover it. Windowed sizes are also available.",
         )
         player_row = QHBoxLayout()
         player_label = QLabel("Pop-out window mode")
@@ -151,8 +151,6 @@ class ProductionSettingsWidget(QWidget):
             ("Windowed — 720 × 420", "720x420"),
             ("Windowed — 960 × 540", "960x540"),
             ("Windowed — 1280 × 720", "1280x720"),
-            ("Full screen — primary display", "fullscreen"),
-            ("Full screen — second monitor", "second_screen"),
         ):
             self.mini_player_window_mode.addItem(label, value)
         player_row.addWidget(player_label)
@@ -424,11 +422,15 @@ class ProductionSettingsWidget(QWidget):
         self.require_track.setChecked(bool(highlights.get("require_track_file", True)))
         self.overwrite_clips.setChecked(bool(highlights.get("overwrite", False)))
         saved_window_mode = str(preview.get("mini_player_window_mode", "720x420") or "720x420")
+        saved_window_mode = {
+            "fullscreen": "display_1_fullscreen",
+            "second_screen": "display_2_fullscreen",
+        }.get(saved_window_mode, saved_window_mode)
+        self._refresh_mini_player_display_options()
         window_mode_index = self.mini_player_window_mode.findData(saved_window_mode)
         self.mini_player_window_mode.setCurrentIndex(
             window_mode_index if window_mode_index >= 0 else 0
         )
-        self._refresh_mini_player_display_options()
 
         profiles = combined.get("profiles", {})
         profiles = profiles if isinstance(profiles, dict) else {}
@@ -473,17 +475,43 @@ class ProductionSettingsWidget(QWidget):
         self._sync_full_match_option_states()
 
     def _refresh_mini_player_display_options(self, *_args) -> None:
-        has_second_display = len(QGuiApplication.screens()) > 1
-        model = self.mini_player_window_mode.model()
-        second_index = self.mini_player_window_mode.findData("second_screen")
-        if model is not None and second_index >= 0:
-            item = model.item(second_index)
-            if item is not None:
-                item.setEnabled(has_second_display)
+        current_mode = str(self.mini_player_window_mode.currentData() or "720x420")
+        current_mode = {
+            "fullscreen": "display_1_fullscreen",
+            "second_screen": "display_2_fullscreen",
+        }.get(current_mode, current_mode)
+        screens = QGuiApplication.screens()
+        combo = self.mini_player_window_mode
+        combo.blockSignals(True)
+        combo.clear()
+        for label, value in (
+            ("Windowed — 720 × 420", "720x420"),
+            ("Windowed — 960 × 540", "960x540"),
+            ("Windowed — 1280 × 720", "1280x720"),
+        ):
+            combo.addItem(label, value)
+        for index, screen in enumerate(screens, start=1):
+            screen_name = str(screen.name() or "").strip()
+            suffix = f" ({screen_name})" if screen_name else ""
+            combo.addItem(
+                f"Display {index}{suffix} — Maximised (taskbar visible)",
+                f"display_{index}_maximized",
+            )
+            combo.addItem(
+                f"Display {index}{suffix} — Full screen (taskbar hidden)",
+                f"display_{index}_fullscreen",
+            )
+        selected_index = combo.findData(current_mode)
+        combo.setCurrentIndex(selected_index if selected_index >= 0 else 0)
+        combo.blockSignals(False)
+        details = "; ".join(
+            f"Display {index}: {screen.geometry().width()} × {screen.geometry().height()} pixels"
+            for index, screen in enumerate(screens, start=1)
+        ) or "No display information is available."
         self.mini_player_display_hint.setText(
-            "Second monitor detected. Full-screen output can be sent to that display."
-            if has_second_display
-            else "No second monitor detected. The second-monitor option is disabled until another display is connected."
+            f"Detected {len(screens)} display(s). {details}. "
+            "Maximised uses the available work area and leaves the taskbar visible; "
+            "Full screen covers the taskbar."
         )
 
     def _changed(self, *_args) -> None:
