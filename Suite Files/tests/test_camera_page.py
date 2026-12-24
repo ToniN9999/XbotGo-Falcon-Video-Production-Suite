@@ -174,11 +174,19 @@ class CameraDownloadPageTests(unittest.TestCase):
                         recorded_at=datetime(2026, 12, 18, 10, 11, 12, tzinfo=timezone.utc),
                     ),
                 ]
-                page._populate_recordings()
+                page._active_task_id = "camera-search-test"
+                page._active_operation = "camera-search"
                 window._production_process_active = True
                 with patch("xbotgo.ui.main_window.StageCompletionDialog", FakeCompletionDialog):
-                    with patch.object(page, "download_recordings") as download:
-                        window._on_workflow_recordings_loaded()
+                    with patch.object(page, "_start_download_batch") as download_batch:
+                        page._on_task_result(
+                            "camera-search-test",
+                            CameraSearchResult(
+                                camera=page._camera,
+                                recordings=tuple(page._recordings),
+                            ),
+                        )
+
                 self.assertIsNotNone(FakeCompletionDialog.latest)
                 dialog = FakeCompletionDialog.latest
                 self.assertEqual(dialog.args[1], "Latest Falcon Recording Found")
@@ -187,7 +195,11 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertEqual(dialog.args[4], "Download Now")
                 self.assertTrue(dialog.kwargs["auto_advance"])
                 self.assertEqual(dialog.kwargs["delay_seconds"], 10)
-                download.assert_called_once_with(only_missing=False)
+                self.assertIsNone(page._active_task_id)
+                download_batch.assert_called_once_with(
+                    [page._recordings[0]],
+                    resuming=False,
+                )
                 self.assertIn("Automatically downloading", page.status_label.text())
             finally:
                 window.close()

@@ -617,6 +617,14 @@ class CameraDownloadPage(QWidget):
                 self._save_settings()
             self._recordings = list(result.recordings)
             self._populate_recordings()
+
+            # A completed search has delivered its result. Release the page's
+            # active-task guard before emitting recordings_loaded, because the
+            # Match Setup callback may immediately begin the selected download.
+            self._active_task_id = None
+            self._active_operation = None
+            self._set_running(False)
+
             if self._camera is None:
                 self.discovery_status.setText("Falcon not found")
                 self.status_label.setText(
