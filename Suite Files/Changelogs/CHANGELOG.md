@@ -6,7 +6,8 @@
 - Require each planned clip to be previewed before it can be accepted. Show per-clip acceptance progress and allow an accepted clip to be unaccepted.
 - Keep Generate Combined Highlights disabled until every planned clip has been accepted. Once all are accepted, show a completion prompt; the existing automatic-combine preference controls its countdown behaviour.
 - Keep automatic clip generation from the selected workflow preference, but do not bypass the review/acceptance requirement for Combined Highlights.
-- Increase the no-plan Planned Clips area and embedded Video Preview minimum working area so the empty state uses more of the available window space.
+- Make the no-plan Planned Clips empty state exactly the same height as the populated table, keeping the Video Preview aligned and preventing a layout jump when markers load.
+- Keep the Planned Highlight Clips table within its existing width: show ten clip rows plus a two-line header, wrap long headings, use compact optimised column widths and disable horizontal scrolling so the Video Preview does not lose width.
 - Add Mini Player Window settings under Settings → Highlights: Windowed 720×420, 960×540 and 1280×720; Full Screen on the primary display; and Full Screen on a second monitor. Detect display availability at runtime and disable the second-monitor option when no additional display is connected. Fall back to a windowed player if the second display is unavailable when opening the mini player.
 - Change the Full Match completion dialog's previous action to **Back to Full Match**, returning to Full Match Generation rather than Highlight Generation.
 - Add regression tests for auto marker loading after download, clip preview/acceptance gating, display-mode settings and the Full Match completion action.
