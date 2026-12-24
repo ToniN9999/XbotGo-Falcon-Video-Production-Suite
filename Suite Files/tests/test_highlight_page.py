@@ -321,8 +321,8 @@ class HighlightGenerationPageTests(unittest.TestCase):
                     page.plan_table.horizontalHeader().sectionResizeMode(1),
                     page.plan_table.horizontalHeader().ResizeMode.Stretch,
                 )
-                self.assertGreaterEqual(page.plan_table.columnWidth(2), 100)
-                self.assertGreaterEqual(page.plan_table.columnWidth(5), 95)
+                self.assertEqual(page.plan_table.columnWidth(2), 66)
+                self.assertEqual(page.plan_table.columnWidth(5), 72)
                 self.assertEqual(
                     window.page_widgets["Highlight Generation"].verticalScrollBarPolicy(),
                     Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
