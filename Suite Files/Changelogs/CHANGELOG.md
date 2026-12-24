@@ -1,3 +1,19 @@
+## V5.1.6 — Marker review and production hand-offs (in development)
+
+- After a fully verified Camera Download, always show the completion dialog with the configured countdown (10 seconds by default). Continuing or timing out navigates to Highlight Generation and automatically loads the downloaded MP4's Falcon .mark/.track sidecars and builds the planned clip list.
+- Clarify the first preview action: the Play button is labelled with the selected clip number, e.g. **Play Clip 1**.
+- Add a **Review** column to Planned Highlight Clips with Pending, Previewed and Accepted states.
+- Require each planned clip to be previewed before it can be accepted. Show per-clip acceptance progress and allow an accepted clip to be unaccepted.
+- Keep Generate Combined Highlights disabled until every planned clip has been accepted. Once all are accepted, show a completion prompt; the existing automatic-combine preference controls its countdown behaviour.
+- Keep automatic clip generation from the selected workflow preference, but do not bypass the review/acceptance requirement for Combined Highlights.
+- Increase the no-plan Planned Clips area and embedded Video Preview minimum working area so the empty state uses more of the available window space.
+- Add Mini Player Window settings under Settings → Highlights: Windowed 720×420, 960×540 and 1280×720; Full Screen on the primary display; and Full Screen on a second monitor. Detect display availability at runtime and disable the second-monitor option when no additional display is connected. Fall back to a windowed player if the second display is unavailable when opening the mini player.
+- Change the Full Match completion dialog's previous action to **Back to Full Match**, returning to Full Match Generation rather than Highlight Generation.
+- Add regression tests for auto marker loading after download, clip preview/acceptance gating, display-mode settings and the Full Match completion action.
+- Increment application version, launcher, VERSION.txt, README, changelog and user/developer docs together.
+
+Validation: Windows CI pending for V5.1.6. Hands-on Falcon and export acceptance testing remains required.
+
 ## V5.1.5 — Match-day usability and camera automation (in development)
 
 - Expand the four Match Setup process cards with practical instructions for setup, Falcon download, marker validation/highlight creation and Full Match rendering.

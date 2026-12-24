@@ -1,6 +1,6 @@
-# XbotGO Football Match Production Suite — V5.0.0 stable / V5.1.5 development
+# XbotGO Football Match Production Suite — V5.0.0 stable / V5.1.6 development
 
-V5.0.0 remains the stable native Qt release baseline. V5.1.4 established the simplified Match Setup workflow. V5.1.5 adds match-day usability refinements, larger working areas, clearer Falcon search outcomes and automatic latest-recording download with a timed confirmation. V5.1.5 remains in development and is not part of the stable main branch.
+V5.0.0 remains the stable native Qt release baseline. V5.1.4 established the simplified Match Setup workflow and V5.1.5 refined camera discovery and match-day layout. V5.1.6 adds automatic marker loading after the download hand-off, explicit per-clip preview and acceptance, a combined-export gate, configurable mini-player window/display modes and a corrected Full Match completion return path. V5.1.6 remains in development and is not part of the stable main branch.
 
 ## Application features
 
@@ -12,7 +12,7 @@ V5.0.0 remains the stable native Qt release baseline. V5.1.4 established the sim
 - Settings: General club details and graphics, Match Workflow preferences (including automatic stage progression), Highlights and Full Match export settings.
 - Logs: inspect application and background-task messages.
 
-The five production pages are directly accessible from the main sidebar. Completion dialogs provide previous-stage and next-stage actions; optional automatic advancement uses a configurable 5- or 10-second countdown. The Match Stages rail has been removed. Camera Download shows nine recordings, Highlight Generation shows eleven planned clips with an explicit empty state, and latest-recording mode offers a timed automatic-download confirmation after Match Setup starts the production process.
+The five production pages are directly accessible from the main sidebar. Completion dialogs provide previous-stage and next-stage actions; optional automatic advancement uses a configurable 5- or 10-second countdown. The Match Stages rail has been removed. Camera Download shows nine recordings, Highlight Generation shows eleven planned clips with a Review status for Pending, Previewed and Accepted. Combined Highlights is enabled only after all clips are accepted. Latest-recording mode offers a timed automatic-download confirmation; successful downloads then advance to marker loading. The Mini Player Window settings provide three window sizes and primary/second-display full-screen modes.
 
 ## Installation
 
@@ -40,4 +40,4 @@ Do not commit user configuration, personal media, exports, logs or downloaded FF
 
 ## Testing
 
-The Windows CI workflow compiles the application and runs unit and offscreen Qt smoke tests using Python 3.12. V5.1.4 baseline CI run #701 passed all 158 tests. V5.1.5 Windows CI run #710 passed all 161 unit and Qt smoke tests on Windows Server 2025. Real Falcon discovery/download and media-export acceptance remains outstanding. Synthetic-media automated tests do not replace testing with actual Falcon footage and media exports on the target PC.
+The Windows CI workflow compiles the application and runs unit and offscreen Qt smoke tests using Python 3.12. V5.1.4 baseline CI run #701 passed all 158 tests. V5.1.5 Windows CI run #710 passed all 161 unit and Qt smoke tests. V5.1.6 must pass its own Windows CI run before handover. Real Falcon discovery/download and media-export acceptance remains outstanding. Synthetic-media automated tests do not replace testing with actual Falcon footage and media exports on the target PC.

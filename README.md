@@ -1,6 +1,6 @@
 # XbotGO Football Match Production Suite
 
-**V5.0.0 stable baseline; V5.1.5 in development.**
+**V5.0.0 stable baseline; V5.1.6 in development.**
 
 A Windows desktop application for XbotGo Falcon football recordings: camera discovery and download, marker-based highlight preparation, individual clip generation, Combined Highlights export, Full Match production and thumbnail frame extraction.
 
@@ -37,17 +37,17 @@ For a new Windows installation, follow the [Windows installation guide](Suite%20
 
 The production process starts on **Match Setup**. The full left-hand application sidebar provides direct access to Match Setup, Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker, plus Settings, Logs and About. Match Setup contains a four-step visual guide, Home/Away selection, opponent and generated match details, the match folder and a **Start Production Process** button. There is no second stage-navigation rail.
 
-## V5.1.5 Match-Day Usability
+## V5.1.6 Match Review and Production Flow
 
-Match Setup is the single workflow landing page; the main application sidebar is the only navigation system. Its four-step guide now explains each stage in more detail: match setup and folder confirmation, Falcon discovery and sidecar download, marker validation and highlight creation, then Full Match rendering.
+V5.1.6 refines the production hand-offs and introduces explicit per-clip review. After a successful camera download, the completion dialog now advances after its 10-second countdown and automatically loads the downloaded recording's Falcon markers and planned clips. The user arrives on Highlight Generation with the clip plan ready.
 
-The Start Production Process action validates the team name, opponent and default match folder, creates the match folder and starts Falcon discovery. When **Automatically download the latest Falcon recording** is selected, the latest camera-timestamped recording is selected and a confirmation dialog displays its filename. The **Download Now** button has a 10-second countdown; the user can stop the automatic action and remain on Camera Download to choose manually. A search that finds no Falcon or no recordings now gives explicit status and a dialog instead of a subtle status-line change.
+The planned-clips table now includes a Review column with Pending, Previewed and Accepted states. The first planned clip is labelled **Play Clip 1** so the initial preview action is obvious. A clip must be previewed before it can be accepted. Combined Highlights remains disabled until every planned clip has been accepted; completing the review opens a dialog to create Combined Highlights. The existing automatic-combine preference controls whether that prompt counts down automatically.
 
-The Camera Download table now shows nine recordings at once. The Highlight Generation planned-clips table shows eleven clips, with a dedicated empty-state panel before a plan is loaded; the Video Preview panel expands to match the planned-clips area. Thumbnail Frame Picker's preview area is taller. These changes use the vertical space reclaimed by the simplified navigation while keeping internal table scrolling.
+The Highlight Generation empty state and Video Preview have larger default working areas. The Mini Player Pop Out settings now include three window sizes, full screen on the primary display and full screen on a second monitor. The second-monitor choice is disabled unless Windows reports another display. Full Match completion now offers **Back to Full Match**, keeping the user on the page where the export can be checked.
 
-The existing two-button completion dialogs and optional 5/10-second stage progression remain unchanged. Failed, cancelled or incomplete operations do not trigger automatic progression.
+V5.1.5 camera discovery and latest-recording automation are retained. The Camera Download table shows nine recordings; the planned-clips table shows eleven rows; no-camera and no-recordings states remain explicit. Page-level scrolling remains disabled while data tables scroll internally.
 
-V5.1.5 Windows CI run [#710](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51561875840) passed all 161 unit and Qt smoke tests. Coverage includes camera search outcomes, latest-recording confirmation and download action, stopping the confirmation, the expanded planned-clips table and its empty state, and the taller thumbnail preview. Real Falcon download, marker loading, Combined Highlights and Full Match exports still require hands-on acceptance testing.
+V5.1.6 Windows CI validation is pending. Real Falcon download, sidecar marker loading, clip review, Combined Highlights and Full Match exports still require hands-on acceptance testing.
 
 ## Documentation
 
