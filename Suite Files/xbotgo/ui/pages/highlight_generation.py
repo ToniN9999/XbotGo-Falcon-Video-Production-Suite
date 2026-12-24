@@ -620,7 +620,7 @@ class HighlightGenerationPage(QWidget):
         self.plan_table = QTableWidget(0, 7)
         self.plan_table.setObjectName("highlightPlanTable")
         self.plan_table.setHorizontalHeaderLabels([
-            "Marker\\nNo.", "Clip", "Start", "End", "Markers\\nMerged", "File\\nStatus", "Review"
+            "Marker\nNo.", "Clip", "Start", "End", "Markers\nMerged", "File\nStatus", "Review"
         ])
         self.plan_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.plan_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
