@@ -120,7 +120,7 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.plan_empty_title.text(), "No Planned Clips Yet")
                 self.assertEqual(
                     [page.plan_table.horizontalHeaderItem(i).text() for i in range(7)],
-                    ["Marker\\nNo.", "Clip", "Start", "End", "Markers\\nMerged", "File\\nStatus", "Review"],
+                    ["Marker\nNo.", "Clip", "Start", "End", "Markers\nMerged", "File\nStatus", "Review"],
                 )
                 self.assertEqual(page.match_name_edit.text(), "Waterbeach vs Ely")
                 self.assertEqual(page.destination_values["video"].text(), "Highlights - Waterbeach vs Ely.mp4")
