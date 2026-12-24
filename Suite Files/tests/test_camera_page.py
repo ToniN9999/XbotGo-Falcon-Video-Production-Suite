@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 from xbotgo.infrastructure.config_manager import ConfigManager
 from xbotgo.infrastructure.logging_manager import LoggingManager
 from xbotgo.services.camera_service import CameraService
-from xbotgo.core.models import Recording
+from xbotgo.core.models import CameraConnection, CameraSearchResult, Recording
 from xbotgo.ui.main_window import SuiteWindow
 from xbotgo.ui.pages.camera_download import CameraDownloadPage
 from xbotgo.workers.task_manager import TaskManager
@@ -92,6 +92,158 @@ class CameraDownloadPageTests(unittest.TestCase):
                 tasks.wait_for_done(1000)
                 logger.close()
 
+    def test_search_result_distinguishes_missing_camera_and_empty_recording_list(self) -> None:
+        cases = (
+            (
+                CameraSearchResult(camera=None),
+                "FALCON NOT FOUND",
+                "Falcon not found",
+            ),
+            (
+                CameraSearchResult(camera=CameraConnection(ip_address="192.168.1.238")),
+                "FALCON CONNECTED",
+                "Falcon connected, but no recordings were found",
+            ),
+        )
+        for result, status_fragment, dialog_title in cases:
+            with self.subTest(dialog_title=dialog_title), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                config = ConfigManager(root / "config.json")
+                config.load()
+                logger = LoggingManager(root / "logs")
+                logger.configure()
+                tasks = TaskManager()
+                page = CameraDownloadPage(
+                    config,
+                    CameraService(config.path, engine=FakeFalconEngine()),
+                    tasks,
+                )
+                page._active_task_id = "camera-search-test"
+                page._active_operation = "camera-search"
+                try:
+                    with patch("xbotgo.ui.pages.camera_download.show_themed_message") as message:
+                        page._on_task_result("camera-search-test", result)
+                    self.assertIn(status_fragment, page.status_label.text())
+                    self.assertIn("font-weight: 700", page.status_label.styleSheet())
+                    self.assertEqual(message.call_args.args[1], dialog_title)
+                finally:
+                    page.close()
+                    tasks.cancel_all()
+                    tasks.wait_for_done(1000)
+                    logger.close()
+
+    def test_latest_recording_mode_confirms_and_starts_download_after_timeout_action(self) -> None:
+        class FakeCompletionDialog:
+            PREVIOUS = 2
+            NEXT = 1
+            latest = None
+
+            def __init__(self, *args, **kwargs):
+                self.args = args
+                self.kwargs = kwargs
+                FakeCompletionDialog.latest = self
+
+            def exec(self):
+                return self.NEXT
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            config.update_section("match_workflow", {"camera_selection": "latest"})
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            tasks = TaskManager()
+            window = SuiteWindow(
+                config,
+                logger,
+                root,
+                camera_service=CameraService(config.path, engine=FakeFalconEngine()),
+                task_manager=tasks,
+            )
+            try:
+                page = window.camera_page
+                page._camera = CameraConnection(ip_address="192.168.1.238")
+                page._recordings = [
+                    Recording(
+                        filename="VID_20261220_101112_01_01.mp4",
+                        recorded_at=datetime(2026, 12, 20, 10, 11, 12, tzinfo=timezone.utc),
+                    ),
+                    Recording(
+                        filename="VID_20261218_101112_01_01.mp4",
+                        recorded_at=datetime(2026, 12, 18, 10, 11, 12, tzinfo=timezone.utc),
+                    ),
+                ]
+                page._populate_recordings()
+                window._production_process_active = True
+                with patch("xbotgo.ui.main_window.StageCompletionDialog", FakeCompletionDialog):
+                    with patch.object(page, "download_recordings") as download:
+                        window._on_workflow_recordings_loaded()
+                self.assertIsNotNone(FakeCompletionDialog.latest)
+                dialog = FakeCompletionDialog.latest
+                self.assertEqual(dialog.args[1], "Latest Falcon Recording Found")
+                self.assertIn("VID_20261220_101112_01_01.mp4", dialog.args[2])
+                self.assertEqual(dialog.args[3], "Stop and Choose Manually")
+                self.assertEqual(dialog.args[4], "Download Now")
+                self.assertTrue(dialog.kwargs["auto_advance"])
+                self.assertEqual(dialog.kwargs["delay_seconds"], 10)
+                download.assert_called_once_with(only_missing=False)
+                self.assertIn("Automatically downloading", page.status_label.text())
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logger.close()
+
+    def test_latest_recording_confirmation_stop_keeps_user_on_camera_page(self) -> None:
+        class FakeCompletionDialog:
+            PREVIOUS = 2
+            NEXT = 1
+
+            def __init__(self, *args, **kwargs):
+                self.kwargs = kwargs
+
+            def exec(self):
+                return self.PREVIOUS
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = ConfigManager(root / "football_suite_config.json")
+            config.load()
+            config.update_section("match_workflow", {"camera_selection": "latest"})
+            logger = LoggingManager(root / "logs")
+            logger.configure()
+            tasks = TaskManager()
+            window = SuiteWindow(
+                config,
+                logger,
+                root,
+                camera_service=CameraService(config.path, engine=FakeFalconEngine()),
+                task_manager=tasks,
+            )
+            try:
+                page = window.camera_page
+                page._camera = CameraConnection(ip_address="192.168.1.238")
+                page._recordings = [
+                    Recording(
+                        filename="VID_20261220_101112_01_01.mp4",
+                        recorded_at=datetime(2026, 12, 20, 10, 11, 12, tzinfo=timezone.utc),
+                    ),
+                ]
+                page._populate_recordings()
+                window._production_process_active = True
+                with patch("xbotgo.ui.main_window.StageCompletionDialog", FakeCompletionDialog):
+                    with patch.object(page, "download_recordings") as download:
+                        window._on_workflow_recordings_loaded()
+                download.assert_not_called()
+                self.assertFalse(window._production_process_active)
+                self.assertIn("Automatic download stopped", page.status_label.text())
+            finally:
+                window.close()
+                tasks.cancel_all()
+                tasks.wait_for_done(1000)
+                logger.close()
+
     def test_camera_page_is_native_and_has_expected_controls(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -125,7 +277,7 @@ class CameraDownloadPageTests(unittest.TestCase):
                 self.assertFalse(hasattr(window, "open_legacy_workspace"))
                 self.assertEqual(page.resume_button.text(), "Resume Selected")
                 self.assertFalse(page.resume_button.isEnabled())
-                expected_table_height = 36 + (6 * 34) + 4
+                expected_table_height = 36 + (9 * 34) + 4
                 self.assertEqual(page.recording_table.minimumHeight(), expected_table_height)
                 self.assertEqual(page.recording_table.maximumHeight(), expected_table_height)
                 self.assertEqual(

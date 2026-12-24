@@ -106,7 +106,11 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.preview_button.height(), camera_button_height)
                 self.assertEqual(page.generate_button.height(), camera_button_height)
                 self.assertEqual(page.combined_button.height(), camera_button_height)
-                self.assertEqual(page.plan_table.height(), 280)
+                self.assertEqual(page.plan_table.height(), 370)
+                self.assertTrue(page.plan_table.isHidden())
+                self.assertFalse(page.plan_empty_state.isHidden())
+                self.assertTrue(page.individual_review_row_widget.isHidden())
+                self.assertEqual(page.plan_empty_title.text(), "No planned clips yet")
                 self.assertEqual(
                     [page.plan_table.horizontalHeaderItem(i).text() for i in range(6)],
                     ["Marker No.", "Clip", "Start", "End", "Markers merged", "Status"],
@@ -156,8 +160,12 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(hasattr(page, "preview_panel"))
                 page.set_review_layout("individual")
                 self.assertTrue(page.plan_table.isHidden())
+                self.assertTrue(page.plan_empty_state.isHidden())
                 self.assertFalse(page.individual_review_row_widget.isHidden())
                 page.set_review_layout("list")
+                self.assertFalse(page.plan_empty_state.isHidden())
+                self.assertTrue(page.plan_table.isHidden())
+                self.assertTrue(page.individual_review_row_widget.isHidden())
                 self.assertFalse(page.plan_table.isHidden())
                 self.assertTrue(page.individual_review_row_widget.isHidden())
                 self.assertTrue(hasattr(page, "always_fullscreen_check"))

@@ -138,6 +138,7 @@ class ThumbnailFramePickerPageTests(unittest.TestCase):
                     self.assertEqual(window.thumbnail_page.time_spin.value(), 1.1)
                     self.assertFalse(window.thumbnail_page.save_button.isEnabled())
                     self.assertFalse(hasattr(window.thumbnail_page, "load_button"))
+                    self.assertEqual(window.thumbnail_page.preview_label.minimumHeight(), 380)
                     window.thumbnail_page._save_preferred_frame_time(1.375)
                     self.assertEqual(config.section("thumbnail")["frame_time_seconds"], 1.375)
                     reloaded = ConfigManager(root / "football_suite_config.json")

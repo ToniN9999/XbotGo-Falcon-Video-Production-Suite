@@ -62,6 +62,7 @@ class CameraDownloadPage(QWidget):
 
     recording_downloaded = Signal(str)
     recordings_loaded = Signal()
+    search_failed = Signal(str)
 
     COLUMNS = ("Date", "Time", "Recording", "Size", "Duration", "Match", "Status")
 
@@ -593,8 +594,13 @@ class CameraDownloadPage(QWidget):
         if snapshot.finished_at is not None:
             if snapshot.state == TaskState.CANCELLED:
                 self.status_label.setText("Operation stopped. Completed downloads are kept; partial files can resume.")
+                if self._active_operation == "camera-search":
+                    self.search_failed.emit("Camera search was cancelled before any recordings were loaded.")
             elif snapshot.state == TaskState.FAILED:
-                self.status_label.setText(f"Operation failed: {snapshot.error or 'Unknown error'}")
+                self.status_label.setText(f"Camera search failed: {snapshot.error or 'Unknown error'}")
+                self.status_label.setStyleSheet("font-weight: 700;")
+                if self._active_operation == "camera-search":
+                    self.search_failed.emit(snapshot.error or "Camera search failed.")
             self._active_task_id = None
             self._active_operation = None
             self._set_running(False)

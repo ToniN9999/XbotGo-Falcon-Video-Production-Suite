@@ -522,6 +522,7 @@ class SuiteWindow(QMainWindow):
                 self.camera_page = camera_page
                 camera_page.recording_downloaded.connect(self._on_recording_downloaded)
                 camera_page.recordings_loaded.connect(self._on_workflow_recordings_loaded)
+                camera_page.search_failed.connect(self._on_workflow_camera_search_failed)
                 camera_page.set_match_destination(
                     str(self.config_manager.section("workflow").get("match_destination", "") or "")
                 )
@@ -847,6 +848,13 @@ class SuiteWindow(QMainWindow):
     def _workflow_preferences(self) -> dict:
         values = self.config_manager.get("match_workflow", {})
         return values if isinstance(values, dict) else {}
+
+    def _on_workflow_camera_search_failed(self, message: str) -> None:
+        if self._production_process_active:
+            self._production_process_active = False
+            self.logging_manager.get_logger("workflow").warning(
+                "Guided camera search did not complete: %s", message
+            )
 
     def _on_workflow_recordings_loaded(self) -> None:
         if self.camera_page is None:
