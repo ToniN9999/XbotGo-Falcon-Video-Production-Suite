@@ -372,6 +372,7 @@ class HighlightGenerationPage(QWidget):
     match_name_changed = Signal(str)
     clip_plan_ready = Signal()
     clips_generated = Signal()
+    all_clips_accepted = Signal()
     combined_export_completed = Signal(str)
 
     def __init__(
@@ -394,6 +395,9 @@ class HighlightGenerationPage(QWidget):
         self._active_venue = str(self.config_manager.section("workflow").get("venue", "home")).casefold()
         self._review: MarkerReviewResult | None = None
         self._plan: ClipPlan | None = None
+        self._previewed_clip_keys: set[str] = set()
+        self._accepted_clip_keys: set[str] = set()
+        self._all_clips_accepted_prompt_emitted = False
         self._active_task_id: str | None = None
         self._active_operation: str | None = None
         self._plan_after_marker_load = False
@@ -429,6 +433,7 @@ class HighlightGenerationPage(QWidget):
             self.edit_button,
             self.preview_button,
             self.play_button,
+            self.accept_button,
             self.generate_button,
             self.combined_button,
             self.stop_button,
@@ -557,9 +562,14 @@ class HighlightGenerationPage(QWidget):
         self.preview_button = QPushButton("Preview Clip Plan")
         self.preview_button.setObjectName("secondaryButton")
         self.preview_button.setIcon(self._icon("list-video"))
-        self.play_button = QPushButton("Play Selected Clip")
+        self.play_button = QPushButton("Play Clip 1")
         self.play_button.setObjectName("secondaryButton")
         self.play_button.setIcon(self._icon("circle-play"))
+        self.accept_button = QPushButton("Accept Clip")
+        self.accept_button.setObjectName("secondaryButton")
+        self.accept_button.setIcon(self._icon("check-circle"))
+        self.accept_button.setToolTip("Preview the selected clip, then accept it as reviewed.")
+        self.accept_button.setEnabled(False)
         self.generate_button = QPushButton("Generate Clips")
         self.generate_button.setObjectName("primaryButton")
         self.generate_button.setIcon(self._icon("scissors"))
@@ -578,7 +588,7 @@ class HighlightGenerationPage(QWidget):
         )
         actions.addWidget(self.venue_home_button)
         actions.addWidget(self.venue_away_button)
-        for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.generate_button, self.combined_button, self.stop_button):
+        for button in (self.load_button, self.edit_button, self.preview_button, self.play_button, self.accept_button, self.generate_button, self.combined_button, self.stop_button):
             button.setProperty("compactCameraButton", True)
             button.setFixedHeight(36)
             actions.addWidget(button)
@@ -587,6 +597,7 @@ class HighlightGenerationPage(QWidget):
         self.edit_button.clicked.connect(self.edit_markers)
         self.preview_button.clicked.connect(self.preview_plan)
         self.play_button.clicked.connect(self.play_selected_preview)
+        self.accept_button.clicked.connect(self.accept_selected_clip)
         self.generate_button.clicked.connect(self.generate_clips)
         self.stop_button.clicked.connect(self.stop_task)
         root.addLayout(actions)
@@ -606,9 +617,11 @@ class HighlightGenerationPage(QWidget):
         plan_description.setWordWrap(True)
         plan_layout.addWidget(plan_title)
         plan_layout.addWidget(plan_description)
-        self.plan_table = QTableWidget(0, 6)
+        self.plan_table = QTableWidget(0, 7)
         self.plan_table.setObjectName("highlightPlanTable")
-        self.plan_table.setHorizontalHeaderLabels(["Marker No.", "Clip", "Start", "End", "Markers merged", "Status"])
+        self.plan_table.setHorizontalHeaderLabels([
+            "Marker No.", "Clip", "Start", "End", "Markers merged", "File Status", "Review"
+        ])
         self.plan_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.plan_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.plan_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -625,6 +638,7 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.setColumnWidth(3, 105)
         self.plan_table.setColumnWidth(4, 112)
         self.plan_table.setColumnWidth(5, 100)
+        self.plan_table.setColumnWidth(6, 108)
         self.plan_table.verticalHeader().setDefaultSectionSize(30)
         header.setFixedHeight(36)
         # Show eleven planned clips at once; additional clips scroll inside
@@ -650,6 +664,7 @@ class HighlightGenerationPage(QWidget):
         self.plan_empty_detail.setObjectName("muted")
         self.plan_empty_detail.setWordWrap(True)
         self.plan_empty_detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.plan_empty_state.setMinimumHeight(320)
         empty_layout.addWidget(self.plan_empty_title)
         empty_layout.addWidget(self.plan_empty_detail)
         empty_layout.addStretch(1)
@@ -723,7 +738,9 @@ class HighlightGenerationPage(QWidget):
         preview_heading.addWidget(self.always_fullscreen_check)
         preview_heading.addWidget(self.mini_player_check)
         preview_layout.addLayout(preview_heading)
-        preview_description = QLabel("Select a planned clip and play it here. Use full screen for a larger view.")
+        preview_description = QLabel(
+            "The first planned clip is selected automatically. Choose Play Clip 1 (or another clip number) to preview it."
+        )
         preview_description.setObjectName("muted")
         preview_description.setWordWrap(True)
         preview_layout.addWidget(preview_description)
@@ -734,7 +751,9 @@ class HighlightGenerationPage(QWidget):
         self.preview_panel.set_clip_navigation_callbacks(
             self.play_previous_clip, self.play_next_clip
         )
+        self.preview_panel.video_frame.setMinimumHeight(260)
         preview_layout.addWidget(self.preview_panel, 1)
+        preview_card.setMinimumHeight(390)
         main_row.addWidget(plan_card, 6)
         main_row.addWidget(preview_card, 4)
         root.addLayout(main_row, 1)
@@ -1084,6 +1103,7 @@ class HighlightGenerationPage(QWidget):
         )
         self.previous_review_button.setEnabled(index > 0)
         self.next_review_button.setEnabled(index < len(self._plan.jobs) - 1)
+        self._sync_review_actions()
 
     def _navigate_planned_clip(self, offset: int) -> None:
         if self._plan is None or not self._plan.jobs:
@@ -1112,6 +1132,10 @@ class HighlightGenerationPage(QWidget):
             show_themed_message(self, "Select a clip", "Select a planned clip first.")
             return
         job = self._plan.jobs[rows[0]]
+        self._previewed_clip_keys.add(self._clip_review_key(job))
+        self._update_review_row(rows[0])
+        self._update_review_summary()
+        self._sync_review_actions()
         self.preview_panel.play_clip(
             self._plan.source_video,
             job.start_seconds,
@@ -1145,6 +1169,14 @@ class HighlightGenerationPage(QWidget):
 
     def create_combined_highlights(self) -> None:
         if self._active_task_id:
+            return
+        if self._plan is None or not self._plan.jobs or len(self._accepted_clip_keys) != len(self._plan.jobs):
+            show_themed_message(
+                self,
+                "Review all planned clips first",
+                "Preview and accept every planned highlight clip before creating Combined Highlights.",
+                kind="warning",
+            )
             return
         if self.combined_highlights_service is None:
             show_themed_message(
@@ -1230,16 +1262,51 @@ class HighlightGenerationPage(QWidget):
         self.generate_button.setEnabled(not running and self._plan is not None)
         source = Path(self.source_edit.text().strip()).expanduser()
         valid_source = source.is_file() and source.suffix.casefold() == ".mp4"
+        review_complete = (
+            self._plan is not None
+            and bool(self._plan.jobs)
+            and len(self._accepted_clip_keys) == len(self._plan.jobs)
+        )
         self.combined_button.setEnabled(
-            not running and self.combined_highlights_service is not None and valid_source
+            not running and self.combined_highlights_service is not None
+            and valid_source and review_complete
         )
         self.stop_button.setEnabled(running)
+        self._sync_review_actions()
 
     def _update_actions(self) -> None:
         running = bool(self._active_task_id)
         self._set_running(running)
 
+    @staticmethod
+    def _plan_review_signature(plan: ClipPlan | None):
+        if plan is None:
+            return None
+        return (
+            str(plan.source_video.resolve()),
+            tuple(
+                (
+                    str(job.output_path.resolve()),
+                    float(job.start_seconds),
+                    float(job.end_seconds),
+                    tuple(job.marker_ids),
+                )
+                for job in plan.jobs
+            ),
+        )
+
+    @staticmethod
+    def _clip_review_key(job) -> str:
+        return str(job.output_path.resolve())
+
     def _populate_plan(self, plan: ClipPlan | None) -> None:
+        previous_signature = self._plan_review_signature(self._plan)
+        next_signature = self._plan_review_signature(plan)
+        if previous_signature != next_signature:
+            self._previewed_clip_keys.clear()
+            self._accepted_clip_keys.clear()
+            self._all_clips_accepted_prompt_emitted = False
+
         self.plan_table.setRowCount(0)
         self._plan = plan
         if plan is None or not plan.jobs:
@@ -1250,7 +1317,7 @@ class HighlightGenerationPage(QWidget):
             row = self.plan_table.rowCount()
             self.plan_table.insertRow(row)
             merged = max(0, len(job.marker_ids) - 1)
-            status = "Exists" if job.output_path.is_file() else "Ready"
+            file_status = "Exists" if job.output_path.is_file() else "Ready"
             marker_numbers = ", ".join(str(marker_id) for marker_id in job.marker_ids) or str(index)
             values = (
                 marker_numbers,
@@ -1258,21 +1325,107 @@ class HighlightGenerationPage(QWidget):
                 _clock_text(job.start_seconds),
                 _clock_text(job.end_seconds),
                 str(merged),
-                status,
+                file_status,
+                "Pending",
             )
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                if column in (0, 2, 3, 4, 5):
+                if column in (0, 2, 3, 4, 5, 6):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.plan_table.setItem(row, column, item)
-        self.plan_summary.setText(
-            f"{len(plan.jobs)} planned clip(s) from {plan.source_marker_count} marker(s); "
-            f"{plan.merged_marker_count} marker(s) merged. Output: {plan.output_directory}"
-        )
+            self._update_review_row(row)
         if plan.jobs:
             self.plan_table.selectRow(0)
+        self._update_review_summary()
         self._sync_plan_review_widgets()
         self._update_individual_review_label()
+        self._update_actions()
+
+    def _selected_plan_index(self) -> int | None:
+        rows = sorted({index.row() for index in self.plan_table.selectionModel().selectedRows()})
+        if not rows or self._plan is None or rows[0] >= len(self._plan.jobs):
+            return None
+        return rows[0]
+
+    def _update_review_row(self, row: int) -> None:
+        if self._plan is None or not 0 <= row < len(self._plan.jobs):
+            return
+        key = self._clip_review_key(self._plan.jobs[row])
+        if key in self._accepted_clip_keys:
+            text = "Accepted"
+        elif key in self._previewed_clip_keys:
+            text = "Previewed"
+        else:
+            text = "Pending"
+        item = QTableWidgetItem(text)
+        item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.plan_table.setItem(row, 6, item)
+
+    def _update_review_summary(self) -> None:
+        if self._plan is None:
+            self.plan_summary.setText("Load markers and preview the planned clips.")
+            return
+        accepted = len(self._accepted_clip_keys)
+        total = len(self._plan.jobs)
+        self.plan_summary.setText(
+            f"{len(self._plan.jobs)} planned clip(s) from {self._plan.source_marker_count} marker(s); "
+            f"{self._plan.merged_marker_count} marker(s) merged. "
+            f"{accepted} of {total} accepted. Preview each clip before accepting it. "
+            f"Output: {self._plan.output_directory}"
+        )
+
+    def _sync_review_actions(self) -> None:
+        index = self._selected_plan_index()
+        has_clip = index is not None
+        running = bool(self._active_task_id)
+        accepted = False
+        previewed = False
+        if has_clip and self._plan is not None:
+            key = self._clip_review_key(self._plan.jobs[index])
+            accepted = key in self._accepted_clip_keys
+            previewed = key in self._previewed_clip_keys
+            self.play_button.setText(f"Play Clip {index + 1}")
+            self.play_button.setToolTip(f"Play planned highlight clip {index + 1}.")
+        else:
+            self.play_button.setText("Play Selected Clip")
+            self.play_button.setToolTip("Select a planned clip to preview it.")
+        self.play_button.setEnabled(not running and has_clip)
+        self.accept_button.setText("Undo Acceptance" if accepted else "Accept Clip")
+        self.accept_button.setEnabled(not running and has_clip and (accepted or previewed))
+        self.accept_button.setToolTip(
+            "Remove this clip's accepted status."
+            if accepted else "Preview this clip, then mark it as accepted."
+        )
+
+    def accept_selected_clip(self) -> None:
+        index = self._selected_plan_index()
+        if index is None or self._plan is None:
+            return
+        key = self._clip_review_key(self._plan.jobs[index])
+        if key in self._accepted_clip_keys:
+            self._accepted_clip_keys.remove(key)
+            self._all_clips_accepted_prompt_emitted = False
+        elif key in self._previewed_clip_keys:
+            self._accepted_clip_keys.add(key)
+        else:
+            show_themed_message(
+                self,
+                "Preview this clip first",
+                "Play the selected clip before marking it as reviewed and accepted.",
+                kind="warning",
+            )
+            return
+        self._update_review_row(index)
+        self._update_review_summary()
+        self._sync_review_actions()
+        self._update_actions()
+        if self._plan is not None and len(self._accepted_clip_keys) == len(self._plan.jobs):
+            if not self._all_clips_accepted_prompt_emitted:
+                self._all_clips_accepted_prompt_emitted = True
+                self.status_label.setText(
+                    f"All {len(self._plan.jobs)} planned highlight clips have been reviewed and accepted."
+                )
+                self.all_clips_accepted.emit()
 
     def _sync_plan_review_widgets(self) -> None:
         has_clips = self._plan is not None and bool(self._plan.jobs)
@@ -1282,6 +1435,7 @@ class HighlightGenerationPage(QWidget):
         self.individual_review_row_widget.setVisible(has_clips and self._review_layout == "individual")
         if has_clips and self._review_layout == "individual":
             self._update_individual_review_label()
+        self._sync_review_actions()
 
     def _on_task_changed(self, snapshot: TaskSnapshot) -> None:
         if snapshot.task_id != self._active_task_id:
