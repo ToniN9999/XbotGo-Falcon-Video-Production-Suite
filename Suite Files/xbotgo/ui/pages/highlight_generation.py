@@ -620,7 +620,7 @@ class HighlightGenerationPage(QWidget):
         self.plan_table = QTableWidget(0, 7)
         self.plan_table.setObjectName("highlightPlanTable")
         self.plan_table.setHorizontalHeaderLabels([
-            "Marker No.", "Clip", "Start", "End", "Markers merged", "File Status", "Review"
+            "Marker\\nNo.", "Clip", "Start", "End", "Markers\\nMerged", "File\\nStatus", "Review"
         ])
         self.plan_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.plan_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -628,24 +628,29 @@ class HighlightGenerationPage(QWidget):
         self.plan_table.verticalHeader().setVisible(False)
         self.plan_table.setAlternatingRowColors(True)
         header = self.plan_table.horizontalHeader()
-        header.setMinimumSectionSize(80)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        # Keep the review table within its existing card width so the preview
+        # retains its space. Compact fixed columns leave the filename column
+        # to absorb the remaining width.
+        header.setMinimumSectionSize(48)
+        header.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+        header.setWordWrap(True)
+        header.setTextElideMode(Qt.TextElideMode.ElideNone)
+        for column in (0, 2, 3, 4, 5, 6):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for column in range(2, 6):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
-        self.plan_table.setColumnWidth(0, 92)
-        self.plan_table.setColumnWidth(2, 105)
-        self.plan_table.setColumnWidth(3, 105)
-        self.plan_table.setColumnWidth(4, 112)
-        self.plan_table.setColumnWidth(5, 100)
-        self.plan_table.setColumnWidth(6, 108)
+        self.plan_table.setColumnWidth(0, 68)
+        self.plan_table.setColumnWidth(2, 66)
+        self.plan_table.setColumnWidth(3, 66)
+        self.plan_table.setColumnWidth(4, 82)
+        self.plan_table.setColumnWidth(5, 72)
+        self.plan_table.setColumnWidth(6, 74)
         self.plan_table.verticalHeader().setDefaultSectionSize(30)
-        header.setFixedHeight(36)
-        # Show eleven planned clips at once; additional clips scroll inside
-        # the table. The table and preview share the same expanding card row.
-        self.plan_table.setFixedHeight(36 + (11 * 30) + 4)
+        header.setFixedHeight(48)
+        # Show ten planned clips plus the two-line header; additional clips
+        # scroll inside the table. The empty state uses this exact table height.
+        self.plan_table.setFixedHeight(48 + (10 * 30) + 4)
         self.plan_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.plan_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.plan_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.plan_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         plan_layout.addWidget(self.plan_table, 1)
 
@@ -664,7 +669,7 @@ class HighlightGenerationPage(QWidget):
         self.plan_empty_detail.setObjectName("muted")
         self.plan_empty_detail.setWordWrap(True)
         self.plan_empty_detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.plan_empty_state.setMinimumHeight(320)
+        self.plan_empty_state.setFixedHeight(self.plan_table.height())
         empty_layout.addWidget(self.plan_empty_title)
         empty_layout.addWidget(self.plan_empty_detail)
         empty_layout.addStretch(1)
