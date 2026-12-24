@@ -47,7 +47,7 @@ The Camera Download table now shows nine recordings at once. The Highlight Gener
 
 The existing two-button completion dialogs and optional 5/10-second stage progression remain unchanged. Failed, cancelled or incomplete operations do not trigger automatic progression.
 
-V5.1.5 automated regression tests cover camera search outcomes, latest-recording confirmation and download action, stopping the confirmation, the expanded planned-clips table and its empty state, and the taller thumbnail preview. Real Falcon download, marker loading, Combined Highlights and Full Match exports still require hands-on acceptance testing.
+V5.1.5 Windows CI run [#710](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51561875840) passed all 161 unit and Qt smoke tests. Coverage includes camera search outcomes, latest-recording confirmation and download action, stopping the confirmation, the expanded planned-clips table and its empty state, and the taller thumbnail preview. Real Falcon download, marker loading, Combined Highlights and Full Match exports still require hands-on acceptance testing.
 
 ## Documentation
 

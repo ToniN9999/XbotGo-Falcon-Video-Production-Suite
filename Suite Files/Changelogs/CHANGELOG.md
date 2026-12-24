@@ -12,7 +12,7 @@
 - Add regression coverage for search outcomes, latest-recording selection and prompt timing/action, the manual stop path, table sizing, planned-clip empty state and thumbnail preview height.
 - Increment application version, launcher, VERSION.txt, README, changelog and user/developer documentation together.
 
-Validation: Windows CI pending for V5.1.5. Hands-on Falcon discovery/download and media-export testing remains required.
+Validation: Windows CI run [#710](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51561875840) passed all 161 unit and Qt smoke tests. Hands-on Falcon discovery/download and media-export testing remains required.
 
 ## V5.1.4 — Match Setup and simplified production process (in development)
 
