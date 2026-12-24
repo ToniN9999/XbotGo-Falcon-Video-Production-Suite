@@ -692,7 +692,7 @@ class SuiteWindow(QMainWindow):
         ))
         about.addWidget(Card(
             "Stable production fallback",
-            "V5.0.0 is the stable production baseline on main while V5.1.4 workflow development continues.",
+            "V5.0.0 is the stable production baseline on main while V5.1.5 match-day usability work continues.",
             "info",
         ))
         about.addStretch(1)

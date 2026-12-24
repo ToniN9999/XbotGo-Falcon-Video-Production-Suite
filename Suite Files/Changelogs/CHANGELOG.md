@@ -1,3 +1,19 @@
+## V5.1.5 — Match-day usability and camera automation (in development)
+
+- Expand the four Match Setup process cards with practical instructions for setup, Falcon download, marker validation/highlight creation and Full Match rendering.
+- Increase the Camera Download recording table from six to nine visible rows while retaining internal table scrolling.
+- Increase the Highlight Generation planned-clips table from eight to eleven visible rows and allow the Video Preview card to expand to the same row height.
+- Replace the visually empty Planned Clips area with a centred empty-state panel and hide list/individual clip navigation until a clip plan exists. Keep the Planned Clips and Video Preview headings aligned.
+- Increase the Thumbnail Frame Picker preview minimum height from 270px to 380px.
+- Make no-camera and no-recordings outcomes explicit with bold page status and a themed message explaining the likely next action.
+- Change the latest-Falcon recording preference into an actual automatic-download workflow: after Match Setup starts production and a successful search lists recordings, select the latest camera-timestamped recording and show a confirmation dialog with its filename. The Download Now button counts down from 10 seconds; timeout starts the download, while Stop and Choose Manually cancels the automatic action and leaves Camera Download open.
+- Keep standalone/manual Camera Download searches from triggering automatic transfers. The auto-download confirmation applies only to a production process launched from Match Setup.
+- Clear the pending production hand-off if camera discovery fails, is cancelled, or the user navigates away.
+- Add regression coverage for search outcomes, latest-recording selection and prompt timing/action, the manual stop path, table sizing, planned-clip empty state and thumbnail preview height.
+- Increment application version, launcher, VERSION.txt, README, changelog and user/developer documentation together.
+
+Validation: Windows CI pending for V5.1.5. Hands-on Falcon discovery/download and media-export testing remains required.
+
 ## V5.1.4 — Match Setup and simplified production process (in development)
 
 - Rename the workflow landing page to **Match Setup** and remove the duplicate Match Stages rail. The main application sidebar is the only navigation system and retains all five production pages plus Settings, Logs and About.

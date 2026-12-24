@@ -1,6 +1,6 @@
-# XbotGO Football Match Production Suite — V5.0.0 stable / V5.1.4 development
+# XbotGO Football Match Production Suite — V5.0.0 stable / V5.1.5 development
 
-V5.0.0 remains the stable native Qt release baseline. V5.1.4 is the current development version and simplifies the production process around Match Setup, direct sidebar access to each production page and consistent completion hand-offs. The unreleased V5.1.4 workflow is not part of the stable main branch.
+V5.0.0 remains the stable native Qt release baseline. V5.1.4 established the simplified Match Setup workflow. V5.1.5 adds match-day usability refinements, larger working areas, clearer Falcon search outcomes and automatic latest-recording download with a timed confirmation. V5.1.5 remains in development and is not part of the stable main branch.
 
 ## Application features
 
@@ -12,7 +12,7 @@ V5.0.0 remains the stable native Qt release baseline. V5.1.4 is the current deve
 - Settings: General club details and graphics, Match Workflow preferences (including automatic stage progression), Highlights and Full Match export settings.
 - Logs: inspect application and background-task messages.
 
-The five production pages are directly accessible from the main sidebar. Completion dialogs provide previous-stage and next-stage actions; optional automatic advancement uses a configurable 5- or 10-second countdown. The Match Stages rail has been removed.
+The five production pages are directly accessible from the main sidebar. Completion dialogs provide previous-stage and next-stage actions; optional automatic advancement uses a configurable 5- or 10-second countdown. The Match Stages rail has been removed. Camera Download shows nine recordings, Highlight Generation shows eleven planned clips with an explicit empty state, and latest-recording mode offers a timed automatic-download confirmation after Match Setup starts the production process.
 
 ## Installation
 
@@ -40,4 +40,4 @@ Do not commit user configuration, personal media, exports, logs or downloaded FF
 
 ## Testing
 
-The Windows CI workflow compiles the application and runs unit and offscreen Qt smoke tests using Python 3.12. V5.1.4 development CI run #699 passed all 158 tests on Windows Server 2025. Synthetic-media automated tests do not replace testing with actual Falcon footage and media exports on the target PC.
+The Windows CI workflow compiles the application and runs unit and offscreen Qt smoke tests using Python 3.12. V5.1.4 baseline CI run #701 passed all 158 tests on Windows Server 2025. V5.1.5 must pass its own Windows CI run before release sign-off. Synthetic-media automated tests do not replace testing with actual Falcon footage and media exports on the target PC.

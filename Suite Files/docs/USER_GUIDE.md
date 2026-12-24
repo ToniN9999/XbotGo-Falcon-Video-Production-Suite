@@ -1,6 +1,6 @@
 # User Guide
 
-This guide describes the V5.1.4 development application. Match Setup is the landing page, while Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain directly accessible as standalone pages from the main sidebar.
+This guide describes the V5.1.5 development application. Match Setup is the landing page, while Camera Download, Highlight Generation, Full Match Generation and Thumbnail Frame Picker remain directly accessible as standalone pages from the main sidebar.
 
 ## Before using the suite
 
@@ -28,7 +28,7 @@ The main application sidebar is the only navigation system. Use it to open each 
 1. Open Camera Download.
 2. Choose the destination folder for the match recording files. The usual layout is a match folder containing a Raw Files subfolder.
 3. Set Days to search. Use Preferred Falcon IP only if you know the camera's current address; leave it blank for automatic discovery.
-4. Select Search recordings. The application discovers and validates the Falcon, then lists available recordings.
+4. Select Search recordings. The application discovers and validates the Falcon, then lists available recordings. If no verified Falcon is found, the page displays a bold warning and a message with power/network checks. If the Falcon is found but no recordings are returned, the message explains how to increase Days to search or enable Rescan all recordings.
 5. Review the recording table. It shows date, time, recording name, size, duration, match and download status where the camera provides those details.
 6. Select one or more recordings and choose Download selected, or choose Download missing to download recordings not already present at the destination.
 7. Use Resume selected when a previous transfer is resumable. Use Stop to cancel an active search or transfer.
@@ -102,7 +102,7 @@ The Full Match Intro is configured separately under Full Match. Squad Intro and 
 ### Match Workflow
 
 Configure the independent production preferences:
-- Camera recording: automatically select the latest recording reported by the Falcon, or choose from all camera recordings.
+- Camera recording: choose from all camera recordings, or automatically download the latest recording reported by the Falcon. In latest mode, when Match Setup starts the production process, the latest camera-timestamped recording is selected and shown in a confirmation dialog. The Download Now button counts down from 10 seconds; pressing Stop and Choose Manually cancels the automatic download and leaves the Camera Download page open.
 - Highlight creation: generate directly from markers, or review proposed highlights before generation.
 - Highlight review layout: individual or list.
 - Combined Highlights: ask before creating, or create automatically.
