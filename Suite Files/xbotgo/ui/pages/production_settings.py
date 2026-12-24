@@ -5,6 +5,7 @@ from pathlib import Path
 import logging
 
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -137,6 +138,36 @@ class ProductionSettingsWidget(QWidget):
             clip_checks.addWidget(check)
         clip_layout.addLayout(clip_checks)
         self.highlights_layout.addWidget(clip_card)
+
+        player_card, player_layout = self._card(
+            "Mini Player Window",
+            "Choose the size and display used when Mini Player Pop Out is enabled. Full-screen on a second monitor is available only when Windows detects another display.",
+        )
+        player_row = QHBoxLayout()
+        player_label = QLabel("Pop-out window mode")
+        player_label.setMinimumWidth(180)
+        self.mini_player_window_mode = QComboBox()
+        for label, value in (
+            ("Windowed — 720 × 420", "720x420"),
+            ("Windowed — 960 × 540", "960x540"),
+            ("Windowed — 1280 × 720", "1280x720"),
+            ("Full screen — primary display", "fullscreen"),
+            ("Full screen — second monitor", "second_screen"),
+        ):
+            self.mini_player_window_mode.addItem(label, value)
+        player_row.addWidget(player_label)
+        player_row.addWidget(self.mini_player_window_mode, 1)
+        player_layout.addLayout(player_row)
+        self.mini_player_display_hint = QLabel()
+        self.mini_player_display_hint.setObjectName("muted")
+        self.mini_player_display_hint.setWordWrap(True)
+        player_layout.addWidget(self.mini_player_display_hint)
+        self.highlights_layout.addWidget(player_card)
+        self._refresh_mini_player_display_options()
+        application = QGuiApplication.instance()
+        if application is not None:
+            application.screenAdded.connect(self._refresh_mini_player_display_options)
+            application.screenRemoved.connect(self._refresh_mini_player_display_options)
 
         team_card, team_layout = self._card(
             "Club Details",
@@ -346,7 +377,7 @@ class ProductionSettingsWidget(QWidget):
             self.highlight_output, self.include_start, self.require_track, self.overwrite_clips,
             self.transition, self.transition_seconds, self.music_volume, self.music_fade,
             self.thumbnail_time, self.video_bitrate, self.music_file, self.music_enabled,
-            self.original_audio, self.delete_clips, self.gpu_encoding,
+            self.mini_player_window_mode, self.original_audio, self.delete_clips, self.gpu_encoding,
             *self.profile_edits["home"].values(), *self.profile_edits["away"].values(),
             *self.full_match_profile_edits["home"].values(),
             *self.full_match_profile_edits["away"].values(),
@@ -380,6 +411,7 @@ class ProductionSettingsWidget(QWidget):
     def _load(self) -> None:
         highlights = self.config_manager.section("highlights")
         combined = self.config_manager.section("combined_highlights")
+        preview = self.config_manager.section("preview")
         full_match = self.config_manager.section("full_match")
         self.team_name_edit.setText(str(self.config_manager.get("team_name", "") or ""))
         self.match_base_folder_edit.setText(str(self.config_manager.get("match_base_folder", "") or ""))
@@ -391,6 +423,12 @@ class ProductionSettingsWidget(QWidget):
         self.include_start.setChecked(bool(highlights.get("include_start_marker", False)))
         self.require_track.setChecked(bool(highlights.get("require_track_file", True)))
         self.overwrite_clips.setChecked(bool(highlights.get("overwrite", False)))
+        saved_window_mode = str(preview.get("mini_player_window_mode", "720x420") or "720x420")
+        window_mode_index = self.mini_player_window_mode.findData(saved_window_mode)
+        self.mini_player_window_mode.setCurrentIndex(
+            window_mode_index if window_mode_index >= 0 else 0
+        )
+        self._refresh_mini_player_display_options()
 
         profiles = combined.get("profiles", {})
         profiles = profiles if isinstance(profiles, dict) else {}
@@ -433,6 +471,20 @@ class ProductionSettingsWidget(QWidget):
         self.full_match_music_volume.setValue(float(full_match.get("music_volume", 0.35)))
         self.full_match_music_file.setText(str(full_match.get("music_file", "") or ""))
         self._sync_full_match_option_states()
+
+    def _refresh_mini_player_display_options(self, *_args) -> None:
+        has_second_display = len(QGuiApplication.screens()) > 1
+        model = self.mini_player_window_mode.model()
+        second_index = self.mini_player_window_mode.findData("second_screen")
+        if model is not None and second_index >= 0:
+            item = model.item(second_index)
+            if item is not None:
+                item.setEnabled(has_second_display)
+        self.mini_player_display_hint.setText(
+            "Second monitor detected. Full-screen output can be sent to that display."
+            if has_second_display
+            else "No second monitor detected. The second-monitor option is disabled until another display is connected."
+        )
 
     def _changed(self, *_args) -> None:
         if not self._loading:
@@ -500,6 +552,11 @@ class ProductionSettingsWidget(QWidget):
             self.config_manager.set_value("match_base_folder", self.match_base_folder_edit.text().strip(), save=False)
             self.config_manager.update_section("highlights", highlights, save=False)
             self.config_manager.update_section("combined_highlights", combined, save=False)
+            preview = dict(self.config_manager.section("preview"))
+            preview["mini_player_window_mode"] = str(
+                self.mini_player_window_mode.currentData() or "720x420"
+            )
+            self.config_manager.update_section("preview", preview, save=False)
             self.config_manager.update_section("full_match", full_match, save=False)
             self.config_manager.save()
         except OSError as exc:
