@@ -191,10 +191,10 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertTrue(hasattr(page, "venue_home_button"))
                 self.assertTrue(hasattr(page, "venue_away_button"))
                 self.assertEqual(page.play_button.text(), "Play Selected Clip")
-                self.assertEqual(settings.mini_player_window_mode.currentData(), "720x420")
-                self.assertIn("second monitor", settings.mini_player_display_hint.text().lower())
                 self.assertFalse(page.combined_button.isEnabled())
                 settings = window.production_settings
+                self.assertEqual(settings.mini_player_window_mode.currentData(), "720x420")
+                self.assertIn("second monitor", settings.mini_player_display_hint.text().lower())
                 settings_saved = []
                 settings.settings_saved.connect(lambda: settings_saved.append(True))
                 self.assertEqual(settings.tabs.count(), 4)
