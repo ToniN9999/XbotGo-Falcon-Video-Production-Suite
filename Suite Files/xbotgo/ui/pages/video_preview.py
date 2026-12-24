@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl, Signal
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QPalette, QGuiApplication
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -127,6 +127,7 @@ class VideoPreviewPanel(QWidget):
         self._always_fullscreen = False
         self._mini_player_mode = False
         self._mini_initial_position_ms = 0
+        self._mini_window_mode = "720x420"
         self._mini_clip_limit_enabled = False
         self._seeking = False
         self._fullscreen_dialog: QDialog | None = None
@@ -341,10 +342,55 @@ class VideoPreviewPanel(QWidget):
             dialog.next_clip_button.setEnabled(self._next_clip_callback is not None)
             dialog.finished.connect(self._restore_mini_video)
         self.player.setVideoOutput(self._mini_dialog.video_widget)
-        self._mini_dialog.show()
+        self._show_mini_player_window(self._mini_dialog)
         self._mini_dialog.raise_()
         self._mini_dialog.activateWindow()
         self._sync_mini_player()
+
+    def _show_mini_player_window(self, dialog: MiniPlayerDialog) -> None:
+        config_manager = getattr(self.window(), "config_manager", None)
+        preview = config_manager.section("preview") if config_manager is not None else {}
+        mode = str(preview.get("mini_player_window_mode", self._mini_window_mode) or "720x420")
+        self._mini_window_mode = mode
+        screens = QGuiApplication.screens()
+        owner_screen = self.window().screen() or QGuiApplication.primaryScreen()
+
+        if mode == "fullscreen":
+            dialog.showFullScreen()
+            return
+
+        if mode == "second_screen":
+            second_screen = next((screen for screen in screens if screen is not owner_screen), None)
+            if second_screen is not None:
+                dialog.create()
+                handle = dialog.windowHandle()
+                if handle is not None:
+                    handle.setScreen(second_screen)
+                dialog.setGeometry(second_screen.geometry())
+                dialog.showFullScreen()
+                self.status_label.setText("Mini player opened full screen on the second display.")
+                return
+            self.status_label.setText(
+                "A second display was not detected. The mini player is opening as a window on this display."
+            )
+            mode = "720x420"
+
+        sizes = {
+            "720x420": (720, 420),
+            "960x540": (960, 540),
+            "1280x720": (1280, 720),
+        }
+        width, height = sizes.get(mode, sizes["720x420"])
+        available = owner_screen.availableGeometry() if owner_screen is not None else None
+        if available is not None:
+            width = min(width, max(480, available.width() - 40))
+            height = min(height, max(300, available.height() - 60))
+            dialog.resize(width, height)
+            center = available.center()
+            dialog.move(center.x() - width // 2, center.y() - height // 2)
+        else:
+            dialog.resize(width, height)
+        dialog.show()
 
     def _sync_mini_player(self) -> None:
         if self._mini_dialog is not None and self.player is not None:
