@@ -106,14 +106,21 @@ class HighlightGenerationPageTests(unittest.TestCase):
                 self.assertEqual(page.preview_button.height(), camera_button_height)
                 self.assertEqual(page.generate_button.height(), camera_button_height)
                 self.assertEqual(page.combined_button.height(), camera_button_height)
-                self.assertEqual(page.plan_table.height(), 370)
+                self.assertEqual(page.plan_table.height(), 352)
+                self.assertEqual(page.plan_empty_state.height(), page.plan_table.height())
+                self.assertEqual(page.plan_table.horizontalHeader().height(), 48)
+                self.assertTrue(page.plan_table.horizontalHeader().wordWrap())
+                self.assertEqual(
+                    page.plan_table.horizontalScrollBarPolicy(),
+                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+                )
                 self.assertTrue(page.plan_table.isHidden())
                 self.assertFalse(page.plan_empty_state.isHidden())
                 self.assertTrue(page.individual_review_row_widget.isHidden())
                 self.assertEqual(page.plan_empty_title.text(), "No Planned Clips Yet")
                 self.assertEqual(
                     [page.plan_table.horizontalHeaderItem(i).text() for i in range(7)],
-                    ["Marker No.", "Clip", "Start", "End", "Markers merged", "File Status", "Review"],
+                    ["Marker\\nNo.", "Clip", "Start", "End", "Markers\\nMerged", "File\\nStatus", "Review"],
                 )
                 self.assertEqual(page.match_name_edit.text(), "Waterbeach vs Ely")
                 self.assertEqual(page.destination_values["video"].text(), "Highlights - Waterbeach vs Ely.mp4")
