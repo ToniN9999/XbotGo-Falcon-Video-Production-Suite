@@ -9,7 +9,7 @@
 - Update application version, VERSION.txt, launcher, changelog, README and user/developer documentation to V5.1.7.
 - Add regression coverage for table alignment, clip decision/advance behaviour, accepted-only Combined Highlights, display placement, taskbar-aware maximising and Mini Player button sizing.
 
-Validation: Windows CI pending. Extended-display placement and real Falcon/media-export acceptance testing remain outstanding.
+Validation: Windows CI run [#736](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51629491522) passed all 169 unit and Qt smoke tests. Extended-display placement and real Falcon/media-export acceptance testing remain outstanding.
 
 ## V5.1.6 — Marker review and production hand-offs (in development)
 

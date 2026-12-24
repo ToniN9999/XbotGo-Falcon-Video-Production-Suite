@@ -43,7 +43,7 @@ V5.1.7 increments the revision because V5.1.6 had already been handed over for t
 
 Mini Player display settings now list **Display 1**, **Display 2** and any other attached display by number. Each display offers **Maximised (taskbar visible)** and **Full screen (taskbar hidden)** modes, as well as the three windowed sizes. Next, Previous, Accept and Reject keep the pop-out on its selected display. All Mini Player action buttons use the same dimensions.
 
-V5.1.7 Windows CI validation is pending. Real extended-display and Falcon/media-export acceptance testing remains outstanding.
+V5.1.7 Windows CI run [#736](https://github.com/ToniN9999/XbotGo-Falcon-Video-Production-Suite/actions/runs/51629491522) passed all 169 unit and Qt smoke tests. Real extended-display and Falcon/media-export acceptance testing remains outstanding.
 
 ## V5.1.6 Match Review and Production Flow
 
