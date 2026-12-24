@@ -633,7 +633,6 @@ class HighlightGenerationPage(QWidget):
         # to absorb the remaining width.
         header.setMinimumSectionSize(48)
         header.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
-        header.setWordWrap(True)
         header.setTextElideMode(Qt.TextElideMode.ElideNone)
         for column in (0, 2, 3, 4, 5, 6):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
